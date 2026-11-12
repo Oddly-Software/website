@@ -46,6 +46,7 @@ FILES = (
     ("brand/out/icons/web/site.webmanifest", "icons/site.webmanifest"),
     ("logo/out/a_west_coast_sun_cartouche/a_west_coast_sun_cartouche_still_transparent.png", "sting/still.png"),
     ("logo/out/a_west_coast_sun_cartouche/a_west_coast_sun_cartouche_alpha.webm", "sting/sting.webm"),
+    ("logo/out/a_west_coast_sun_cartouche/a_west_coast_sun_cartouche_idle_alpha.webm", "sting/idle.webm"),
 )
 
 

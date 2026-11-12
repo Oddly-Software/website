@@ -10,8 +10,8 @@ use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, Uri, header};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
-use oddly_content::Project;
 use oddly_content::devlog::Post;
+use oddly_content::{Project, Section};
 use serde::Deserialize;
 use tower_http::compression::CompressionLayer;
 use tower_http::set_header::SetResponseHeaderLayer;
@@ -42,8 +42,9 @@ const ROOT_ICONS: &[&str] = &[
 pub fn router(site: Arc<Site>) -> Router {
     let mut router = Router::new()
         .route("/", get(home))
-        .route("/projects", get(projects))
-        .route("/projects/{slug}", get(project))
+        .route("/nup", get(nup))
+        .route("/nup/{slug}", get(nup_page))
+        .route("/about", get(about))
         .route("/devlog", get(devlog))
         .route("/devlog/feed.xml", get(feed))
         .route("/devlog/tag/{tag}", get(devlog_tag))
@@ -103,7 +104,7 @@ pub struct Meta {
     pub description: String,
     /// Path of this page, for the canonical link.
     pub path: String,
-    /// Which navigation link is current: "home", "projects", "devlog", "search" or "".
+    /// Which navigation link is current: "home", "nup", "devlog", "search" or "".
     pub nav: &'static str,
     pub site_url: String,
     /// Open Graph type: "website" or "article".
@@ -133,7 +134,7 @@ impl Meta {
 pub const PER_PAGE: usize = 10;
 /// Posts the homepage shows.
 const HOME_POSTS: usize = 3;
-/// Posts a project page shows.
+/// Posts a Nup page shows.
 const PROJECT_POSTS: usize = 5;
 /// Most search results shown.
 const SEARCH_LIMIT: u32 = 30;
@@ -225,23 +226,21 @@ pub struct TagLink<'a> {
 #[template(path = "home.html")]
 struct HomePage<'a> {
     meta: Meta,
-    projects: &'a [Project],
+    nup: &'a Section,
     entries: Vec<Entry<'a>>,
     level: u8,
 }
 
+/// The Nup page, a tool page under it, or the about page.
 #[derive(Template)]
-#[template(path = "projects.html")]
-struct ProjectsPage<'a> {
-    meta: Meta,
-    projects: &'a [Project],
-}
-
-#[derive(Template)]
-#[template(path = "project.html")]
-struct ProjectPage<'a> {
+#[template(path = "page.html")]
+struct ContentPage<'a> {
     meta: Meta,
     project: &'a Project,
+    /// The main page this one sits under, for the link back.
+    parent: Option<&'a Project>,
+    /// Sub-pages listed as cards.
+    children: &'a [Project],
     entries: Vec<Entry<'a>>,
     level: u8,
 }
@@ -306,47 +305,61 @@ async fn home(State(site): State<Arc<Site>>) -> Response {
         StatusCode::OK,
         &HomePage {
             meta,
-            projects: &site.projects,
+            nup: &site.nup,
             entries: entries(&site, site.posts.iter().take(HOME_POSTS)),
             level: 3,
         },
     )
 }
 
-async fn projects(State(site): State<Arc<Site>>) -> Response {
-    let meta = Meta::new(
-        &site,
-        "Projects",
-        "The games and tools Oddly Software is making.",
-        "/projects",
-        "projects",
-    );
-    render(
-        StatusCode::OK,
-        &ProjectsPage {
-            meta,
-            projects: &site.projects,
-        },
-    )
-}
-
-async fn project(State(site): State<Arc<Site>>, Path(slug): Path<String>) -> Response {
-    let Some(project) = site.projects.iter().find(|p| p.slug == slug) else {
-        return not_found_page(&site);
-    };
-    let path = format!("/projects/{}", project.slug);
-    let meta = Meta::new(&site, &project.title, &project.tagline, &path, "projects");
+/// Renders a Nup page with the dev log posts that name it.
+fn nup_render(site: &Site, project: &Project, parent: Option<&Project>) -> Response {
+    let meta = Meta::new(site, &project.title, &project.tagline, &project.url, "nup");
     let posts = site
         .posts
         .iter()
         .filter(|p| p.project.as_deref() == Some(project.slug.as_str()))
         .take(PROJECT_POSTS);
+    let children: &[Project] = if parent.is_none() {
+        &site.nup.pages
+    } else {
+        &[]
+    };
     render(
         StatusCode::OK,
-        &ProjectPage {
+        &ContentPage {
             meta,
             project,
-            entries: entries(&site, posts),
+            parent,
+            children,
+            entries: entries(site, posts),
+            level: 3,
+        },
+    )
+}
+
+async fn nup(State(site): State<Arc<Site>>) -> Response {
+    nup_render(&site, &site.nup.main, None)
+}
+
+async fn nup_page(State(site): State<Arc<Site>>, Path(slug): Path<String>) -> Response {
+    match site.nup.pages.iter().find(|p| p.slug == slug) {
+        Some(page) => nup_render(&site, page, Some(&site.nup.main)),
+        None => not_found_page(&site),
+    }
+}
+
+async fn about(State(site): State<Arc<Site>>) -> Response {
+    let about = &site.about;
+    let meta = Meta::new(&site, &about.title, &about.tagline, &about.url, "");
+    render(
+        StatusCode::OK,
+        &ContentPage {
+            meta,
+            project: about,
+            parent: None,
+            children: &[],
+            entries: Vec::new(),
             level: 3,
         },
     )

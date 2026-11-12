@@ -5,7 +5,7 @@
         <img class="post-entry__cover" src="{{ cover.url() }}" alt="" width="640" height="360" loading="lazy">
 {% endif %}
         <div class="post-entry__body">
-          <p class="oddly-meta"><time datetime="{{ entry.post.date_iso() }}">{{ entry.post.date_long() }}</time>{% if let Some(project) = entry.project %}<a class="oddly-tag" href="/projects/{{ project.slug }}">{{ project.title }}</a>{% endif %}{% if entry.post.draft %}<span class="oddly-tag">Draft</span>{% endif %}</p>
+          <p class="oddly-meta"><time datetime="{{ entry.post.date_iso() }}">{{ entry.post.date_long() }}</time>{% if let Some(project) = entry.project %}<a class="oddly-tag" href="{{ project.url }}">{{ project.title }}</a>{% endif %}{% if entry.post.draft %}<span class="oddly-tag">Draft</span>{% endif %}</p>
           <h{{ level }} class="oddly-entry__title"><a href="{{ entry.post.url() }}">{{ entry.post.title }}</a></h{{ level }}>
 {% if let Some(snippet) = entry.snippet %}
           <p class="oddly-entry__summary">{{ snippet|safe }}</p>

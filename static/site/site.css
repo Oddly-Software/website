@@ -36,11 +36,11 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
 .prose img { border-radius: var(--oddly-radius-md); image-rendering: pixelated; }
 .prose table { display: block; overflow-x: auto; }
 
-.home-about { max-width: var(--oddly-width-text); }
 
-/* The hero: the still shows first; site.js swaps in the sting video once it can play. */
-.home-sting__video { z-index: 0; }
-.home-sting--playing .home-sting__still { visibility: hidden; }
+/* The hero: the still shows first; site.js swaps in the sting video once it can play, then
+   the idle loop (sun, water and swan still moving) once the sting ends. */
+.home-sting__video, .home-sting__idle { z-index: 0; }
+.home-sting--playing .home-sting__still, .home-sting--idle .home-sting__still { visibility: hidden; }
 
 /* Dev log lists: a cover thumbnail beside the entry on wide screens, above it on phones.
    Screenshots are 640x360 pixel art, so they scale with nearest-neighbour. */
@@ -53,6 +53,7 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
 }
 .home-devlog, .project-devlog { margin-bottom: var(--oddly-space-8); }
 .project-devlog { margin-top: var(--oddly-space-8); max-width: var(--oddly-width-text); }
+.project-tools { margin-top: var(--oddly-space-8); }
 
 .devlog-tags { margin: 0 0 var(--oddly-space-6); }
 .devlog-tags__list { display: flex; flex-wrap: wrap; gap: var(--oddly-space-2); margin: 0; padding: 0; list-style: none; }

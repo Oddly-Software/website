@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
     <article class="post-page">
-      <p class="oddly-meta"><a href="/devlog">Dev log</a><time datetime="{{ post.date_iso() }}">{{ post.date_long() }}</time>{% if let Some(project) = project %}<a class="oddly-tag" href="/projects/{{ project.slug }}">{{ project.title }}</a>{% endif %}{% if post.draft %}<span class="oddly-tag">Draft</span>{% endif %}</p>
+      <p class="oddly-meta"><a href="/devlog">Dev log</a><time datetime="{{ post.date_iso() }}">{{ post.date_long() }}</time>{% if let Some(project) = project %}<a class="oddly-tag" href="{{ project.url }}">{{ project.title }}</a>{% endif %}{% if post.draft %}<span class="oddly-tag">Draft</span>{% endif %}</p>
       <h1>{{ post.title }}</h1>
 {% if let Some(cover) = post.cover %}
       <img class="post-page__cover" src="{{ cover.url() }}" alt="{{ cover.alt }}" width="640" height="360">

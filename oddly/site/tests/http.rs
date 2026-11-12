@@ -123,11 +123,10 @@ fn local_links(html: &str) -> BTreeSet<String> {
 
 const PAGES: &[&str] = &[
     "/",
-    "/projects",
-    "/projects/nup",
-    "/projects/nup-modeler",
-    "/projects/nup-soundar",
-    "/projects/brand-kit",
+    "/nup",
+    "/nup/modeler",
+    "/nup/soundar",
+    "/about",
     "/devlog",
     "/devlog/hello",
     "/devlog/tag/nup",
@@ -146,35 +145,72 @@ async fn pages_render_with_their_content() {
     );
     assert!(home.body.contains("Odd little games"));
     assert!(home.body.contains("oddly-hero oddly-theme-dark"));
+    assert!(
+        home.body
+            .contains("class=\"home-sting__idle\" src=\"/static/brand/sting/idle.webm\"")
+            && home.body.contains("muted playsinline loop"),
+        "the hero has the idle loop that follows the sting"
+    );
     assert!(home.body.contains("aria-current=\"page\">Home"));
-    for title in ["Nup", "Nup Modeler", "Nup Soundar", "Oddly brand kit"] {
-        assert!(
-            home.body.contains(&format!(">{title}</a>")),
-            "home lists {title}"
-        );
-    }
-    let list = get(addr, "/projects").await;
-    assert_eq!(list.status, 200);
-    let order: Vec<usize> = [
-        "/projects/nup\"",
-        "/projects/nup-modeler\"",
-        "/projects/nup-soundar\"",
-        "/projects/brand-kit\"",
-    ]
-    .iter()
-    .map(|href| list.body.find(href).expect("listed"))
-    .collect();
+    let order: Vec<usize> = ["/nup\"", "/nup/modeler\"", "/nup/soundar\""]
+        .iter()
+        .map(|href| {
+            home.body
+                .find(&format!("class=\"project-card__link\" href=\"{href}"))
+                .expect("listed")
+        })
+        .collect();
     assert!(
         order.windows(2).all(|w| w[0] < w[1]),
-        "projects follow their order field"
+        "home lists Nup, then its tools in their order"
     );
-    let nup = get(addr, "/projects/nup").await;
+    for gone in ["/projects", "brand kit", "forum", "Forum"] {
+        assert!(!home.body.contains(gone), "home does not mention {gone}");
+    }
+    assert!(
+        home.body.contains("<a href=\"/about\">About</a>"),
+        "footer links the about page"
+    );
+
+    let nup = get(addr, "/nup").await;
     assert_eq!(nup.status, 200);
     assert!(nup.body.contains("<h1>Nup</h1>"));
     assert!(nup.body.contains("<h2>Build</h2>"), "Markdown is rendered");
+    assert!(nup.body.contains("aria-current=\"page\">Nup"));
     assert!(
         nup.body
-            .contains("rel=\"canonical\" href=\"https://oddly.oddsoul.net/projects/nup\"")
+            .contains("rel=\"canonical\" href=\"https://oddly.oddsoul.net/nup\"")
+    );
+    assert!(
+        nup.body
+            .contains("<h2 id=\"project-tools-title\">The tools</h2>")
+    );
+    for tool in ["/nup/modeler", "/nup/soundar"] {
+        assert!(
+            nup.body.contains(&format!("href=\"{tool}\"")),
+            "Nup links {tool}"
+        );
+    }
+
+    let modeler = get(addr, "/nup/modeler").await;
+    assert_eq!(modeler.status, 200);
+    assert!(modeler.body.contains("<h1>Nup Modeler</h1>"));
+    assert!(
+        modeler
+            .body
+            .contains("<p class=\"oddly-meta\"><a href=\"/nup\">Nup</a>"),
+        "a tool page links back to Nup"
+    );
+    assert!(!modeler.body.contains("project-tools-title"));
+    assert!(modeler.body.contains("aria-current=\"page\">Nup"));
+
+    let about = get(addr, "/about").await;
+    assert_eq!(about.status, 200);
+    assert!(about.body.contains("<h1>About Oddly Software</h1>"));
+    assert!(about.body.contains("<h2>The brand kit</h2>"));
+    assert!(
+        !about.body.contains("aria-current=\"page\""),
+        "the about page is not in the menu"
     );
 }
 
@@ -183,9 +219,14 @@ async fn unknown_pages_get_the_404_page() {
     let addr = start().await;
     for path in [
         "/nope",
-        "/projects/nope",
-        "/projects/NUP",
-        "/projects/nup/extra",
+        "/projects",
+        "/projects/nup",
+        "/nup/nope",
+        "/nup/nup",
+        "/nup/index",
+        "/nup/NUP",
+        "/nup/modeler/extra",
+        "/about/x",
         "/static/../Cargo.toml",
         "/static/brand/MANIFEST.txt",
         "/static/.hidden",
@@ -373,7 +414,7 @@ async fn devlog_pages_render() {
     );
     assert!(
         post.body
-            .contains("class=\"oddly-tag\" href=\"/projects/nup\">Nup</a>")
+            .contains("class=\"oddly-tag\" href=\"/nup\">Nup</a>")
     );
 
     let tag = get(addr, "/devlog/tag/nup").await;
@@ -394,12 +435,12 @@ async fn devlog_pages_render() {
         home.body
             .contains("<h3 class=\"oddly-entry__title\"><a href=\"/devlog/hello\">")
     );
-    let nup = get(addr, "/projects/nup").await;
+    let nup = get(addr, "/nup").await;
     assert!(
         nup.body.contains("From the dev log"),
-        "project pages list their posts"
+        "Nup pages list their posts"
     );
-    let soundar = get(addr, "/projects/nup-soundar").await;
+    let soundar = get(addr, "/nup/soundar").await;
     assert!(!soundar.body.contains("From the dev log"));
 }
 

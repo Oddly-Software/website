@@ -1,5 +1,5 @@
-//! The Oddly Software website: one program that serves the pages, the dev log, static files and
-//! (in later milestones) the forum and the Discord bridge.
+//! The Oddly Software website: one program that serves the Nup pages, the dev log and the
+//! static files.
 
 pub mod app;
 pub mod assets;
@@ -9,7 +9,7 @@ pub mod db;
 use std::fmt;
 
 use oddly_content::devlog::{self, Known, Post};
-use oddly_content::{ContentError, Project};
+use oddly_content::{ContentError, Project, Section};
 
 pub use config::Config;
 pub use db::{Database, DbError};
@@ -17,10 +17,19 @@ pub use db::{Database, DbError};
 /// File name of the database inside the data folder.
 pub const DATABASE_FILE: &str = "site.db";
 
+/// The content folder of the Nup section, which is also its address: `/nup`.
+pub const NUP_SECTION: &str = "nup";
+
+/// The about page's content file, served at `/about`.
+pub const ABOUT_FILE: &str = "about.md";
+
 /// The Markdown content, loaded and checked.
 #[derive(Debug)]
 pub struct Content {
-    pub projects: Vec<Project>,
+    /// Nup, the game, with its tools as sub-pages.
+    pub nup: Section,
+    /// About the studio and its brand kit; linked from the footer.
+    pub about: Project,
     /// Newest first. Drafts are present only when the configuration shows them.
     pub posts: Vec<Post>,
 }
@@ -28,11 +37,16 @@ pub struct Content {
 impl Content {
     /// Loads the built-in content and checks every reference between files.
     pub fn load(config: &Config) -> Result<Self, LoadError> {
-        let files = assets::content_files("projects").map_err(LoadError::File)?;
-        let projects =
-            oddly_content::load_projects(files.iter().map(|(n, t)| (n.as_str(), t.as_str())))
-                .map_err(LoadError::Content)?;
-        let project_slugs: Vec<&str> = projects.iter().map(|p| p.slug.as_str()).collect();
+        let files = assets::content_files(NUP_SECTION).map_err(LoadError::File)?;
+        let nup = oddly_content::load_section(
+            NUP_SECTION,
+            files.iter().map(|(n, t)| (n.as_str(), t.as_str())),
+        )
+        .map_err(LoadError::Content)?;
+        let text = assets::content_file(ABOUT_FILE).map_err(LoadError::File)?;
+        let about = oddly_content::parse_page(ABOUT_FILE, "about", "/about", &text)
+            .map_err(LoadError::Content)?;
+        let project_slugs: Vec<&str> = nup.all().map(|p| p.slug.as_str()).collect();
         let media = assets::media_names();
         let media: Vec<&str> = media.iter().map(String::as_str).collect();
         let known = Known {
@@ -46,7 +60,7 @@ impl Content {
             config.show_drafts,
         )
         .map_err(LoadError::Content)?;
-        Ok(Self { projects, posts })
+        Ok(Self { nup, about, posts })
     }
 }
 
@@ -54,7 +68,8 @@ impl Content {
 #[derive(Debug)]
 pub struct Site {
     pub config: Config,
-    pub projects: Vec<Project>,
+    pub nup: Section,
+    pub about: Project,
     /// Newest first.
     pub posts: Vec<Post>,
     /// Tags in use, sorted, with their post counts.
@@ -107,14 +122,15 @@ impl Site {
     }
 
     async fn with_database(config: Config, db: Database) -> Result<Self, LoadError> {
-        let Content { projects, posts } = Content::load(&config)?;
+        let Content { nup, about, posts } = Content::load(&config)?;
         db.index_devlog(&posts).await?;
         let published: Vec<&Post> = posts.iter().filter(|p| !p.draft).collect();
         let feed = oddly_content::feed::atom(&config.site_url, &published);
         let tags = devlog::tag_counts(&posts);
         Ok(Self {
             config,
-            projects,
+            nup,
+            about,
             posts,
             tags,
             feed,
@@ -122,8 +138,8 @@ impl Site {
         })
     }
 
-    /// The project with this slug.
+    /// The Nup page (the game or one of its tools) that a dev log post names.
     pub fn project(&self, slug: &str) -> Option<&Project> {
-        self.projects.iter().find(|p| p.slug == slug)
+        self.nup.find(slug)
     }
 }

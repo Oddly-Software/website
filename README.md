@@ -1,6 +1,6 @@
 # Oddly Software website
 
-The studio website for Oddly Software at https://oddly.oddsoul.net. It is one Rust program that serves the pages, the dev log with its feed and search, the static files and, in later milestones, the forum and the Discord bridge. It runs on any Debian machine behind Nginx Proxy Manager.
+The studio website for Oddly Software at https://oddly.oddsoul.net. It is one Rust program that serves the pages for Nup and its tools, the dev log with its feed and search, and the static files. It runs on any Debian machine behind Nginx Proxy Manager.
 
 ## Build, test and run
 
@@ -26,7 +26,8 @@ The site keeps a SQLite database, `site.db`, in `data_dir` (`./data` by default,
 | `templates/` | Askama templates, checked at compile time |
 | `static/site/` | The site's own CSS and JavaScript |
 | `static/brand/` | Copies of the brand outputs. Never edit; see below |
-| `content/projects/` | One Markdown file per project page |
+| `content/nup/` | Nup's page (`index.md`, at `/nup`) and one page per tool (`modeler.md`, at `/nup/modeler`) |
+| `content/about.md` | The about page at `/about`, linked from the footer |
 | `content/devlog/` | One Markdown file per dev log post; images in `content/devlog/media/` |
 | `deploy/` | systemd unit, install script, example configuration |
 | `tools/sync_brand.py` | Copies the brand outputs in and writes `static/brand/MANIFEST.txt` |
@@ -42,20 +43,22 @@ python3 tools/sync_brand.py --check  # report drift
 
 `cargo test` fails when a copy differs from the manifest or from the brand repository's current output.
 
-## Adding a project page
+## Adding a page for a Nup tool
 
-Add `content/projects/<slug>.md`:
+The site shows Nup, the game, at `/nup`; its tools are sub-pages. Add `content/nup/<slug>.md`, which is served at `/nup/<slug>` and listed on the homepage and the Nup page:
 
 ```text
 +++
-title = "Nup"
-kind = "Game"            # shown as a tag: Game, Tool, Brand
+title = "Nup Modeler"
+kind = "Tool"            # optional; shown as a tag
 tagline = "One sentence for cards and the page lead."
-status = "In development"
-order = 1                # position in lists
+status = "In development" # optional
+order = 1                # optional; position among the tools
 +++
 Markdown body.
 ```
+
+`content/nup/index.md` is Nup's own page and `content/about.md` the about page; both use the same fields.
 
 ## Writing a dev log post
 
@@ -66,7 +69,7 @@ Add `content/devlog/YYYY-MM-DD-slug.md`. The date and the address (`/devlog/slug
 title = "Hello from Oddly Software"
 summary = "One or two sentences for lists, the feed and link previews."   # optional
 tags = ["studio", "nup"]          # optional; each tag gets /devlog/tag/<tag>
-project = "nup"                   # optional; a project page slug, which then lists the post
+project = "nup"                   # optional; "nup" or a tool slug such as "modeler"; that page lists the post
 cover = "railway-reserves-lap.png"                 # optional; a file in content/devlog/media/
 cover_alt = "What the cover picture shows."        # required with a cover
 draft = true                      # optional; hidden unless show_drafts is on

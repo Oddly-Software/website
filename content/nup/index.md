@@ -3,7 +3,6 @@ title = "Nup"
 kind = "Game"
 tagline = "A cosy online cycle kart builder and racer, in authentic low-poly 3D."
 status = "In development"
-order = 1
 +++
 Nup is set in a world where the cars of the 1920s and 1930s never went away. You start with an empty garage and a plot of land, and build a cycle kart from parts: bought new from the online store, scrounged from verge collections, or pulled out of salvage yards.
 

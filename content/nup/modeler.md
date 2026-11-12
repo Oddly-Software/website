@@ -3,7 +3,7 @@ title = "Nup Modeler"
 kind = "Tool"
 tagline = "The modelling and painting tool that makes Nup's karts, buildings and props."
 status = "In development"
-order = 2
+order = 1
 +++
 Nup Modeler builds the 3D art for Nup. It imports the game's models, checks them against the art rules, draws them with the game's own renderer, and exports exactly the files the game loads.
 

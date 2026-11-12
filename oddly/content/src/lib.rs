@@ -1,18 +1,20 @@
-//! Markdown content for the Oddly Software website: project pages, dev log posts and the dev
+//! Markdown content for the Oddly Software website: the Nup pages, dev log posts and the dev
 //! log's Atom feed.
 //!
 //! A content file is TOML front matter between `+++` lines, then Markdown:
 //!
 //! ```text
 //! +++
-//! title = "Nup"
-//! kind = "Game"
-//! tagline = "A low-poly cycle kart builder and racer."
+//! title = "Nup Modeler"
+//! kind = "Tool"
+//! tagline = "The modelling tool that makes Nup's art."
 //! status = "In development"
 //! order = 1
 //! +++
 //! Body text in Markdown.
 //! ```
+//!
+//! `kind`, `status` and `order` are optional.
 //!
 //! This crate only parses and renders; the site decides where files come from. Raw HTML in the
 //! Markdown is dropped, so a page can never carry a script past the Content Security Policy.
@@ -103,18 +105,20 @@ pub fn render_markdown(markdown: &str) -> String {
     out
 }
 
-/// One project page.
+/// One page: Nup, one of its tools, or the about page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
     pub slug: String,
     pub title: String,
-    /// Shown as a tag: Game, Tool, Brand.
-    pub kind: String,
+    /// Shown as a tag, such as Game or Tool.
+    pub kind: Option<String>,
     /// One sentence for cards and the page lead.
     pub tagline: String,
-    pub status: String,
-    /// Position in lists, lowest first.
+    pub status: Option<String>,
+    /// Position among the section's sub-pages, lowest first.
     pub order: i32,
+    /// Address of the page, such as `/nup/modeler`.
+    pub url: String,
     /// The rendered body.
     pub html: String,
 }
@@ -123,15 +127,17 @@ pub struct Project {
 #[serde(deny_unknown_fields)]
 struct ProjectFront {
     title: String,
-    kind: String,
+    #[serde(default)]
+    kind: Option<String>,
     tagline: String,
-    status: String,
+    #[serde(default)]
+    status: Option<String>,
+    #[serde(default)]
     order: i32,
 }
 
-/// Parses one project file. `file` is the file name, such as `nup-modeler.md`; it gives the slug.
-pub fn parse_project(file: &str, text: &str) -> Result<Project, ContentError> {
-    let slug = file.strip_suffix(".md").unwrap_or(file);
+/// Parses one page. `file` names it in errors; `slug` and `url` say where it is served.
+pub fn parse_page(file: &str, slug: &str, url: &str, text: &str) -> Result<Project, ContentError> {
     if !is_valid_slug(slug) {
         return Err(ContentError::BadSlug(slug.to_owned()));
     }
@@ -148,27 +154,68 @@ pub fn parse_project(file: &str, text: &str) -> Result<Project, ContentError> {
         tagline: front.tagline,
         status: front.status,
         order: front.order,
+        url: url.to_owned(),
         html: render_markdown(body),
     })
 }
 
-/// Parses every `.md` file in `files` (name, text), sorted by `order` then title.
-pub fn load_projects<'a>(
+/// File name of a section's main page.
+pub const SECTION_INDEX: &str = "index.md";
+
+/// A main page with sub-pages: `content/nup/index.md` is served at `/nup`, and
+/// `content/nup/modeler.md` at `/nup/modeler`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Section {
+    /// The main page; its slug is the section's name.
+    pub main: Project,
+    /// Sorted by `order`, then title.
+    pub pages: Vec<Project>,
+}
+
+impl Section {
+    /// The main page, then the sub-pages.
+    pub fn all(&self) -> impl Iterator<Item = &Project> {
+        std::iter::once(&self.main).chain(&self.pages)
+    }
+
+    /// The page with this slug, main page included.
+    pub fn find(&self, slug: &str) -> Option<&Project> {
+        self.all().find(|p| p.slug == slug)
+    }
+}
+
+/// Loads the section `name` from its `.md` files (name, text). Slugs are unique across the
+/// section, so a dev log post can name any of its pages.
+pub fn load_section<'a>(
+    name: &str,
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
-) -> Result<Vec<Project>, ContentError> {
-    let mut projects = Vec::new();
-    for (name, text) in files {
-        if !name.ends_with(".md") {
+) -> Result<Section, ContentError> {
+    if !is_valid_slug(name) {
+        return Err(ContentError::BadSlug(name.to_owned()));
+    }
+    let mut main = None;
+    let mut pages: Vec<Project> = Vec::new();
+    for (file, text) in files {
+        let Some(slug) = file.strip_suffix(".md") else {
+            continue;
+        };
+        let label = format!("{name}/{file}");
+        if file == SECTION_INDEX {
+            main = Some(parse_page(&label, name, &format!("/{name}"), text)?);
             continue;
         }
-        let project = parse_project(name, text)?;
-        if projects.iter().any(|p: &Project| p.slug == project.slug) {
-            return Err(ContentError::DuplicateSlug(project.slug));
+        let page = parse_page(&label, slug, &format!("/{name}/{slug}"), text)?;
+        if page.slug == name || pages.iter().any(|p| p.slug == page.slug) {
+            return Err(ContentError::DuplicateSlug(page.slug));
         }
-        projects.push(project);
+        pages.push(page);
     }
-    projects.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.title.cmp(&b.title)));
-    Ok(projects)
+    let main = main.ok_or_else(|| ContentError::Invalid {
+        file: format!("{name}/{SECTION_INDEX}"),
+        message: "missing: every section needs a main page".to_owned(),
+    })?;
+    pages.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.title.cmp(&b.title)));
+    Ok(Section { main, pages })
 }
 
 #[cfg(test)]
@@ -176,6 +223,7 @@ mod tests {
     use super::*;
 
     const NUP: &str = "+++\ntitle = \"Nup\"\nkind = \"Game\"\ntagline = \"Karts.\"\nstatus = \"In development\"\norder = 1\n+++\n# Heading\n\nBody with **bold**.\n";
+    const ABOUT: &str = "+++\ntitle = \"About\"\ntagline = \"The studio.\"\n+++\nText.\n";
 
     #[test]
     fn slugs() {
@@ -223,52 +271,80 @@ mod tests {
     }
 
     #[test]
-    fn parses_a_project() {
-        let p = parse_project("nup.md", NUP).unwrap();
+    fn parses_a_page() {
+        let p = parse_page("nup/index.md", "nup", "/nup", NUP).unwrap();
         assert_eq!(p.slug, "nup");
+        assert_eq!(p.url, "/nup");
         assert_eq!(p.title, "Nup");
+        assert_eq!(p.kind.as_deref(), Some("Game"));
         assert_eq!(p.order, 1);
         assert!(p.html.contains("<h1>Heading</h1>"));
+        let about = parse_page("about.md", "about", "/about", ABOUT).unwrap();
+        assert_eq!((about.kind, about.status, about.order), (None, None, 0));
     }
 
     #[test]
-    fn project_errors() {
+    fn page_errors() {
         assert_eq!(
-            parse_project("Bad Name.md", NUP),
+            parse_page("x.md", "Bad Name", "/x", NUP),
             Err(ContentError::BadSlug("Bad Name".into()))
         );
         assert_eq!(
-            parse_project("x.md", "no front"),
+            parse_page("x.md", "x", "/x", "no front"),
             Err(ContentError::NoFrontMatter("x.md".into()))
         );
-        let missing = parse_project("x.md", "+++\ntitle = \"X\"\n+++\n");
+        let missing = parse_page("x.md", "x", "/x", "+++\ntitle = \"X\"\n+++\n");
         assert!(
             matches!(missing, Err(ContentError::BadFrontMatter { .. })),
             "{missing:?}"
         );
         let unknown = NUP.replace("order = 1", "order = 1\ncolour = \"red\"");
         assert!(matches!(
-            parse_project("x.md", &unknown),
+            parse_page("x.md", "x", "/x", &unknown),
             Err(ContentError::BadFrontMatter { .. })
         ));
     }
 
     #[test]
-    fn loads_sorted_and_rejects_duplicates() {
-        let second = NUP
-            .replace("title = \"Nup\"", "title = \"Alpha\"")
-            .replace("order = 1", "order = 2");
-        let list = load_projects([
-            ("z.md", second.as_str()),
-            ("nup.md", NUP),
-            ("notes.txt", "ignored"),
-        ])
+    fn loads_a_section_in_order() {
+        let tool = |title: &str, order: i32| {
+            NUP.replace("title = \"Nup\"", &format!("title = \"{title}\""))
+                .replace("order = 1", &format!("order = {order}"))
+        };
+        let (z, a) = (tool("Zed", 1), tool("Alpha", 2));
+        let section = load_section(
+            "nup",
+            [
+                ("z.md", z.as_str()),
+                ("index.md", NUP),
+                ("a.md", a.as_str()),
+                ("notes.txt", "ignored"),
+            ],
+        )
         .unwrap();
+        assert_eq!(section.main.url, "/nup");
         assert_eq!(
-            list.iter().map(|p| p.slug.as_str()).collect::<Vec<_>>(),
-            ["nup", "z"]
+            section.all().map(|p| p.url.as_str()).collect::<Vec<_>>(),
+            ["/nup", "/nup/z", "/nup/a"]
         );
-        let dup = load_projects([("nup.md", NUP), ("nup.md", NUP)]);
-        assert_eq!(dup, Err(ContentError::DuplicateSlug("nup".into())));
+        assert_eq!(section.find("a").map(|p| p.title.as_str()), Some("Alpha"));
+        assert_eq!(section.find("nup").map(|p| p.title.as_str()), Some("Nup"));
+        assert!(section.find("index").is_none());
+    }
+
+    #[test]
+    fn section_errors() {
+        assert!(matches!(
+            load_section("nup", [("a.md", NUP)]),
+            Err(ContentError::Invalid { .. })
+        ));
+        assert_eq!(
+            load_section("nup", [("index.md", NUP), ("nup.md", NUP)]),
+            Err(ContentError::DuplicateSlug("nup".into()))
+        );
+        assert_eq!(
+            load_section("Nup", [("index.md", NUP)]),
+            Err(ContentError::BadSlug("Nup".into()))
+        );
     }
 }

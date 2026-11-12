@@ -92,7 +92,7 @@ async fn serve(config: Config) -> Result<(), String> {
     tracing::info!(
         %listen,
         url = %site.config.site_url,
-        projects = site.projects.len(),
+        pages = site.nup.all().count(),
         posts = site.posts.len(),
         "serving"
     );
@@ -130,8 +130,8 @@ fn main() -> ExitCode {
             let content = Content::load(&config).map_err(|e| e.to_string())?;
             let drafts = content.posts.iter().filter(|p| p.draft).count();
             println!(
-                "configuration and content are valid ({} projects, {} dev log posts, {drafts} shown as drafts)",
-                content.projects.len(),
+                "configuration and content are valid ({} Nup pages, {} dev log posts, {drafts} shown as drafts)",
+                content.nup.all().count(),
                 content.posts.len(),
             );
             Ok(())

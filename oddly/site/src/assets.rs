@@ -110,7 +110,13 @@ pub fn media_names() -> Vec<String> {
     names
 }
 
-/// Every embedded content file under `folder` (such as `projects`), as (file name, text).
+/// One embedded content file, such as `about.md`, as text.
+pub fn content_file(path: &str) -> Result<String, String> {
+    let file = Content::get(path).ok_or_else(|| format!("content/{path} is missing"))?;
+    String::from_utf8(file.data.into_owned()).map_err(|_| format!("content/{path} is not UTF-8"))
+}
+
+/// Every embedded content file directly under `folder` (such as `nup`), as (file name, text).
 /// Files that are not UTF-8 are reported by name.
 pub fn content_files(folder: &str) -> Result<Vec<(String, String)>, String> {
     let prefix = format!("{folder}/");
@@ -122,10 +128,7 @@ pub fn content_files(folder: &str) -> Result<Vec<(String, String)>, String> {
         if name.contains('/') || !name.ends_with(".md") {
             continue;
         }
-        let file = Content::get(&path).ok_or_else(|| format!("content/{path} vanished"))?;
-        let text = String::from_utf8(file.data.into_owned())
-            .map_err(|_| format!("content/{path} is not UTF-8"))?;
-        out.push((name.to_owned(), text));
+        out.push((name.to_owned(), content_file(&path)?));
     }
     out.sort();
     Ok(out)

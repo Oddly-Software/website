@@ -3,7 +3,7 @@ title = "Nup Soundar"
 kind = "Tool"
 tagline = "A tracker and synthesiser for Nup's original music, sound effects and character voices."
 status = "Prototype"
-order = 3
+order = 2
 +++
 Soundar is a desktop tool for making original music and sound effects for Nup. Every sound in the game is made in it; no third-party samples are bundled.
 
