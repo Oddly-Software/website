@@ -16,6 +16,7 @@ askama.workspace = true
 axum.workspace = true
 rust-embed.workspace = true
 serde.workspace = true
+sqlx.workspace = true
 tokio.workspace = true
 toml.workspace = true
 tower-http.workspace = true

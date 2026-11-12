@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use oddly_site::{Config, Site, app};
+use oddly_site::{Config, Content, Site, app};
 use tracing_subscriber::EnvFilter;
 
 const USAGE: &str =
@@ -48,12 +48,11 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Command, String>
     })
 }
 
-fn load(path: Option<PathBuf>) -> Result<Site, String> {
-    let config = match path {
-        Some(path) => Config::load(&path).map_err(|e| e.to_string())?,
-        None => Config::default(),
-    };
-    Site::load(config).map_err(|e| e.to_string())
+fn load_config(path: Option<PathBuf>) -> Result<Config, String> {
+    match path {
+        Some(path) => Config::load(&path).map_err(|e| e.to_string()),
+        None => Ok(Config::default()),
+    }
 }
 
 async fn shutdown_signal() {
@@ -84,12 +83,19 @@ async fn shutdown_signal() {
     tracing::info!("shutting down");
 }
 
-async fn serve(site: Site) -> Result<(), String> {
+async fn serve(config: Config) -> Result<(), String> {
+    let site = Site::open(config).await.map_err(|e| e.to_string())?;
     let listen = site.config.listen;
     let listener = tokio::net::TcpListener::bind(listen)
         .await
         .map_err(|e| format!("cannot listen on {listen}: {e}"))?;
-    tracing::info!(%listen, url = %site.config.site_url, projects = site.projects.len(), "serving");
+    tracing::info!(
+        %listen,
+        url = %site.config.site_url,
+        projects = site.projects.len(),
+        posts = site.posts.len(),
+        "serving"
+    );
     let app =
         app::router(Arc::new(site)).into_make_service_with_connect_info::<std::net::SocketAddr>();
     axum::serve(listener, app)
@@ -120,18 +126,22 @@ fn main() -> ExitCode {
             println!("{USAGE}");
             Ok(())
         }
-        Command::Check(path) => load(path).map(|site| {
+        Command::Check(path) => load_config(path).and_then(|config| {
+            let content = Content::load(&config).map_err(|e| e.to_string())?;
+            let drafts = content.posts.iter().filter(|p| p.draft).count();
             println!(
-                "configuration and content are valid ({} projects)",
-                site.projects.len()
+                "configuration and content are valid ({} projects, {} dev log posts, {drafts} shown as drafts)",
+                content.projects.len(),
+                content.posts.len(),
             );
+            Ok(())
         }),
-        Command::Serve(path) => load(path).and_then(|site| {
+        Command::Serve(path) => load_config(path).and_then(|config| {
             tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
                 .build()
                 .map_err(|e| format!("cannot start the runtime: {e}"))?
-                .block_on(serve(site))
+                .block_on(serve(config))
         }),
     };
     match result {

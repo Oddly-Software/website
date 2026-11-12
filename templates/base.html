@@ -10,6 +10,14 @@
   <meta property="og:title" content="{{ meta.title }}">
   <meta property="og:description" content="{{ meta.description }}">
   <meta property="og:url" content="{{ meta.site_url }}{{ meta.path }}">
+  <meta property="og:type" content="{{ meta.og_type }}">
+{% if let Some(image) = meta.image %}
+  <meta property="og:image" content="{{ image }}">
+{% endif %}
+{% if meta.noindex %}
+  <meta name="robots" content="noindex">
+{% endif %}
+  <link rel="alternate" type="application/atom+xml" title="Oddly Software dev log" href="/devlog/feed.xml">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -36,6 +44,8 @@
         <ul class="oddly-nav__list">
           <li><a class="oddly-nav__link" href="/"{% if meta.nav == "home" %} aria-current="page"{% endif %}>Home</a></li>
           <li><a class="oddly-nav__link" href="/projects"{% if meta.nav == "projects" %} aria-current="page"{% endif %}>Projects</a></li>
+          <li><a class="oddly-nav__link" href="/devlog"{% if meta.nav == "devlog" %} aria-current="page"{% endif %}>Dev log</a></li>
+          <li><a class="oddly-nav__link" href="/search"{% if meta.nav == "search" %} aria-current="page"{% endif %}>Search</a></li>
         </ul>
       </nav>
       <div class="oddly-header__actions">
@@ -58,6 +68,8 @@
       <ul class="oddly-footer__links">
         <li><a href="/">Home</a></li>
         <li><a href="/projects">Projects</a></li>
+        <li><a href="/devlog">Dev log</a></li>
+        <li><a href="/devlog/feed.xml">Feed</a></li>
       </ul>
       <p class="site-footer__note">Oddly Software</p>
     </div>

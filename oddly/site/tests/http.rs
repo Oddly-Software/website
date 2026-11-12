@@ -30,7 +30,15 @@ impl Reply {
 }
 
 async fn start() -> SocketAddr {
-    let site = Site::load(Config::default()).expect("content loads");
+    start_with(Config {
+        show_drafts: true,
+        ..Config::default()
+    })
+    .await
+}
+
+async fn start_with(config: Config) -> SocketAddr {
+    let site = Site::open_in_memory(config).await.expect("content loads");
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
     let service = app::router(Arc::new(site)).into_make_service_with_connect_info::<SocketAddr>();
@@ -120,6 +128,11 @@ const PAGES: &[&str] = &[
     "/projects/nup-modeler",
     "/projects/nup-soundar",
     "/projects/brand-kit",
+    "/devlog",
+    "/devlog/hello",
+    "/devlog/tag/nup",
+    "/search",
+    "/search?q=kart",
 ];
 
 #[tokio::test]
@@ -176,6 +189,16 @@ async fn unknown_pages_get_the_404_page() {
         "/static/../Cargo.toml",
         "/static/brand/MANIFEST.txt",
         "/static/.hidden",
+        "/devlog/nope",
+        "/devlog/tag/nope",
+        "/devlog/tag/NUP",
+        "/devlog/media/nope.png",
+        "/devlog/media/railway-reserves-lap.PNG",
+        "/devlog/media/..%2Fhello.md",
+        "/devlog/hello.md",
+        "/devlog?page=2",
+        "/devlog?page=0",
+        "/devlog?page=x",
     ] {
         let reply = get(addr, path).await;
         assert_eq!(reply.status, 404, "{path}");
@@ -188,7 +211,14 @@ async fn unknown_pages_get_the_404_page() {
 #[tokio::test]
 async fn every_response_carries_the_security_headers() {
     let addr = start().await;
-    for path in ["/", "/nope", "/static/site/site.css", "/favicon.ico"] {
+    for path in [
+        "/",
+        "/nope",
+        "/static/site/site.css",
+        "/favicon.ico",
+        "/devlog/feed.xml",
+        "/search?q=x",
+    ] {
         let reply = get(addr, path).await;
         let csp = reply.header("content-security-policy").expect("csp");
         assert!(
@@ -292,6 +322,220 @@ async fn health_check_answers_locally() {
     let reply = get(addr, "/healthz").await;
     assert_eq!(reply.status, 200);
     assert_eq!(reply.body, "ok\n");
+}
+
+#[tokio::test]
+async fn devlog_pages_render() {
+    let addr = start().await;
+    let list = get(addr, "/devlog").await;
+    assert_eq!(list.status, 200);
+    assert!(list.body.contains("aria-current=\"page\">Dev log"));
+    assert!(
+        list.body
+            .contains("href=\"/devlog/hello\">Hello from Oddly Software</a>")
+    );
+    assert!(
+        list.body
+            .contains("<time datetime=\"2026-11-12\">12 November 2026</time>")
+    );
+    assert!(
+        list.body.contains(">Draft</span>"),
+        "drafts are marked when shown"
+    );
+    assert!(list.body.contains("href=\"/devlog/tag/studio\""));
+    assert!(list.body.contains("href=\"/devlog/feed.xml\""));
+    assert!(
+        !list.body.contains("oddly-pagination"),
+        "one page needs no pager"
+    );
+
+    let post = get(addr, "/devlog/hello").await;
+    assert_eq!(post.status, 200);
+    assert!(post.body.contains("<h1>Hello from Oddly Software</h1>"));
+    assert!(
+        post.body.contains("<h2>The tools</h2>"),
+        "Markdown is rendered"
+    );
+    assert!(
+        post.body
+            .contains("src=\"/devlog/media/railway-reserves-lap.png\" alt=\"A red cycle kart")
+    );
+    assert!(
+        post.body
+            .contains("property=\"og:type\" content=\"article\"")
+    );
+    assert!(post.body.contains(
+        "property=\"og:image\" content=\"https://oddly.oddsoul.net/devlog/media/railway-reserves-lap.png\""
+    ));
+    assert!(
+        post.body.contains("name=\"robots\" content=\"noindex\""),
+        "drafts are not indexed"
+    );
+    assert!(
+        post.body
+            .contains("class=\"oddly-tag\" href=\"/projects/nup\">Nup</a>")
+    );
+
+    let tag = get(addr, "/devlog/tag/nup").await;
+    assert_eq!(tag.status, 200);
+    assert!(tag.body.contains("<h1>Tagged nup</h1>"));
+    assert!(
+        tag.body
+            .contains("href=\"/devlog/tag/nup\" aria-current=\"page\"")
+    );
+    assert!(tag.body.contains(">All posts</a>"));
+
+    let home = get(addr, "/").await;
+    assert!(
+        home.body.contains("id=\"devlog-title\""),
+        "home shows the latest posts"
+    );
+    assert!(
+        home.body
+            .contains("<h3 class=\"oddly-entry__title\"><a href=\"/devlog/hello\">")
+    );
+    let nup = get(addr, "/projects/nup").await;
+    assert!(
+        nup.body.contains("From the dev log"),
+        "project pages list their posts"
+    );
+    let soundar = get(addr, "/projects/nup-soundar").await;
+    assert!(!soundar.body.contains("From the dev log"));
+}
+
+#[tokio::test]
+async fn drafts_stay_off_the_live_site() {
+    let addr = start_with(Config {
+        show_drafts: false,
+        ..Config::default()
+    })
+    .await;
+    assert_eq!(get(addr, "/devlog/hello").await.status, 404);
+    assert_eq!(get(addr, "/devlog/tag/nup").await.status, 404);
+    let list = get(addr, "/devlog").await;
+    assert_eq!(list.status, 200);
+    assert!(!list.body.contains("/devlog/hello"));
+    let home = get(addr, "/").await;
+    assert!(!home.body.contains("id=\"devlog-title\""));
+    let search = get(addr, "/search?q=kart").await;
+    assert!(
+        !search.body.contains("/devlog/hello"),
+        "drafts are not indexed"
+    );
+    let feed = get(addr, "/devlog/feed.xml").await;
+    assert!(!feed.body.contains("<entry>"));
+}
+
+#[tokio::test]
+async fn the_feed_is_atom_without_drafts() {
+    let addr = start().await;
+    let feed = get(addr, "/devlog/feed.xml").await;
+    assert_eq!(feed.status, 200);
+    assert_eq!(
+        feed.header("content-type"),
+        Some("application/atom+xml; charset=utf-8")
+    );
+    assert!(
+        feed.body
+            .starts_with("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+    );
+    assert!(
+        feed.body
+            .contains("<feed xmlns=\"http://www.w3.org/2005/Atom\"")
+    );
+    assert!(
+        feed.body
+            .contains("href=\"https://oddly.oddsoul.net/devlog/feed.xml\"")
+    );
+    assert!(
+        !feed.body.contains("<entry>"),
+        "even when the site shows drafts"
+    );
+    let home = get(addr, "/").await;
+    assert!(
+        home.body.contains("type=\"application/atom+xml\""),
+        "pages advertise the feed"
+    );
+}
+
+#[tokio::test]
+async fn search_finds_and_marks_words() {
+    let addr = start().await;
+    let empty = get(addr, "/search").await;
+    assert_eq!(empty.status, 200);
+    assert!(empty.body.contains("aria-current=\"page\">Search"));
+    assert!(!empty.body.contains("name=\"robots\""));
+    let found = get(addr, "/search?q=tunnel").await;
+    assert_eq!(found.status, 200);
+    assert!(
+        found
+            .body
+            .contains("1 post matches <strong>tunnel</strong>"),
+        "{}",
+        found.body
+    );
+    assert!(found.body.contains("href=\"/devlog/hello\""));
+    assert!(found.body.contains("<mark>tunnel</mark>"));
+    assert!(found.body.contains("name=\"robots\" content=\"noindex\""));
+    assert!(
+        found.body.contains("value=\"tunnel\""),
+        "the form keeps the query"
+    );
+    let prefix = get(addr, "/search?q=Soun").await;
+    assert!(
+        prefix.body.contains("href=\"/devlog/hello\""),
+        "words match as prefixes"
+    );
+    let none = get(addr, "/search?q=zeppelin").await;
+    assert!(
+        none.body
+            .contains("No posts match <strong>zeppelin</strong>")
+    );
+    let hostile = get(
+        addr,
+        "/search?q=%3Cscript%3Ealert(1)%3C/script%3E%22%20NEAR",
+    )
+    .await;
+    assert_eq!(hostile.status, 200);
+    assert!(
+        !hostile.body.contains("<script>alert"),
+        "the query is escaped"
+    );
+    assert!(hostile.body.contains("&#60;script&#62;") || hostile.body.contains("&lt;script&gt;"));
+    let long = format!("/search?q={}", "a".repeat(5000));
+    assert_eq!(get(addr, &long).await.status, 200);
+}
+
+#[tokio::test]
+async fn devlog_media_is_served_with_its_type() {
+    let addr = start().await;
+    let image = get(addr, "/devlog/media/railway-reserves-lap.png").await;
+    assert_eq!(image.status, 200);
+    assert_eq!(image.header("content-type"), Some("image/png"));
+    assert!(image.raw_body.starts_with(b"\x89PNG"));
+    let tag = image.header("etag").expect("etag").to_owned();
+    let again = request(
+        addr,
+        "GET",
+        "/devlog/media/railway-reserves-lap.png",
+        &[("If-None-Match", &tag)],
+    )
+    .await;
+    assert_eq!(again.status, 304);
+}
+
+#[tokio::test]
+async fn opens_a_database_in_the_data_folder() {
+    let dir = std::env::temp_dir().join(format!("oddly-site-test-{}", std::process::id()));
+    let site = Site::open(Config {
+        data_dir: dir.join("nested"),
+        ..Config::default()
+    })
+    .await
+    .expect("site opens");
+    assert!(dir.join("nested").join(oddly_site::DATABASE_FILE).is_file());
+    drop(site);
+    std::fs::remove_dir_all(&dir).expect("clean up");
 }
 
 /// The brand copies match the manifest that tools/sync_brand.py wrote, and the brand

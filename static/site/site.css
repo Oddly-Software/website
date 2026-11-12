@@ -41,3 +41,39 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
 /* The hero: the still shows first; site.js swaps in the sting video once it can play. */
 .home-sting__video { z-index: 0; }
 .home-sting--playing .home-sting__still { visibility: hidden; }
+
+/* Dev log lists: a cover thumbnail beside the entry on wide screens, above it on phones.
+   Screenshots are 640x360 pixel art, so they scale with nearest-neighbour. */
+.post-entry--cover { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); align-items: start; gap: var(--oddly-space-5); }
+.post-entry__body { display: grid; gap: var(--oddly-space-3); min-width: 0; }
+.post-entry__body > .oddly-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--oddly-space-2) var(--oddly-space-3); }
+.post-entry__cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--oddly-radius-md); image-rendering: pixelated; }
+@media (max-width: 40rem) {
+  .post-entry--cover { grid-template-columns: minmax(0, 1fr); }
+}
+.home-devlog, .project-devlog { margin-bottom: var(--oddly-space-8); }
+.project-devlog { margin-top: var(--oddly-space-8); max-width: var(--oddly-width-text); }
+
+.devlog-tags { margin: 0 0 var(--oddly-space-6); }
+.devlog-tags__list { display: flex; flex-wrap: wrap; gap: var(--oddly-space-2); margin: 0; padding: 0; list-style: none; }
+.devlog-tags__list .oddly-tag { text-decoration: none; }
+.devlog-tags__list .oddly-tag[aria-current="page"] { background: var(--oddly-color-accent); color: var(--oddly-color-on-accent); }
+.devlog-tags__count { color: inherit; opacity: 0.75; }
+
+.search-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--oddly-space-3); margin: 0 0 var(--oddly-space-6); }
+.search-form__field { flex: 1 1 16rem; }
+.search-count { color: var(--oddly-color-text-muted); }
+.oddly-entry__summary mark { background: var(--oddly-color-gold); color: var(--oddly-color-ink); padding: 0 0.15em; border-radius: var(--oddly-radius-sm); }
+
+/* One post. */
+.post-page { max-width: var(--oddly-width-text); }
+.post-page > .oddly-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oddly-space-2) var(--oddly-space-3); margin-bottom: var(--oddly-space-5); }
+.post-page > h1 { margin-top: 0; }
+.post-page__cover { display: block; width: 100%; height: auto; margin: 0 0 var(--oddly-space-6); border-radius: var(--oddly-radius-md); image-rendering: pixelated; }
+.post-page__tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oddly-space-2); margin-top: var(--oddly-space-7); color: var(--oddly-color-text-muted); }
+.post-page__tags .oddly-tag { text-decoration: none; }
+.post-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--oddly-space-4); max-width: var(--oddly-width-text); margin-top: var(--oddly-space-8); }
+.post-nav__link { display: grid; gap: var(--oddly-space-1); padding: var(--oddly-space-4); border: var(--oddly-border-thin) solid var(--oddly-color-border); border-radius: var(--oddly-radius-md); text-decoration: none; }
+.post-nav__link:hover { border-color: var(--oddly-color-link); }
+.post-nav__link--older { text-align: end; }
+.post-nav__link > .oddly-meta { margin: 0; }

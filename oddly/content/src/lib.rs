@@ -1,4 +1,5 @@
-//! Markdown content for the Oddly Software website.
+//! Markdown content for the Oddly Software website: project pages, dev log posts and the dev
+//! log's Atom feed.
 //!
 //! A content file is TOML front matter between `+++` lines, then Markdown:
 //!
@@ -15,6 +16,9 @@
 //!
 //! This crate only parses and renders; the site decides where files come from. Raw HTML in the
 //! Markdown is dropped, so a page can never carry a script past the Content Security Policy.
+
+pub mod devlog;
+pub mod feed;
 
 use std::fmt;
 
@@ -35,6 +39,10 @@ pub enum ContentError {
     BadFrontMatter { file: String, message: String },
     /// Two files share a slug.
     DuplicateSlug(String),
+    /// A dev log file name is not `YYYY-MM-DD-slug.md` with a real date.
+    BadFileName(String),
+    /// The front matter parses but a value is not allowed.
+    Invalid { file: String, message: String },
 }
 
 impl fmt::Display for ContentError {
@@ -47,6 +55,10 @@ impl fmt::Display for ContentError {
             Self::NoFrontMatter(file) => write!(f, "{file}: missing the +++ front matter block"),
             Self::BadFrontMatter { file, message } => write!(f, "{file}: front matter: {message}"),
             Self::DuplicateSlug(s) => write!(f, "two content files use the slug {s:?}"),
+            Self::BadFileName(file) => {
+                write!(f, "{file}: dev log files are named YYYY-MM-DD-slug.md")
+            }
+            Self::Invalid { file, message } => write!(f, "{file}: {message}"),
         }
     }
 }

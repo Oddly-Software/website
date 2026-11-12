@@ -17,6 +17,7 @@ pub struct Static;
 #[folder = "../../content/"]
 #[include = "*.md"]
 #[include = "**/*.md"]
+#[include = "devlog/media/*"]
 pub struct Content;
 
 /// The content type for a file name, by extension. Unknown types are refused rather than guessed.
@@ -27,6 +28,9 @@ pub fn content_type(path: &str) -> Option<&'static str> {
         "js" => "text/javascript; charset=utf-8",
         "svg" => "image/svg+xml",
         "png" => "image/png",
+        "jpg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
         "ico" => "image/x-icon",
         "webm" => "video/webm",
         "woff2" => "font/woff2",
@@ -48,15 +52,38 @@ fn etag(hash: &[u8; 32]) -> String {
 
 /// Serves one embedded static file, answering `If-None-Match` with 304.
 pub fn serve_static(path: &str, request_headers: &HeaderMap) -> Response {
-    let (Some(file), Some(kind)) = (Static::get(path), content_type(path)) else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    let tag = etag(&file.metadata.sha256_hash());
     let cache = if path.starts_with("brand/css/fonts/") {
         "public, max-age=604800"
     } else {
         "public, max-age=3600"
     };
+    serve_file(Static::get(path), path, cache, request_headers)
+}
+
+/// Serves one dev log media file by name, such as `kart.png`.
+pub fn serve_media(name: &str, request_headers: &HeaderMap) -> Response {
+    if !oddly_content::devlog::is_valid_media_name(name) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let path = format!("devlog/media/{name}");
+    serve_file(
+        Content::get(&path),
+        &path,
+        "public, max-age=86400",
+        request_headers,
+    )
+}
+
+fn serve_file(
+    file: Option<rust_embed::EmbeddedFile>,
+    path: &str,
+    cache: &'static str,
+    request_headers: &HeaderMap,
+) -> Response {
+    let (Some(file), Some(kind)) = (file, content_type(path)) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let tag = etag(&file.metadata.sha256_hash());
     let matches = request_headers
         .get(header::IF_NONE_MATCH)
         .and_then(|v| v.to_str().ok())
@@ -74,6 +101,15 @@ pub fn serve_static(path: &str, request_headers: &HeaderMap) -> Response {
         .unwrap_or_default()
 }
 
+/// File names in the dev log media folder.
+pub fn media_names() -> Vec<String> {
+    let mut names: Vec<String> = Content::iter()
+        .filter_map(|p| p.strip_prefix("devlog/media/").map(str::to_owned))
+        .collect();
+    names.sort();
+    names
+}
+
 /// Every embedded content file under `folder` (such as `projects`), as (file name, text).
 /// Files that are not UTF-8 are reported by name.
 pub fn content_files(folder: &str) -> Result<Vec<(String, String)>, String> {
@@ -83,7 +119,7 @@ pub fn content_files(folder: &str) -> Result<Vec<(String, String)>, String> {
         let Some(name) = path.strip_prefix(&prefix) else {
             continue;
         };
-        if name.contains('/') {
+        if name.contains('/') || !name.ends_with(".md") {
             continue;
         }
         let file = Content::get(&path).ok_or_else(|| format!("content/{path} vanished"))?;
@@ -106,6 +142,17 @@ mod tests {
                 content_type(&path).is_some(),
                 "no content type for static/{path}"
             );
+        }
+    }
+
+    #[test]
+    fn every_media_file_has_a_valid_name_and_type() {
+        for name in media_names() {
+            assert!(
+                oddly_content::devlog::is_valid_media_name(&name),
+                "content/devlog/media/{name}: name it as a slug with .png, .jpg, .webp or .gif"
+            );
+            assert!(content_type(&name).is_some(), "{name}");
         }
     }
 

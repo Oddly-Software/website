@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+    <h1>Search</h1>
+{% include "_search_form.html" %}
+{% if failed %}
+    <div class="oddly-alert oddly-alert--error" role="alert">
+      <p class="oddly-alert__title">Error</p>
+      <p class="oddly-alert__body">Search is not available right now. Please try again shortly.</p>
+    </div>
+{% else if searched %}
+{% if entries.is_empty() %}
+    <p class="search-count" role="status">No posts match <strong>{{ query }}</strong>.</p>
+{% else %}
+    <p class="search-count" role="status">{{ entries.len() }} {% if entries.len() == 1 %}post matches{% else %}posts match{% endif %} <strong>{{ query }}</strong>.</p>
+{% include "_entries.html" %}
+{% endif %}
+{% else %}
+    <p>Search finds words in dev log titles, summaries, tags and text. The forum joins the search when it opens.</p>
+{% endif %}
+{% endblock %}

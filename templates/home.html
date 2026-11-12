@@ -34,9 +34,18 @@
       </li>
 {% endfor %}
     </ul>
+{% if !entries.is_empty() %}
+    <section class="home-devlog" aria-labelledby="devlog-title">
+      <div class="oddly-section-head">
+        <h2 id="devlog-title">Dev log</h2>
+        <a href="/devlog">All posts</a>
+      </div>
+{% include "_entries.html" %}
+    </section>
+{% endif %}
     <section class="home-about" aria-labelledby="about-title">
       <h2 id="about-title">The studio</h2>
       <p>Oddly Software builds its games on its own engine, written in Rust, and makes the art, sound and music in its own tools.</p>
-      <p>The dev log and a forum that links with our Discord server are on the way.</p>
+      <p>A forum that links with our Discord server is on the way.</p>
     </section>
 {% endblock %}
