@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ meta.title }} - Oddly Software{% endblock %}</title>
+  <meta name="description" content="{{ meta.description }}">
+  <link rel="canonical" href="{{ meta.site_url }}{{ meta.path }}">
+  <meta property="og:site_name" content="Oddly Software">
+  <meta property="og:title" content="{{ meta.title }}">
+  <meta property="og:description" content="{{ meta.description }}">
+  <meta property="og:url" content="{{ meta.site_url }}{{ meta.path }}">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#0d0606">
+  <link rel="preload" href="/static/brand/css/fonts/OddlyTerminal-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/brand/css/fonts/OddlyCartouche-Black.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/brand/css/oddly-tokens.css">
+  <link rel="stylesheet" href="/static/brand/css/oddly-base.css">
+  <link rel="stylesheet" href="/static/brand/css/oddly-components.css">
+  <link rel="stylesheet" href="/static/site/site.css">
+  <script src="/static/brand/js/oddly-theme.js"></script>
+  <script src="/static/site/site.js" defer></script>
+</head>
+<body>
+  <a class="oddly-skip-link" href="#main">Skip to content</a>
+  <header class="oddly-header">
+    <div class="oddly-container oddly-header__inner">
+      <a class="oddly-header__brand" href="/">
+        <img class="oddly-header__logo oddly-only-dark" src="/static/brand/logos/oddly_horizontal_dark.svg" alt="Oddly Software home" width="160" height="67">
+        <img class="oddly-header__logo oddly-only-light" src="/static/brand/logos/oddly_horizontal_light.svg" alt="Oddly Software home" width="160" height="67">
+      </a>
+      <nav class="oddly-nav" aria-label="Site">
+        <ul class="oddly-nav__list">
+          <li><a class="oddly-nav__link" href="/"{% if meta.nav == "home" %} aria-current="page"{% endif %}>Home</a></li>
+          <li><a class="oddly-nav__link" href="/projects"{% if meta.nav == "projects" %} aria-current="page"{% endif %}>Projects</a></li>
+        </ul>
+      </nav>
+      <div class="oddly-header__actions">
+        <div class="oddly-theme-switch" role="group" aria-label="Theme">
+          <button type="button" class="oddly-theme-switch__option" data-oddly-theme="system" aria-pressed="true">System</button>
+          <button type="button" class="oddly-theme-switch__option" data-oddly-theme="dark" aria-pressed="false">Dark</button>
+          <button type="button" class="oddly-theme-switch__option" data-oddly-theme="light" aria-pressed="false">Light</button>
+        </div>
+      </div>
+    </div>
+  </header>
+{% block hero %}{% endblock %}
+  <main id="main" class="oddly-container site-main" tabindex="-1">
+{% block main %}{% endblock %}
+  </main>
+  <footer class="oddly-footer">
+    <div class="oddly-container oddly-footer__inner">
+      <img class="oddly-footer__mark oddly-only-dark" src="/static/brand/logos/oddly_mark_dark.svg" alt="" role="presentation" width="56" height="40">
+      <img class="oddly-footer__mark oddly-only-light" src="/static/brand/logos/oddly_mark_light.svg" alt="" role="presentation" width="56" height="40">
+      <ul class="oddly-footer__links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/projects">Projects</a></li>
+      </ul>
+      <p class="site-footer__note">Oddly Software</p>
+    </div>
+  </footer>
+</body>
+</html>

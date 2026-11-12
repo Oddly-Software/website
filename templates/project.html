@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block main %}
+    <article class="project-page">
+      <p class="oddly-meta"><a href="/projects">Projects</a><span class="oddly-tag">{{ project.kind }}</span><span>{{ project.status }}</span></p>
+      <h1>{{ project.title }}</h1>
+      <p class="site-lead">{{ project.tagline }}</p>
+      <div class="prose">
+{{ project.html|safe }}
+      </div>
+    </article>
+{% endblock %}

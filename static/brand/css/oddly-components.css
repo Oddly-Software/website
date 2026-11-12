@@ -1,0 +1,341 @@
+/* Oddly Software reference components. Load after oddly-tokens.css and oddly-base.css.
+   Class names follow BEM with the oddly- prefix: .oddly-block, .oddly-block__part,
+   .oddly-block--variant. Every value is a token. */
+
+/* ---- button */
+.oddly-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--oddly-space-3);
+  min-height: 2.75rem;
+  padding: var(--oddly-space-3) var(--oddly-space-6);
+  border: var(--oddly-border-thick) solid var(--oddly-color-accent);
+  border-radius: var(--oddly-radius-md);
+  background: var(--oddly-color-accent);
+  color: var(--oddly-color-on-accent);
+  font: var(--oddly-weight-semibold) var(--oddly-text-md) / 1 var(--oddly-font-body);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--oddly-shadow-raised);
+  transition: background var(--oddly-duration-fast) var(--oddly-ease-out),
+              transform var(--oddly-duration-instant) var(--oddly-ease-out);
+}
+.oddly-button:hover { background: var(--oddly-color-accent-hover); border-color: var(--oddly-color-accent-hover); color: var(--oddly-color-on-accent); }
+.oddly-button:active { transform: translateY(1px); box-shadow: none; }
+.oddly-button--secondary { background: transparent; color: var(--oddly-color-link); border-color: var(--oddly-color-border-strong); box-shadow: none; }
+.oddly-button--secondary:hover { background: var(--oddly-color-bg-raised); color: var(--oddly-color-link-hover); border-color: var(--oddly-color-link); }
+.oddly-button--quiet { background: transparent; color: var(--oddly-color-link); border-color: transparent; box-shadow: none; }
+.oddly-button--quiet:hover { background: var(--oddly-color-bg-raised); color: var(--oddly-color-link-hover); border-color: transparent; }
+.oddly-button:disabled, .oddly-button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ---- form field */
+.oddly-field { display: grid; gap: var(--oddly-space-2); max-width: 28rem; }
+.oddly-field__label { font-weight: var(--oddly-weight-semibold); }
+.oddly-field__hint { color: var(--oddly-color-text-muted); font-size: var(--oddly-text-sm); }
+.oddly-field__input {
+  font: inherit;
+  color: var(--oddly-color-text);
+  background: var(--oddly-color-bg-sunken);
+  border: var(--oddly-border-thin) solid var(--oddly-color-border-strong);
+  border-radius: var(--oddly-radius-md);
+  padding: var(--oddly-space-3) var(--oddly-space-4);
+  min-height: 2.75rem;
+}
+.oddly-field__input:hover { border-color: var(--oddly-color-text-muted); }
+.oddly-field--error .oddly-field__input { border-color: var(--oddly-color-error); }
+.oddly-field--error .oddly-field__hint { color: var(--oddly-color-error); }
+
+/* ---- alert: always pair the colour with a word, never colour alone */
+.oddly-alert {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--oddly-space-4);
+  padding: var(--oddly-space-4) var(--oddly-space-5);
+  border-left: 4px solid currentColor;
+  border-radius: var(--oddly-radius-sm);
+  max-width: var(--oddly-width-text);
+}
+.oddly-alert__title { font-weight: var(--oddly-weight-bold); }
+.oddly-alert__body { color: var(--oddly-color-text); margin: 0; }
+.oddly-alert--success { color: var(--oddly-color-success); background: var(--oddly-color-success-bg); }
+.oddly-alert--warning { color: var(--oddly-color-warning); background: var(--oddly-color-warning-bg); }
+.oddly-alert--error { color: var(--oddly-color-error); background: var(--oddly-color-error-bg); }
+.oddly-alert--info { color: var(--oddly-color-info); background: var(--oddly-color-info-bg); }
+
+/* ---- card */
+.oddly-card {
+  background: var(--oddly-color-bg-raised);
+  border: var(--oddly-border-thin) solid var(--oddly-color-border);
+  border-radius: var(--oddly-radius-lg);
+  padding: var(--oddly-space-6);
+  box-shadow: var(--oddly-shadow-raised);
+}
+.oddly-card__title { margin-top: 0; }
+.oddly-tag + .oddly-card__title { margin-top: var(--oddly-space-3); }
+.oddly-card--glow { border-color: var(--oddly-color-brand); box-shadow: var(--oddly-glow-box); }
+
+/* ---- tag */
+.oddly-tag {
+  display: inline-block;
+  padding: 0.15em 0.6em;
+  border: var(--oddly-border-thin) solid var(--oddly-color-border-strong);
+  border-radius: var(--oddly-radius-sm);
+  font: var(--oddly-weight-semibold) var(--oddly-text-xs) / 1.4 var(--oddly-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--oddly-color-text-muted);
+}
+
+/* ---- sunset band: the logo's striped sun as a divider or hero edge */
+.oddly-sunset {
+  height: 3rem;
+  background: var(--oddly-stripes-sun), var(--oddly-gradient-sun);
+}
+
+/* ---- glowing display text, for heroes only */
+.oddly-glow { text-shadow: var(--oddly-glow-text); }
+
+/* ---- theme helpers
+   .oddly-theme-dark (its tokens are generated in oddly-tokens.css) keeps a panel night in every
+   theme. .oddly-only-dark and .oddly-only-light show an element in one theme only, for the
+   dark and light logo files. */
+.oddly-theme-dark {
+  color-scheme: var(--oddly-color-scheme);
+  color: var(--oddly-color-text);
+  background: var(--oddly-color-bg);
+}
+.oddly-only-light { display: none; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .oddly-only-dark { display: none; }
+  :root:not([data-theme="dark"]) .oddly-only-light { display: revert; }
+}
+:root[data-theme="light"] .oddly-only-dark { display: none; }
+:root[data-theme="light"] .oddly-only-light { display: revert; }
+.oddly-theme-dark .oddly-only-dark { display: revert; }
+.oddly-theme-dark .oddly-only-light { display: none; }
+
+/* ---- skip link: the first focusable element on every page */
+.oddly-skip-link {
+  position: absolute;
+  left: var(--oddly-space-4);
+  top: calc(env(safe-area-inset-top, 0px) - 10rem);
+  z-index: 10;
+  padding: var(--oddly-space-3) var(--oddly-space-5);
+  background: var(--oddly-color-accent);
+  color: var(--oddly-color-on-accent);
+  border-radius: var(--oddly-radius-md);
+}
+.oddly-skip-link:focus { top: calc(env(safe-area-inset-top, 0px) + var(--oddly-space-4)); color: var(--oddly-color-on-accent); }
+
+/* ---- page width wrapper, with a side gutter at every width */
+.oddly-container {
+  width: 100%;
+  max-width: var(--oddly-width-page);
+  margin-inline: auto;
+  padding-inline: var(--oddly-space-5);
+}
+
+/* ---- site header: logo, navigation, actions (theme switch, sign-in) */
+.oddly-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--oddly-color-bg);
+  border-bottom: var(--oddly-border-thin) solid var(--oddly-color-border);
+}
+.oddly-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--oddly-space-3) var(--oddly-space-6);
+  padding-block: var(--oddly-space-3);
+}
+.oddly-header__brand { display: inline-flex; flex: none; border-radius: var(--oddly-radius-sm); }
+.oddly-header__logo { width: 10rem; height: auto; }
+.oddly-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oddly-space-3); margin-left: auto; }
+@media (max-width: 768px) {
+  .oddly-header { position: static; }
+  .oddly-header .oddly-nav { order: 3; flex-basis: 100%; }
+}
+
+/* ---- navigation: wraps instead of scrolling; the current page carries aria-current="page" */
+.oddly-nav__list { display: flex; flex-wrap: wrap; gap: var(--oddly-space-1) var(--oddly-space-2); margin: 0; padding: 0; list-style: none; }
+.oddly-nav__link {
+  display: inline-block;
+  padding: var(--oddly-space-2) var(--oddly-space-3);
+  border-radius: var(--oddly-radius-md);
+  color: var(--oddly-color-text);
+  font-weight: var(--oddly-weight-bold);
+  text-decoration: none;
+  border-bottom: var(--oddly-border-thick) solid transparent;
+}
+.oddly-nav__link:hover { color: var(--oddly-color-link-hover); background: var(--oddly-color-bg-raised); }
+.oddly-nav__link[aria-current="page"] { color: var(--oddly-color-heading); border-bottom-color: var(--oddly-color-brand); border-radius: var(--oddly-radius-md) var(--oddly-radius-md) 0 0; }
+
+/* ---- theme switch: three buttons with aria-pressed, driven by oddly-theme.js */
+.oddly-theme-switch {
+  display: inline-flex;
+  padding: var(--oddly-space-1);
+  gap: var(--oddly-space-1);
+  border: var(--oddly-border-thin) solid var(--oddly-color-border);
+  border-radius: var(--oddly-radius-md);
+  background: var(--oddly-color-bg-sunken);
+}
+.oddly-theme-switch__option {
+  min-height: 2.25rem;
+  padding: var(--oddly-space-1) var(--oddly-space-3);
+  border: 0;
+  border-radius: var(--oddly-radius-sm);
+  background: transparent;
+  color: var(--oddly-color-text-muted);
+  font: var(--oddly-weight-regular) var(--oddly-text-sm) / 1 var(--oddly-font-body);
+  cursor: pointer;
+}
+.oddly-theme-switch__option:hover { color: var(--oddly-color-text); }
+.oddly-theme-switch__option[aria-pressed="true"] { background: var(--oddly-color-bg-raised); color: var(--oddly-color-heading); font-weight: var(--oddly-weight-bold); box-shadow: var(--oddly-shadow-raised); }
+
+/* ---- hero: always night (add .oddly-theme-dark), with the sun band along its foot */
+.oddly-hero { position: relative; overflow: hidden; border-bottom: var(--oddly-border-thin) solid var(--oddly-color-border); }
+.oddly-hero__inner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: center;
+  gap: var(--oddly-space-7);
+  padding-block: var(--oddly-space-9) var(--oddly-space-8);
+}
+.oddly-hero__title { margin: 0 0 var(--oddly-space-5); font-size: var(--oddly-text-5xl); }
+.oddly-hero__lead { font-size: var(--oddly-text-lg); margin-bottom: var(--oddly-space-6); }
+.oddly-hero__actions { display: flex; flex-wrap: wrap; gap: var(--oddly-space-4); }
+.oddly-hero__media { position: relative; aspect-ratio: 16 / 9; max-width: 100%; }
+.oddly-hero__media > img, .oddly-hero__media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.oddly-hero__band { height: 2.5rem; background: var(--oddly-stripes-sun), var(--oddly-gradient-sun); }
+
+/* ---- CRT panel: switches on like a tube, then keeps faint scanlines. The page's one entrance. */
+.oddly-crt { position: relative; isolation: isolate; animation: oddly-crt-on var(--oddly-duration-slow) var(--oddly-ease-snap) both; }
+.oddly-crt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 2px, var(--oddly-color-bg-sunken) 2px 3px);
+  opacity: 0.35;
+}
+@keyframes oddly-crt-on {
+  0% { transform: scale(1, 0.004); filter: brightness(3); }
+  45% { transform: scale(1, 0.004); filter: brightness(3); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+
+/* ---- section heading row: title on the left, a "see all" link on the right */
+.oddly-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--oddly-space-3); margin: var(--oddly-space-9) 0 var(--oddly-space-5); }
+.oddly-section-head > h2 { margin: 0; }
+
+/* ---- meta line: dates, authors, counts; figures line up */
+.oddly-meta { max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--oddly-space-2) var(--oddly-space-4); margin: 0; color: var(--oddly-color-text-muted); font-size: var(--oddly-text-sm); font-variant-numeric: tabular-nums; }
+
+/* ---- entry list: dev log posts and project updates */
+.oddly-entry-list { display: grid; gap: var(--oddly-space-5); margin: 0 0 var(--oddly-space-6); padding: 0; list-style: none; }
+.oddly-entry { max-width: none; display: grid; gap: var(--oddly-space-3); padding-bottom: var(--oddly-space-5); border-bottom: var(--oddly-border-thin) solid var(--oddly-color-border); }
+.oddly-entry__title { margin: 0; font-size: var(--oddly-text-2xl); }
+.oddly-entry__title a { color: inherit; text-decoration: none; }
+.oddly-entry__title a:hover { color: var(--oddly-color-link-hover); text-decoration: underline; }
+.oddly-entry__summary { margin: 0; max-width: var(--oddly-width-text); }
+
+/* ---- thread list: forum categories and threads */
+.oddly-thread-list { margin: 0 0 var(--oddly-space-6); padding: 0; list-style: none; border: var(--oddly-border-thin) solid var(--oddly-color-border); border-radius: var(--oddly-radius-lg); background: var(--oddly-color-bg-raised); }
+.oddly-thread {
+  max-width: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--oddly-space-2) var(--oddly-space-6);
+  padding: var(--oddly-space-4) var(--oddly-space-5);
+}
+.oddly-thread + .oddly-thread { border-top: var(--oddly-border-thin) solid var(--oddly-color-border); }
+.oddly-thread__main { display: grid; gap: var(--oddly-space-1); min-width: 0; }
+.oddly-thread__title { font-weight: var(--oddly-weight-bold); font-size: var(--oddly-text-lg); overflow-wrap: anywhere; }
+.oddly-thread__title a { text-decoration: none; }
+.oddly-thread__title a:hover { text-decoration: underline; }
+.oddly-thread__tags { display: inline-flex; gap: var(--oddly-space-2); vertical-align: middle; margin-right: var(--oddly-space-2); }
+.oddly-thread__stats { display: grid; justify-items: end; color: var(--oddly-color-text-muted); font-size: var(--oddly-text-sm); font-variant-numeric: tabular-nums; text-align: right; }
+.oddly-thread__count { color: var(--oddly-color-text); font-size: var(--oddly-text-lg); font-weight: var(--oddly-weight-bold); }
+@media (max-width: 480px) {
+  .oddly-thread { grid-template-columns: 1fr; }
+  .oddly-thread__stats { display: flex; gap: var(--oddly-space-3); justify-items: start; text-align: left; }
+}
+
+/* ---- avatar: square, chunky corners; initials when there is no picture */
+.oddly-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: var(--oddly-radius-md);
+  border: var(--oddly-border-thin) solid var(--oddly-color-border-strong);
+  background: var(--oddly-color-bg-sunken);
+  color: var(--oddly-color-heading);
+  font: var(--oddly-weight-bold) var(--oddly-text-lg) / 1 var(--oddly-font-mono);
+  text-transform: uppercase;
+}
+.oddly-avatar img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.oddly-avatar--sm { width: 2rem; height: 2rem; font-size: var(--oddly-text-sm); }
+
+/* ---- forum post: author column, body, footer with actions */
+.oddly-post {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  border: var(--oddly-border-thin) solid var(--oddly-color-border);
+  border-radius: var(--oddly-radius-lg);
+  background: var(--oddly-color-bg-raised);
+  margin-bottom: var(--oddly-space-5);
+  scroll-margin-top: var(--oddly-space-10);
+}
+.oddly-post__author {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--oddly-space-2);
+  padding: var(--oddly-space-5);
+  border-right: var(--oddly-border-thin) solid var(--oddly-color-border);
+  overflow-wrap: anywhere;
+}
+.oddly-post__name { font-weight: var(--oddly-weight-bold); }
+.oddly-post__main { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+.oddly-post__head { padding: var(--oddly-space-3) var(--oddly-space-5); border-bottom: var(--oddly-border-thin) solid var(--oddly-color-border); }
+.oddly-post__body { padding: var(--oddly-space-5); overflow-wrap: anywhere; }
+.oddly-post__body > :last-child { margin-bottom: 0; }
+.oddly-post__body blockquote { margin-inline: 0; padding-left: var(--oddly-space-4); border-left: var(--oddly-border-focus) solid var(--oddly-color-border-strong); color: var(--oddly-color-text-muted); }
+.oddly-post__actions { display: flex; flex-wrap: wrap; gap: var(--oddly-space-2); padding: var(--oddly-space-2) var(--oddly-space-4); border-top: var(--oddly-border-thin) solid var(--oddly-color-border); }
+.oddly-post__actions .oddly-button { min-height: 2.25rem; padding: var(--oddly-space-2) var(--oddly-space-4); font-size: var(--oddly-text-sm); }
+.oddly-post--removed .oddly-post__body { color: var(--oddly-color-text-muted); }
+.oddly-post:target { border-color: var(--oddly-color-focus); }
+@media (max-width: 768px) {
+  .oddly-post { grid-template-columns: 1fr; }
+  .oddly-post__author { grid-template-columns: auto 1fr; align-items: center; justify-items: start; border-right: 0; border-bottom: var(--oddly-border-thin) solid var(--oddly-color-border); padding: var(--oddly-space-3) var(--oddly-space-5); }
+  .oddly-post__author .oddly-avatar { grid-row: span 2; }
+}
+
+/* ---- pagination */
+.oddly-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oddly-space-2); margin: var(--oddly-space-6) 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.oddly-pagination__link {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 var(--oddly-space-3);
+  border: var(--oddly-border-thin) solid var(--oddly-color-border);
+  border-radius: var(--oddly-radius-md);
+  text-decoration: none;
+}
+.oddly-pagination__link:hover { background: var(--oddly-color-bg-raised); border-color: var(--oddly-color-link); }
+.oddly-pagination__link[aria-current="page"] { background: var(--oddly-color-accent); border-color: var(--oddly-color-accent); color: var(--oddly-color-on-accent); font-weight: var(--oddly-weight-bold); }
+
+/* ---- site footer */
+.oddly-footer { margin-top: var(--oddly-space-10); border-top: var(--oddly-border-thin) solid var(--oddly-color-border); background: var(--oddly-color-bg-sunken); color: var(--oddly-color-text-muted); font-size: var(--oddly-text-sm); }
+.oddly-footer__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--oddly-space-5); padding-block: var(--oddly-space-7) calc(var(--oddly-space-7) + env(safe-area-inset-bottom, 0px)); }
+.oddly-footer__mark { width: 3.5rem; height: auto; }
+.oddly-footer__links { display: flex; flex-wrap: wrap; gap: var(--oddly-space-2) var(--oddly-space-5); margin: 0; padding: 0; list-style: none; }

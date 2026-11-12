@@ -1,0 +1,9 @@
+# Oddly Software website configuration. Install as /etc/oddly-website/config.toml.
+# Secrets never go in this file; later milestones read them from secrets.env.
+
+# Address and port the site listens on. Nginx Proxy Manager forwards to it. Use 127.0.0.1 when
+# the proxy runs on the same machine, or this machine's LAN address when it runs elsewhere.
+listen = "0.0.0.0:8080"
+
+# The public address, with no trailing slash. Used for canonical links and feeds.
+site_url = "https://oddly.oddsoul.net"

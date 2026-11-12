@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Oddly Software{% endblock %}
+{% block hero %}
+  <section class="oddly-hero oddly-theme-dark" aria-labelledby="hero-title">
+    <div class="oddly-container oddly-hero__inner">
+      <div>
+        <h1 id="hero-title" class="oddly-hero__title oddly-glow">Odd little games</h1>
+        <p class="oddly-hero__lead">Oddly Software is an independent studio making Nup, a low-poly cycle kart builder and racer, and the tools that build it.</p>
+        <div class="oddly-hero__actions">
+          <a class="oddly-button" href="/projects/nup">About Nup</a>
+          <a class="oddly-button oddly-button--secondary" href="/projects">All projects</a>
+        </div>
+      </div>
+      <div class="oddly-hero__media oddly-crt">
+        <img class="home-sting__still" src="/static/brand/sting/still.png" width="1280" height="720" alt="The Oddly Software logo: a striped sun setting behind a black swan, with the word Oddly in chunky gold letters.">
+        <video class="home-sting__video" src="/static/brand/sting/sting.webm" width="1280" height="720" muted playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
+      </div>
+    </div>
+    <div class="oddly-hero__band" role="presentation"></div>
+  </section>
+{% endblock %}
+{% block main %}
+    <div class="oddly-section-head">
+      <h2>Projects</h2>
+      <a href="/projects">All projects</a>
+    </div>
+    <ul class="project-grid">
+{% for project in projects %}
+      <li class="oddly-card{% if loop.first %} oddly-card--glow{% endif %} project-card">
+        <span class="oddly-tag">{{ project.kind }}</span>
+        <h3 class="oddly-card__title"><a class="project-card__link" href="/projects/{{ project.slug }}">{{ project.title }}</a></h3>
+        <p>{{ project.tagline }}</p>
+        <p class="oddly-meta">{{ project.status }}</p>
+      </li>
+{% endfor %}
+    </ul>
+    <section class="home-about" aria-labelledby="about-title">
+      <h2 id="about-title">The studio</h2>
+      <p>Oddly Software builds its games on its own engine, written in Rust, and makes the art, sound and music in its own tools.</p>
+      <p>The dev log and a forum that links with our Discord server are on the way.</p>
+    </section>
+{% endblock %}

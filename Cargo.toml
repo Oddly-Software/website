@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = ["oddly/site", "oddly/content"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "LicenseRef-Proprietary"
+publish = false
+
+# Approved by the user on 2026-11-12 with the website plan. Each crate is added in the
+# milestone that first uses it; versions are pinned by Cargo.lock.
+[workspace.dependencies]
+oddly_content = { path = "oddly/content" }
+askama = "0.16"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query", "form", "matched-path", "original-uri", "tracing"] }
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+rust-embed = { version = "8", features = ["include-exclude"] }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "io-util", "time"] }
+toml = "1"
+tower-http = { version = "0.7", features = ["compression-gzip", "set-header", "trace", "timeout"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
