@@ -234,6 +234,14 @@ document.getElementById('bl').onclick = () => { mode = 'light'; apply(); };
 apply();
 </script>
 """ % (json.dumps(data), json.dumps(KEYS))
-html = html.replace("</body>", switch + "</body>")
-(HERE / "palettes.html").write_text(html)
+(HERE / "palettes.html").write_text(html.replace("</body>", switch + "</body>"))
 print(len(data), "palettes")
+
+# Owner's shortlist, 2026-12-08. Numbers stay as in the full set.
+PICKS = ["P05", "P18", "P19", "P22", "P25", "P28", "P31", "P32", "P34", "P35", "P36", "P38", "P39",
+         "P40", "P41", "P42", "P43", "P44", "P45", "P46"]
+picked = [d for d in data if d["id"] in PICKS]
+pick_html = html.replace("<title>Oddly website: palette switch</title>", "<title>Oddly website: shortlisted palettes</title>")
+pick_html = pick_html.replace("</body>", switch.replace(json.dumps(data), json.dumps(picked), 1) + "</body>")
+(HERE / "picks.html").write_text(pick_html)
+print(len(picked), "shortlisted")
