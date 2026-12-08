@@ -242,6 +242,8 @@ PICKS = ["P05", "P18", "P19", "P22", "P25", "P28", "P31", "P32", "P34", "P35", "
          "P40", "P41", "P42", "P43", "P44", "P45", "P46"]
 picked = [d for d in data if d["id"] in PICKS]
 pick_html = html.replace("<title>Oddly website: palette switch</title>", "<title>Oddly website: shortlisted palettes</title>")
-pick_html = pick_html.replace("</body>", switch.replace(json.dumps(data), json.dumps(picked), 1) + "</body>")
+# Default palette chosen by the owner, 2026-12-08: P36 Sign stripes. Site address: oddly.oddsoul.net.
+pick_switch = switch.replace(json.dumps(data), json.dumps(picked), 1).replace("q.get('p') || P[0].id", "q.get('p') || 'P36'")
+pick_html = pick_html.replace("</body>", pick_switch + "</body>")
 (HERE / "picks.html").write_text(pick_html)
 print(len(picked), "shortlisted")
