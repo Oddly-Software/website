@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>6. Magazine</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700;9..144,900&family=Source+Serif+4:wght@400;600&family=Inter:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#f7f3ec; --ink:#1b1915; --muted:#6d665a; --rule:#1b1915; --accent:#c8321b; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--paper); color:var(--ink); font:18px/1.6 'Source Serif 4', serif; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1140px; margin:0 auto; padding:0 36px; }
+  .top { display:flex; justify-content:space-between; font:600 12px Inter, sans-serif; letter-spacing:1.5px; text-transform:uppercase; padding:16px 0; border-bottom:1px solid var(--rule); color:var(--muted); }
+  .mast { text-align:center; padding:26px 0 18px; border-bottom:4px double var(--rule); }
+  .mast img { height:84px; }
+  nav { display:flex; justify-content:center; gap:42px; padding:12px 0; border-bottom:1px solid var(--rule); font:600 13px Inter, sans-serif; letter-spacing:1.5px; text-transform:uppercase; }
+  nav a.on { color:var(--accent); }
+  .lead { display:grid; grid-template-columns:1.5fr 1fr; gap:44px; padding:40px 0; border-bottom:1px solid var(--rule); }
+  .kick { font:600 12px Inter, sans-serif; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); }
+  h1 { font:900 60px/1.02 Fraunces, serif; letter-spacing:-1px; margin:12px 0 18px; }
+  .lead img { width:100%; image-rendering:pixelated; display:block; margin-bottom:10px; }
+  .cap { font-size:14px; color:var(--muted); font-style:italic; }
+  .side h2 { font:700 26px/1.15 Fraunces, serif; margin:8px 0 8px; }
+  .side article { padding:0 0 22px; margin-bottom:22px; border-bottom:1px solid #cfc6b6; }
+  .side p { font-size:16px; color:var(--muted); }
+  .cols { display:grid; grid-template-columns:repeat(4,1fr); padding:34px 0; border-bottom:1px solid var(--rule); }
+  .cols div { padding:0 24px; border-left:1px solid #cfc6b6; } .cols div:first-child { padding-left:0; border-left:0; }
+  .cols h3 { font:700 22px Fraunces, serif; margin:6px 0; }
+  .cols p { font-size:15px; color:var(--muted); }
+  .drop::first-letter { float:left; font:900 64px/0.85 Fraunces, serif; padding:6px 8px 0 0; color:var(--accent); }
+  footer { padding:26px 0 40px; font:500 13px Inter, sans-serif; color:var(--muted); display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span>Tuesday 8 December 2026</span><span>GitHub / YouTube / Feed</span></div>
+  <div class="mast"><img src="assets/oddly_horizontal_light.svg" alt="Oddly Software"></div>
+  <nav><a class="on" href="#">Front page</a><a href="#">Projects</a><a href="#">Dev log</a><a href="#">Videos</a><a href="#">About</a></nav>
+
+  <div class="lead">
+    <div>
+      <span class="kick">Game / in development</span>
+      <h1>Nup: build a cycle kart from scrap, then race the world</h1>
+      <img src="assets/nup.png" alt="">
+      <p class="cap">Nup renders at 640 by 360 with crisp, whole-number pixels.</p>
+      <p class="drop" style="margin-top:16px">A cosy online cycle kart builder and racer, in authentic low-poly 3D. Parts come new from the online store, scrounged from verge collections, or pulled out of salvage yards.</p>
+    </div>
+    <div class="side">
+      <article><span class="kick">Dev log / 8 Dec</span><h2>Gemma 4 12B on an Arc card, with its speed-up helper</h2><p>What it took to run a 12B model with its draft helper on one Intel Arc card.</p></article>
+      <article><span class="kick">Dev log / 2 Dec</span><h2>Saving memory by converting weights in slices</h2><p>A small change that lets bigger models fit.</p></article>
+      <article style="border:0"><span class="kick">Dev log / 12 Nov</span><h2>Hello from Oddly Software</h2><p>A new studio and the tools being built to make it.</p></article>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div><span class="kick">AI engine</span><h3>Oddly llama</h3><p>Running large AI models fast on Intel Arc graphics cards at home.</p></div>
+    <div><span class="kick">AI engine</span><h3>Oddly-ASM</h3><p>An AI engine for Intel Arc, written close to the metal in assembly.</p></div>
+    <div><span class="kick">Tool</span><h3>Nup Modeler</h3><p>The modelling and painting tool behind Nup's karts.</p></div>
+    <div><span class="kick">Tool</span><h3>Nup Soundar</h3><p>A tracker and synthesiser for Nup's music and voices.</p></div>
+  </div>
+  <footer><span>Oddly Software</span><span>Sample text for review</span></footer>
+</div>
+</body>
+</html>

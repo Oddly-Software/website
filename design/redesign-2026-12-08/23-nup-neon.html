@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>23. Nup palette: neon nights</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@1,800;1,900&family=JetBrains+Mono:wght@500;700&family=Lexend:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root { --text:#e3ddca; --muted:#9a97a8; --border:#df522d; --panel:rgba(8,8,10,.80); --solid:#0c0c0f; --outline:#050507;
+  --tab:#497ed0; --tabtext:#050507; --acc:#497ed0; --btn:#df522d; --btntext:#050507; --c:14px; --sc:7px;
+  --mono:'JetBrains Mono', monospace; }
+* { box-sizing:border-box; margin:0; }
+body { color:var(--text); font:17px/1.65 Lexend, sans-serif; background:linear-gradient(180deg, #0c0c0f 0.0% 12.5%, #100f13 12.5% 25.0%, #131317 25.0% 37.5%, #17161b 37.5% 50.0%, #1a1a1e 50.0% 62.5%, #1e1d22 62.5% 75.0%, #212126 75.0% 87.5%, #25242a 87.5% 100.0%); background-attachment:fixed; }
+a { color:inherit; text-decoration:none; }
+.wrap { max-width:1180px; margin:0 auto; padding:0 32px; }
+/* Cut-corner panel: the outer layer is the 1-pixel border, the inner one the see-through fill. */
+.cut { clip-path:polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
+.pan { position:relative; display:block; background:var(--panel); transition:transform .1s; }
+.pan::before { content:""; position:absolute; inset:0; background:var(--border); pointer-events:none; z-index:3;
+  clip-path:polygon(evenodd, var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c), var(--c) 0,
+    calc(var(--c) + 1px) 2px, 2px calc(var(--c) + 1px), 2px calc(100% - var(--c) - 1px), calc(var(--c) + 1px) calc(100% - 2px), calc(100% - var(--c) - 1px) calc(100% - 2px), calc(100% - 2px) calc(100% - var(--c) - 1px), calc(100% - 2px) calc(var(--c) + 1px), calc(100% - var(--c) - 1px) 2px, calc(var(--c) + 1px) 2px); }
+.pan > .in { height:100%; }
+a.pan:hover { transform:translate(-2px,-2px); }
+a.pan:hover { background:var(--solid); }
+.tabbed { position:relative; margin-top:26px; }
+.tab { position:absolute; left:18px; top:-24px; z-index:2; background:var(--tab); color:var(--tabtext); font:italic 900 14px/1 Archivo, sans-serif;
+  letter-spacing:1px; text-transform:uppercase; padding:6px 22px 6px 16px; clip-path:polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.head { font:italic 900 40px/1.06em Archivo, sans-serif; text-transform:uppercase; letter-spacing:.5px;
+  background:linear-gradient(180deg, #ffe9c8 0.0% 25.0%, #f0a070 25.0% 50.0%, #df522d 50.0% 75.0%, #c11e13 75.0% 100.0%); background-size:100% 1.06em; background-repeat:repeat-y;
+  -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:2px var(--outline); paint-order:stroke fill;
+  filter:drop-shadow(3px 3px 0 var(--outline)); }
+h1.head { font-size:66px; }
+.btn { display:inline-block; font:italic 900 15px Archivo, sans-serif; text-transform:uppercase; letter-spacing:1px; padding:12px 26px;
+  background:var(--btn); color:var(--btntext); clip-path:polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.btn.s { background:var(--text); color:var(--solid); }
+.btn:active { transform:translate(2px,2px); }
+.stripe { background:linear-gradient(180deg, #497ed0 0.0% 50.0%, #2e446f 50.0% 100.0%); color:#e3ddca; font:italic 900 15px Archivo, sans-serif; text-transform:uppercase; letter-spacing:1.5px;
+  display:flex; align-items:center; gap:16px; justify-content:center; padding:7px 0; border-top:2px solid var(--outline); border-bottom:2px solid var(--outline); }
+.stripe img { width:22px; image-rendering:pixelated; }
+header { display:flex; align-items:center; gap:24px; padding:20px 0; }
+header img { height:48px; display:block; }
+nav { display:flex; gap:4px; }
+nav a { font:italic 800 14px Archivo, sans-serif; text-transform:uppercase; letter-spacing:.5px; padding:7px 16px 7px 12px; background:var(--panel); color:var(--text);
+  clip-path:polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+nav a.on { background:var(--tab); color:var(--tabtext); }
+.ext { margin-left:auto; display:flex; gap:6px; }
+.hero > .in { display:grid; grid-template-columns:1.2fr 1fr; gap:40px; align-items:center; padding:52px 50px; }
+.hero p { font-size:18px; margin-top:18px; max-width:520px; }
+.hero .btns { margin-top:28px; display:flex; gap:12px; }
+.shot { position:relative; }
+.shot .frame { background:var(--border); padding:2px; }
+.shot img { width:100%; display:block; image-rendering:pixelated; }
+.shot .tab { top:-24px; left:auto; right:14px; }
+section { margin:70px 0; }
+.sh { display:flex; align-items:flex-end; gap:16px; margin-bottom:28px; }
+.sh .more { margin-left:auto; font:italic 800 14px Archivo, sans-serif; text-transform:uppercase; color:var(--acc); }
+.now > .in { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; padding:26px 28px 22px; }
+.now b { display:block; font:italic 800 13px Archivo, sans-serif; text-transform:uppercase; color:var(--acc); letter-spacing:.5px; }
+.now span { font-size:15px; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+.grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:22px; }
+.thumb { aspect-ratio:16/9; position:relative; overflow:hidden; display:flex; align-items:flex-end; padding:14px; clip-path:polygon(calc(var(--c) - 1px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--c) - 1px)); }
+.thumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; image-rendering:pixelated; filter:brightness(.72); }
+.thumb .head { font-size:24px; position:relative; }
+.thumb .dur { position:absolute; right:8px; bottom:8px; background:#000; color:#fff; font:700 12px var(--mono); padding:2px 6px; }
+.t-sky { background:linear-gradient(180deg, #25242a 0.0% 20.0%, #2e3a54 20.0% 40.0%, #37517d 40.0% 60.0%, #4068a6 60.0% 80.0%, #497ed0 80.0% 100.0%); }
+.t-code { background:#07070f; } .t-code pre { position:absolute; inset:12px; font:12px/1.5 var(--mono); color:#5f6390; }
+.vid .meta { padding:14px 16px 16px; }
+.vid h3 { font-size:16px; font-weight:600; line-height:1.35; }
+.when { font:500 12px var(--mono); color:var(--muted); }
+.proj > .in { padding:22px 20px; }
+.proj .k { font:italic 800 12px Archivo, sans-serif; text-transform:uppercase; color:var(--acc); letter-spacing:.5px; }
+.proj h3 { margin:6px 0 8px; font-size:26px; }
+.proj p { font-size:15px; color:var(--muted); }
+.two { display:grid; grid-template-columns:1.6fr 1fr; gap:24px; }
+.chart > .in { padding:26px 28px; }
+.chart .sub { font-size:14px; color:var(--muted); margin-bottom:16px; }
+.bar { display:grid; grid-template-columns:200px 1fr 60px; gap:14px; align-items:center; margin:10px 0; font-size:14px; }
+.bar .track { height:18px; background:rgba(0,0,0,.35); border:2px solid var(--border); position:relative; }
+.bar .fill { height:100%; background:linear-gradient(90deg, #f0a070 0.0% 33.3%, #df522d 33.3% 66.7%, #c11e13 66.7% 100.0%); }
+.bar .v { font:700 13px var(--mono); text-align:right; }
+.side > .in { padding:24px 26px; }
+.row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--muted); font-size:15px; }
+.row b { font:italic 800 13px Archivo, sans-serif; text-transform:uppercase; color:var(--acc); }
+.post > .in { display:grid; grid-template-columns:120px 1fr; gap:16px; align-items:center; padding:16px 22px; }
+.post h3 { font-size:17px; font-weight:600; }
+.tag { font:italic 800 12px Archivo, sans-serif; text-transform:uppercase; color:var(--acc); }
+.stack { display:grid; gap:12px; }
+.follow > .in, .lab > .in, .sup > .in { padding:24px 26px; }
+.follow p, .lab p, .sup p { font-size:15px; color:var(--muted); margin:8px 0 14px; }
+.links { display:grid; gap:8px; }
+.links a { display:flex; justify-content:space-between; padding:8px 12px; border:1px solid var(--border); font:italic 800 13px Archivo, sans-serif; text-transform:uppercase; }
+.links a:hover { background:var(--tab); color:var(--tabtext); }
+.lab > .in { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.spec { font:13px/2 var(--mono); }
+.spec span { color:var(--muted); display:inline-block; width:90px; }
+.sup .btns { display:flex; gap:10px; flex-wrap:wrap; }
+footer { margin:60px 0 40px; display:flex; justify-content:space-between; font:500 12px var(--mono); color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="stripe"><img src="assets/oddly_pixel_32.png" alt="">New video: Gemma 4 12B on one Arc card<span>&#9654;&#9654;</span>Watch now<img src="assets/oddly_pixel_32.png" alt=""></div>
+<div class="wrap"><header><img src="assets/oddly_horizontal_dark_clear.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">Home</a><a href="#">Projects</a><a href="#">Videos</a><a href="#">Results</a><a href="#">Dev log</a><a href="#">Homelab</a></nav>
+  <div class="ext"><a class="btn s" href="#" style="font-size:13px;padding:8px 18px">Discord</a><a class="btn" href="#" style="font-size:13px;padding:8px 18px">Support</a></div></header>
+<div class="pan cut hero"><div class="in"><div><h1 class="head">Odd little games, tools &amp; local AI</h1>
+  <p>Oddly Software builds Nup, a low-poly cycle kart racer, the tools that make it, and fast AI engines for Intel Arc graphics cards.</p>
+  <div class="btns"><a class="btn" href="#">See projects</a><a class="btn s" href="#">Watch videos</a></div></div>
+  <div class="shot"><span class="tab">Nup / in development</span><div class="frame cut"><img class="cut" src="assets/nup.png" alt=""></div></div></div></div>
+<section style="margin-top:56px"><div class="tabbed"><span class="tab">Now working on</span><div class="pan cut now"><div class="in"><div><b>Oddly llama</b><span>Gemma 4 12B with its speed-up helper on one Arc card</span></div>
+  <div><b>Nup</b><span>Salvage-yard kart parts and how they wear</span></div>
+  <div><b>Oddly-ASM</b><span>The first matrix routine, written by hand</span></div></div></div></div></section>
+<section><div class="sh"><h2 class="head">Latest videos</h2><a class="more" href="#">All videos &#9654;</a></div><div class="grid3"><a class="pan cut vid" href="#"><div class="in"><div class="thumb t-sky"><span class="head">Gemma 4 12B<br>on one Arc</span><span class="dur">18:42</span></div><div class="meta"><span class="when">8 Dec 2026</span><h3>Gemma 4 12B on one Intel Arc card, with its speed-up helper</h3></div></div></a><a class="pan cut vid" href="#"><div class="in"><div class="thumb"><img src="assets/nup.png" alt=""><span class="head">A kart from<br>scrap</span><span class="dur">12:05</span></div><div class="meta"><span class="when">1 Dec 2026</span><h3>Building a cycle kart from salvage-yard parts in Nup</h3></div></div></a><a class="pan cut vid" href="#"><div class="in"><div class="thumb t-code"><pre>vmovdqu ymm0, [rsi]
+vpdpbusd ymm1, ymm0, [rdx]
+add rsi, 32
+jnz .loop</pre><span class="head">AI engine in<br>assembly?!</span><span class="dur">24:10</span></div><div class="meta"><span class="when">24 Nov 2026</span><h3>Why write an AI engine in assembly?</h3></div></div></a></div></section>
+<section><div class="sh"><h2 class="head">Projects</h2></div><div class="grid4"><a class="pan cut proj" href="#"><div class="in"><span class="k">Game / in development</span><h3 class="head">Nup</h3><p>A cosy online cycle kart builder and racer, in low-poly 3D.</p></div></a><a class="pan cut proj" href="#"><div class="in"><span class="k">AI engine / research</span><h3 class="head">Oddly llama</h3><p>Large AI models running fast on Intel Arc cards at home.</p></div></a><a class="pan cut proj" href="#"><div class="in"><span class="k">AI engine / started</span><h3 class="head">Oddly-ASM</h3><p>An AI engine for Intel Arc, written in assembly.</p></div></a><a class="pan cut proj" href="#"><div class="in"><span class="k">Tools / in development</span><h3 class="head">Nup tools</h3><p>The modelling, painting and sound tools behind Nup.</p></div></a></div></section>
+<section><div class="sh"><h2 class="head">Test results</h2><a class="more" href="#">All results &#9654;</a></div><div class="two"><div class="tabbed"><span class="tab">Speed</span><div class="pan cut chart"><div class="in"><div class="sub">Words per second, higher is better. Gemma 4 12B, same prompt on every card. Sample numbers.</div>
+  <div class="bar"><span>Desktop Arc + helper</span><div class="track"><div class="fill" style="width:86%"></div></div><span class="v">00.0</span></div>
+  <div class="bar"><span>Desktop Arc</span><div class="track"><div class="fill" style="width:62%"></div></div><span class="v">00.0</span></div>
+  <div class="bar"><span>Polaris 8 GB</span><div class="track"><div class="fill" style="width:38%"></div></div><span class="v">00.0</span></div>
+  <div class="bar"><span>Arc A310 4 GB</span><div class="track"><div class="fill" style="width:21%"></div></div><span class="v">00.0</span></div></div></div></div><div class="tabbed"><span class="tab">Best this month</span><div class="pan cut side"><div class="in"><div class="row"><span>Fastest on 16 GB</span><b>Gemma 4 12B</b></div><div class="row"><span>Fastest on 4 GB</span><b>[sample]</b></div>
+  <div class="row"><span>Most memory saved</span><b>Slice convert</b></div><a class="btn" href="#" style="margin-top:16px">Open the chart</a></div></div></div></div></section>
+<section><div class="sh"><h2 class="head">Dev log</h2><a class="more" href="#">All posts &#9654;</a></div><div class="two"><div class="stack"><a class="pan cut post" href="#"><div class="in"><span class="when">2026-12-08</span><div><h3>Gemma 4 12B on an Arc card, with its speed-up helper</h3><span class="tag">Oddly llama</span></div></div></a><a class="pan cut post" href="#"><div class="in"><span class="when">2026-12-02</span><div><h3>Saving memory by converting weights in slices</h3><span class="tag">Oddly llama</span></div></div></a><a class="pan cut post" href="#"><div class="in"><span class="when">2026-11-12</span><div><h3>Hello from Oddly Software</h3><span class="tag">Nup</span></div></div></a></div><div class="tabbed"><span class="tab">Follow along</span><div class="pan cut follow"><div class="in"><p>New posts and videos, however you like to get them.</p><div class="links"><a href="#">RSS feed<span>&#9654;</span></a><a href="#">YouTube<span>&#9654;</span></a><a href="#">GitHub<span>&#9654;</span></a><a href="#">Discord<span>&#9654;</span></a></div></div></div></div></div></section>
+<section class="two"><div class="tabbed"><span class="tab">The homelab</span><div class="pan cut lab"><div class="in"><div><p style="margin-top:0">Everything here is built and tested on home hardware. The page lists the machines, the cards and how they are set up.</p>
+  <div class="spec"><span>Server</span>zeus, Proxmox<br><span>Cards</span>Intel Arc, Polaris 8 GB<br><span>Website</span>a small container<br></div>
+  <a class="btn s" href="#" style="margin-top:14px">See the setup</a></div><div class="shot"><div class="frame cut"><img class="cut" src="assets/nup.png" alt=""></div></div></div></div></div><div class="tabbed"><span class="tab">Support the studio</span><div class="pan cut sup"><div class="in"><p style="margin-top:0">Oddly Software is independent. Chat in the Discord, or chip in to keep the graphics cards warm.</p>
+  <div class="btns"><a class="btn s" href="#">Join Discord</a><a class="btn" href="#">Patreon</a><a class="btn" href="#">Tip jar</a></div></div></div></div></section>
+<footer><span>ODDLY SOFTWARE</span><span>SAMPLE TEXT FOR REVIEW</span></footer></div>
+</body>
+</html>

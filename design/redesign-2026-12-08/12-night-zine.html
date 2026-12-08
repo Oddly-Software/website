@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>12. Night zine (7 + 4 + 2)</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#12142b; --panel:#1c1f42; --ink:#05060f; --text:#f4eee6; --muted:#a8abd0; --y:#ffc23d; --o:#ff6a3d; --p:#e8336f; --mono:'JetBrains Mono', monospace; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.6 Inter, sans-serif; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1140px; margin:0 auto; padding:0 32px; }
+  header { display:flex; align-items:center; gap:28px; padding:24px 0; }
+  header img { height:48px; display:block; }
+  nav { display:flex; gap:10px; font:700 13px var(--mono); }
+  nav a { border:3px solid var(--ink); background:var(--panel); padding:7px 14px; border-radius:8px; }
+  nav a.on { background:var(--y); color:var(--ink); box-shadow:4px 4px 0 var(--ink); }
+  .ext { margin-left:auto; font:700 13px var(--mono); display:flex; gap:10px; }
+  .ext a { background:var(--text); color:var(--ink); padding:9px 14px; border-radius:8px; border:3px solid var(--ink); }
+  .hero { margin:26px 0 56px; border:3px solid var(--ink); border-radius:18px; box-shadow:10px 10px 0 var(--ink); overflow:hidden; position:relative;
+    background:linear-gradient(180deg, #2a1d55 0%, #6a2560 55%, #e8336f 100%); }
+  .hero .sun { position:absolute; right:70px; bottom:-90px; width:340px; height:340px; border-radius:50%; background:linear-gradient(180deg, var(--y), var(--o) 60%, var(--p)); -webkit-mask:repeating-linear-gradient(180deg, #000 0 26px, transparent 26px 34px); }
+  .hero .in { position:relative; padding:56px; display:grid; grid-template-columns:1.3fr 1fr; gap:40px; align-items:end; }
+  .kick { font:700 13px var(--mono); color:var(--y); }
+  h1 { font:400 64px/0.98 'Archivo Black', sans-serif; letter-spacing:-1px; text-transform:uppercase; margin-top:14px; text-shadow:4px 4px 0 var(--ink); }
+  .hero p { font-size:18px; margin-top:18px; max-width:520px; }
+  .pic { border:3px solid var(--ink); border-radius:12px; overflow:hidden; transform:rotate(2deg); box-shadow:6px 6px 0 var(--ink); position:relative; z-index:1; }
+  .pic img { width:100%; display:block; image-rendering:pixelated; }
+  .btn { display:inline-block; margin-top:24px; margin-right:10px; border:3px solid var(--ink); padding:11px 20px; border-radius:10px; font:700 14px var(--mono); background:var(--text); color:var(--ink); box-shadow:5px 5px 0 var(--ink); }
+  .btn.p { background:var(--y); }
+  h2 { font:400 34px 'Archivo Black', sans-serif; text-transform:uppercase; margin:0 0 22px; display:flex; gap:14px; align-items:baseline; }
+  h2 small { font:700 13px var(--mono); color:var(--muted); text-transform:none; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:22px; margin-bottom:56px; }
+  .card { border:3px solid var(--ink); border-radius:14px; padding:22px; box-shadow:6px 6px 0 var(--ink); background:var(--panel); border-top:10px solid; }
+  .c1 { border-top-color:var(--y); } .c2 { border-top-color:var(--o); } .c3 { border-top-color:var(--p); } .c4 { border-top-color:var(--y); }
+  .card .st { font:700 12px var(--mono); color:var(--muted); }
+  .card h3 { font:400 23px/1.1 'Archivo Black', sans-serif; margin:12px 0 8px; text-transform:uppercase; }
+  .card p { font-size:15px; color:var(--muted); }
+  .post { display:grid; grid-template-columns:150px 1fr 160px; align-items:center; border:3px solid var(--ink); border-radius:12px; padding:16px 22px; margin-bottom:12px; background:var(--panel); box-shadow:4px 4px 0 var(--ink); }
+  .post time, .post .t { font:700 13px var(--mono); color:var(--muted); } .post .t { text-align:right; color:var(--o); }
+  .post h3 { font:600 18px Inter, sans-serif; }
+  footer { margin:50px 0 40px; font:700 12px var(--mono); color:var(--muted); display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/oddly_horizontal_dark_clear.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">PROJECTS</a><a href="#">DEV LOG</a><a href="#">VIDEOS</a><a href="#">ABOUT</a></nav>
+  <div class="ext"><a href="#">GITHUB</a><a href="#">YOUTUBE</a></div>
+</header>
+
+<div class="hero"><div class="sun"></div><div class="in">
+  <div><span class="kick">&gt; independent studio_</span><h1>Odd little games, tools &amp; local AI</h1><p>Oddly Software builds Nup, a low-poly cycle kart racer, the tools that make it, and fast AI engines for Intel Arc graphics cards.</p><a class="btn p" href="#">SEE PROJECTS</a><a class="btn" href="#">DEV LOG</a></div>
+  <div class="pic"><img src="assets/nup.png" alt=""></div>
+</div></div>
+
+<h2>Projects <small>// 4 active</small></h2>
+<div class="grid">
+  <div class="card c1"><span class="st">GAME / IN DEVELOPMENT</span><h3>Nup</h3><p>A cosy online cycle kart builder and racer, in low-poly 3D.</p></div>
+  <div class="card c2"><span class="st">AI ENGINE / RESEARCH</span><h3>Oddly llama</h3><p>Large AI models running fast on Intel Arc cards at home.</p></div>
+  <div class="card c3"><span class="st">AI ENGINE / STARTED</span><h3>Oddly-ASM</h3><p>An AI engine for Intel Arc, written in assembly.</p></div>
+  <div class="card c4"><span class="st">TOOLS / IN DEVELOPMENT</span><h3>Nup tools</h3><p>The modelling, painting and sound tools behind Nup.</p></div>
+</div>
+
+<h2>Dev log <small>// latest</small></h2>
+<div class="post"><time>2026-12-08</time><h3>Gemma 4 12B on an Arc card, with its speed-up helper</h3><span class="t">#oddly-llama</span></div>
+<div class="post"><time>2026-12-02</time><h3>Saving memory by converting weights in slices</h3><span class="t">#oddly-llama</span></div>
+<div class="post"><time>2026-11-12</time><h3>Hello from Oddly Software</h3><span class="t">#nup</span></div>
+
+<footer><span>ODDLY SOFTWARE</span><span>SAMPLE TEXT FOR REVIEW</span></footer>
+</div>
+</body>
+</html>

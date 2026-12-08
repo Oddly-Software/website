@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Body text fonts: A to D</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;600&family=Lexend:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600&family=Atkinson+Hyperlegible+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#12142b; --panel:#1c1f42; --ink:#05060f; --text:#f4eee6; --muted:#b4b7d8; --y:#ffc23d; --o:#ff6a3d; --p:#e8336f; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); padding:36px; }
+  .top { max-width:1500px; margin:0 auto 26px; font:16px/1.5 Inter, sans-serif; color:var(--muted); }
+  .top h1 { font:400 34px 'Archivo Black', sans-serif; text-transform:uppercase; color:var(--text); margin-bottom:6px; }
+  .grid { max-width:1500px; margin:0 auto; display:grid; grid-template-columns:repeat(2,1fr); gap:30px; }
+  .panel { background:var(--panel); border:3px solid var(--ink); border-radius:16px; box-shadow:8px 8px 0 var(--ink); padding:30px 34px 34px; border-top:10px solid var(--y); }
+  .panel:nth-child(2) { border-top-color:var(--o); } .panel:nth-child(3) { border-top-color:var(--p); }
+  .label { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+  .label b { font:400 22px 'Archivo Black', sans-serif; }
+  .label span { font:700 12px 'JetBrains Mono', monospace; color:var(--y); }
+  .meta { font-size:13px; font-weight:700; color:var(--muted); letter-spacing:.3px; }
+  h2 { font:400 30px/1.05 'Archivo Black', sans-serif; text-transform:uppercase; margin:8px 0 16px; }
+  p { font-size:18px; line-height:1.7; margin-bottom:14px; max-width:66ch; }
+  ul { font-size:18px; line-height:1.7; margin:0 0 14px 22px; }
+  .test { margin-top:16px; padding:12px 16px; border:2px dashed #3a3f78; border-radius:10px; font-size:22px; letter-spacing:.5px; }
+  .test small { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; letter-spacing:0; }
+  .f-inter .body { font-family:Inter, sans-serif; } .f-inter .meta { font-family:'JetBrains Mono', monospace; }
+  .f-lexend .body { font-family:Lexend, sans-serif; } .f-lexend .meta { font-family:'JetBrains Mono', monospace; }
+  .f-atk .body { font-family:'Atkinson Hyperlegible Next', sans-serif; } .f-atk .meta { font-family:'JetBrains Mono', monospace; }
+  .f-atkm .body { font-family:'Atkinson Hyperlegible Next', sans-serif; } .f-atkm .meta, .f-atkm .label span { font-family:'Atkinson Hyperlegible Mono', monospace; }
+  a { color:var(--y); }
+</style>
+</head>
+<body>
+<div class="top"><h1>Body text fonts for the dev log</h1>The same sample post four times. Headings stay in the zine style; only the paragraph font (and in D, the labels) changes. Sample text.</div>
+<div class="grid">
+  <div class="panel f-inter"><div class="label"><b>A. Inter</b><span>USED IN THE MOCK-UPS SO FAR</span></div><div class="body">
+    <div class="meta">2026-12-08 / #oddly-llama</div>
+    <h2>Gemma 4 12B on an Arc card</h2>
+    <p>This week the 12 billion parameter Gemma model ran on a single Intel Arc card with its small speed-up helper. The helper guesses the next few words, and the big model checks them all at once.</p>
+    <ul><li>Memory used went down after converting weights in slices.</li><li>Answers matched the plain run word for word.</li></ul>
+    <p>Next up: <a href="#">trying the same thing on a 4 GB card</a>.</p>
+    <div class="test"><small>Look-alike letters</small>Il1 | O0 | rn m | 6b 9g | "Illegal 1010"</div>
+  </div></div>
+
+  <div class="panel f-lexend"><div class="label"><b>B. Lexend</b><span>YOUR SUGGESTION</span></div><div class="body">
+    <div class="meta">2026-12-08 / #oddly-llama</div>
+    <h2>Gemma 4 12B on an Arc card</h2>
+    <p>This week the 12 billion parameter Gemma model ran on a single Intel Arc card with its small speed-up helper. The helper guesses the next few words, and the big model checks them all at once.</p>
+    <ul><li>Memory used went down after converting weights in slices.</li><li>Answers matched the plain run word for word.</li></ul>
+    <p>Next up: <a href="#">trying the same thing on a 4 GB card</a>.</p>
+    <div class="test"><small>Look-alike letters</small>Il1 | O0 | rn m | 6b 9g | "Illegal 1010"</div>
+  </div></div>
+
+  <div class="panel f-atk"><div class="label"><b>C. Atkinson Hyperlegible Next</b><span>BUILT FOR LOW VISION</span></div><div class="body">
+    <div class="meta">2026-12-08 / #oddly-llama</div>
+    <h2>Gemma 4 12B on an Arc card</h2>
+    <p>This week the 12 billion parameter Gemma model ran on a single Intel Arc card with its small speed-up helper. The helper guesses the next few words, and the big model checks them all at once.</p>
+    <ul><li>Memory used went down after converting weights in slices.</li><li>Answers matched the plain run word for word.</li></ul>
+    <p>Next up: <a href="#">trying the same thing on a 4 GB card</a>.</p>
+    <div class="test"><small>Look-alike letters</small>Il1 | O0 | rn m | 6b 9g | "Illegal 1010"</div>
+  </div></div>
+
+  <div class="panel f-atkm"><div class="label"><b>D. Atkinson, text and labels</b><span>ONE FAMILY THROUGHOUT</span></div><div class="body">
+    <div class="meta">2026-12-08 / #oddly-llama</div>
+    <h2>Gemma 4 12B on an Arc card</h2>
+    <p>This week the 12 billion parameter Gemma model ran on a single Intel Arc card with its small speed-up helper. The helper guesses the next few words, and the big model checks them all at once.</p>
+    <ul><li>Memory used went down after converting weights in slices.</li><li>Answers matched the plain run word for word.</li></ul>
+    <p>Next up: <a href="#">trying the same thing on a 4 GB card</a>.</p>
+    <div class="test"><small>Look-alike letters</small>Il1 | O0 | rn m | 6b 9g | "Illegal 1010"</div>
+  </div></div>
+</div>
+</body>
+</html>

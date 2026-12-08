@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3. Clean and light</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --text:#16181d; --muted:#6b7280; --line:#e6e8ec; --accent:#e0301e; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:#fff; color:var(--text); font:17px/1.65 Inter, sans-serif; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 40px; }
+  header .wrap { display:flex; align-items:center; height:96px; gap:40px; }
+  header img { height:44px; }
+  nav { margin-left:auto; display:flex; gap:34px; font-size:15px; color:var(--muted); font-weight:500; }
+  nav a.on { color:var(--text); }
+  .hero { padding:110px 0 90px; text-align:center; }
+  h1 { font-size:58px; font-weight:700; letter-spacing:-1.8px; line-height:1.08; }
+  .rule { width:56px; height:3px; background:var(--accent); margin:30px auto; }
+  .lead { color:var(--muted); font-size:20px; max-width:620px; margin:0 auto; }
+  .btns { margin-top:36px; display:flex; gap:22px; justify-content:center; font-weight:600; font-size:15px; }
+  .btns a.p { background:var(--text); color:#fff; padding:12px 22px; border-radius:999px; }
+  .btns a.s { padding:12px 6px; }
+  .btns a.s::after { content:"  \2192"; color:var(--accent); }
+  section { padding:60px 0; border-top:1px solid var(--line); }
+  h2 { font-size:13px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); font-weight:600; margin-bottom:34px; }
+  .cols { display:grid; grid-template-columns:repeat(4,1fr); gap:36px; }
+  .cols h3 { font-size:19px; margin-bottom:6px; }
+  .cols p { color:var(--muted); font-size:15px; }
+  .cols .st { font-size:13px; color:var(--accent); font-weight:600; margin-top:12px; display:block; }
+  .feature { display:grid; grid-template-columns:1.2fr 1fr; gap:56px; align-items:center; }
+  .feature img { width:100%; border-radius:6px; image-rendering:pixelated; display:block; }
+  .feature h3 { font-size:32px; letter-spacing:-.8px; margin-bottom:12px; }
+  .feature p { color:var(--muted); }
+  .post { display:flex; gap:40px; padding:18px 0; border-bottom:1px solid var(--line); }
+  .post time { color:var(--muted); width:130px; font-size:15px; flex:none; }
+  .post h3 { font-size:18px; font-weight:600; }
+  footer { padding:50px 0; color:var(--muted); font-size:14px; border-top:1px solid var(--line); }
+  footer .wrap { display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="assets/oddly_horizontal_light.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">Projects</a><a href="#">Dev log</a><a href="#">Videos</a><a href="#">About</a><a href="#">GitHub</a></nav>
+</div></header>
+
+<div class="wrap hero">
+  <h1>Odd little software,<br>made with care.</h1>
+  <div class="rule"></div>
+  <p class="lead">Oddly Software builds Nup, a low-poly cycle kart racer, the tools that make it, and fast AI engines for Intel Arc graphics cards.</p>
+  <div class="btns"><a class="p" href="#">See the projects</a><a class="s" href="#">Read the dev log</a></div>
+</div>
+
+<section><div class="wrap">
+  <div class="feature"><img src="assets/nup.png" alt=""><div><h2 style="margin-bottom:12px">Featured</h2><h3>Nup</h3><p>A cosy online cycle kart builder and racer, in authentic low-poly 3D. Build a kart from parts, then race it from local tracks to international leagues.</p></div></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>All projects</h2>
+  <div class="cols">
+    <div><h3>Nup</h3><p>A cosy online cycle kart builder and racer.</p><span class="st">In development</span></div>
+    <div><h3>Oddly llama</h3><p>Running large AI models fast on Intel Arc cards at home.</p><span class="st">Research</span></div>
+    <div><h3>Oddly-ASM</h3><p>An AI engine for Intel Arc, written in assembly.</p><span class="st">Started</span></div>
+    <div><h3>Nup tools</h3><p>The modelling, painting and sound tools behind Nup.</p><span class="st">In development</span></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Dev log</h2>
+  <div class="post"><time>8 Dec 2026</time><h3>Gemma 4 12B on an Arc card, with its speed-up helper</h3></div>
+  <div class="post"><time>2 Dec 2026</time><h3>Saving memory by converting weights in slices</h3></div>
+  <div class="post"><time>12 Nov 2026</time><h3>Hello from Oddly Software</h3></div>
+</div></section>
+
+<footer><div class="wrap"><span>Oddly Software</span><span>Sample text for review</span></div></footer>
+</body>
+</html>

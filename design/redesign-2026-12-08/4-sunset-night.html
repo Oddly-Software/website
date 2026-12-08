@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>4. 80s sunset, toned down</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#12142b; --panel:#1b1e3d; --line:#2c3060; --text:#f4eee6; --muted:#a3a6c9; --sun1:#ffc23d; --sun2:#ff6a3d; --sun3:#e8336f; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.65 Inter, sans-serif; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 32px; }
+  header .wrap { display:flex; align-items:center; gap:40px; height:84px; }
+  header img { height:50px; }
+  nav { display:flex; gap:28px; color:var(--muted); font-weight:500; }
+  nav a.on { color:var(--text); }
+  .ext { margin-left:auto; color:var(--muted); font-size:15px; display:flex; gap:20px; }
+  .stripe { height:6px; background:linear-gradient(90deg, var(--sun1), var(--sun2), var(--sun3)); }
+  .hero { position:relative; padding:100px 0 110px; overflow:hidden; background:radial-gradient(ellipse 60% 90% at 80% 110%, rgba(255,106,61,.28), transparent 70%), linear-gradient(180deg, #12142b, #1d1640); }
+  .hero::after { content:""; position:absolute; left:0; right:0; bottom:0; height:120px; background:repeating-linear-gradient(0deg, rgba(232,51,111,.18) 0 2px, transparent 2px 14px); }
+  h1 { font:700 62px/1.05 'Space Grotesk', sans-serif; letter-spacing:-1.5px; max-width:760px; }
+  h1 span { background:linear-gradient(90deg, var(--sun1), var(--sun2) 55%, var(--sun3)); -webkit-background-clip:text; color:transparent; }
+  .lead { color:var(--muted); font-size:19px; max-width:620px; margin-top:22px; }
+  .btns { display:flex; gap:14px; margin-top:34px; position:relative; z-index:1; }
+  .btn { padding:13px 24px; border-radius:999px; font-weight:500; }
+  .btn.p { background:linear-gradient(90deg, var(--sun2), var(--sun3)); color:#fff; }
+  .btn.s { border:1px solid var(--line); background:rgba(255,255,255,.03); }
+  section.wrap { margin:70px auto 20px; }
+  h2 { font:700 30px 'Space Grotesk', sans-serif; margin-bottom:26px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .card.wide { grid-column:span 2; display:grid; grid-template-columns:1.3fr 1fr; }
+  .card img { width:100%; height:100%; object-fit:cover; image-rendering:pixelated; display:block; }
+  .card .b { padding:24px; }
+  .pill { display:inline-block; font-size:12px; padding:3px 10px; border-radius:999px; border:1px solid var(--line); color:var(--sun1); }
+  .card h3 { font:700 22px 'Space Grotesk', sans-serif; margin:12px 0 6px; }
+  .card p { color:var(--muted); font-size:15px; }
+  .posts { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .post { border-top:2px solid; border-image:linear-gradient(90deg, var(--sun1), var(--sun3)) 1; padding-top:16px; }
+  .post time { color:var(--muted); font-size:14px; }
+  .post h3 { font:700 19px/1.35 'Space Grotesk', sans-serif; margin-top:6px; }
+  footer { margin-top:80px; border-top:1px solid var(--line); padding:30px 0; color:var(--muted); font-size:14px; }
+  footer .wrap { display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="assets/oddly_horizontal_dark_clear.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">Projects</a><a href="#">Dev log</a><a href="#">Videos</a><a href="#">About</a></nav>
+  <div class="ext"><a href="#">GitHub</a><a href="#">YouTube</a></div>
+</div></header>
+<div class="stripe"></div>
+
+<div class="hero"><div class="wrap">
+  <h1>Odd little games, tools and <span>local AI</span>.</h1>
+  <p class="lead">Oddly Software builds Nup, a low-poly cycle kart racer, the tools that make it, and fast AI engines for Intel Arc graphics cards.</p>
+  <div class="btns"><a class="btn p" href="#">See the projects</a><a class="btn s" href="#">Read the dev log</a></div>
+</div></div>
+
+<section class="wrap">
+  <h2>Projects</h2>
+  <div class="grid">
+    <div class="card wide"><img src="assets/nup.png" alt=""><div class="b"><span class="pill">Game / in development</span><h3>Nup</h3><p>A cosy online cycle kart builder and racer, in authentic low-poly 3D.</p></div></div>
+    <div class="card"><div class="b"><span class="pill">AI engine / research</span><h3>Oddly llama</h3><p>Running large AI models fast on Intel Arc graphics cards at home.</p></div></div>
+    <div class="card"><div class="b"><span class="pill">AI engine / started</span><h3>Oddly-ASM</h3><p>An AI engine for Intel Arc, written close to the metal in assembly.</p></div></div>
+    <div class="card"><div class="b"><span class="pill">Tools / in development</span><h3>Nup Modeler</h3><p>The modelling and painting tool that makes Nup's karts and buildings.</p></div></div>
+    <div class="card"><div class="b"><span class="pill">Tools / prototype</span><h3>Nup Soundar</h3><p>A tracker and synthesiser for Nup's music, sound and voices.</p></div></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>From the dev log</h2>
+  <div class="posts">
+    <div class="post"><time>8 Dec 2026</time><h3>Gemma 4 12B on an Arc card, with its speed-up helper</h3></div>
+    <div class="post"><time>2 Dec 2026</time><h3>Saving memory by converting weights in slices</h3></div>
+    <div class="post"><time>12 Nov 2026</time><h3>Hello from Oddly Software</h3></div>
+  </div>
+</section>
+
+<footer><div class="wrap"><span>Oddly Software</span><span>Sample text for review</span></div></footer>
+</body>
+</html>

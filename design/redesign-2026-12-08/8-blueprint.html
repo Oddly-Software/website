@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>8. Blueprint workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0f2d5c; --line:rgba(190,215,255,.35); --text:#eaf2ff; --muted:#a9c1e8; --hi:#ffc93d; }
+  * { box-sizing:border-box; margin:0; }
+  body { color:var(--text); font:17px/1.6 'IBM Plex Sans Condensed', sans-serif;
+    background-color:var(--bg);
+    background-image:linear-gradient(rgba(190,215,255,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(190,215,255,.09) 1px, transparent 1px), linear-gradient(rgba(190,215,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(190,215,255,.04) 1px, transparent 1px);
+    background-size:100px 100px, 100px 100px, 20px 20px, 20px 20px; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1140px; margin:0 auto; padding:0 32px; }
+  header { display:flex; align-items:center; gap:36px; padding:26px 0; border-bottom:1px solid var(--line); }
+  header img { height:48px; }
+  nav { display:flex; gap:30px; font:500 14px 'IBM Plex Mono', monospace; color:var(--muted); text-transform:uppercase; }
+  nav a.on { color:var(--hi); }
+  .ext { margin-left:auto; font:500 14px 'IBM Plex Mono', monospace; color:var(--muted); }
+  .hero { display:grid; grid-template-columns:1.1fr 1fr; gap:50px; padding:70px 0 60px; align-items:center; }
+  .ref { font:500 13px 'IBM Plex Mono', monospace; color:var(--hi); letter-spacing:1px; }
+  h1 { font-size:60px; line-height:1.02; font-weight:700; text-transform:uppercase; letter-spacing:-.5px; margin:14px 0 18px; }
+  .lead { color:var(--muted); font-size:19px; }
+  .btn { display:inline-block; margin:30px 12px 0 0; padding:11px 20px; border:1.5px solid var(--text); font:500 14px 'IBM Plex Mono', monospace; text-transform:uppercase; }
+  .btn.p { background:var(--hi); color:#0f2d5c; border-color:var(--hi); }
+  .drawing { border:1.5px solid var(--line); padding:18px; position:relative; }
+  .drawing img { width:100%; display:block; image-rendering:pixelated; filter:grayscale(1) contrast(1.3) brightness(1.1); mix-blend-mode:screen; opacity:.9; }
+  .drawing .dim { position:absolute; font:500 12px 'IBM Plex Mono', monospace; color:var(--hi); }
+  .drawing .d1 { top:-22px; left:18px; } .drawing .d2 { bottom:-22px; right:18px; }
+  .titleblock { display:grid; grid-template-columns:repeat(4,1fr); border:1.5px solid var(--line); margin:30px 0 60px; }
+  .titleblock div { padding:20px 22px; border-left:1.5px solid var(--line); }
+  .titleblock div:first-child { border-left:0; }
+  .titleblock .n { font:500 12px 'IBM Plex Mono', monospace; color:var(--hi); }
+  .titleblock h3 { font-size:24px; text-transform:uppercase; margin:6px 0 4px; }
+  .titleblock p { font-size:15px; color:var(--muted); }
+  .titleblock .st { font:500 12px 'IBM Plex Mono', monospace; display:block; margin-top:10px; }
+  h2 { font:600 14px 'IBM Plex Mono', monospace; color:var(--hi); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:12px; }
+  .post { display:grid; grid-template-columns:160px 1fr 160px; padding:16px 0; border-top:1px solid var(--line); align-items:baseline; }
+  .post time, .post span { font:500 13px 'IBM Plex Mono', monospace; color:var(--muted); } .post span { text-align:right; }
+  .post h3 { font-size:21px; font-weight:600; }
+  footer { margin:60px 0 40px; padding-top:20px; border-top:1px solid var(--line); font:500 12px 'IBM Plex Mono', monospace; color:var(--muted); display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/oddly_horizontal_mono_white.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">Projects</a><a href="#">Dev log</a><a href="#">Videos</a><a href="#">About</a></nav>
+  <div class="ext">GITHUB / YOUTUBE</div>
+</header>
+
+<div class="hero">
+  <div>
+    <span class="ref">DWG NO. 001 / STUDIO OVERVIEW</span>
+    <h1>Odd little games, tools and local AI</h1>
+    <p class="lead">Oddly Software builds Nup, a low-poly cycle kart racer, the tools that make it, and fast AI engines for Intel Arc graphics cards.</p>
+    <a class="btn p" href="#">See the projects</a><a class="btn" href="#">Dev log</a>
+  </div>
+  <div class="drawing"><span class="dim d1">&#8592; 640 PX &#8594;</span><img src="assets/nup.png" alt=""><span class="dim d2">FIG. 1 / NUP</span></div>
+</div>
+
+<div class="titleblock">
+  <div><span class="n">PART 01</span><h3>Nup</h3><p>A cosy online cycle kart builder and racer.</p><span class="st">STATUS: IN DEVELOPMENT</span></div>
+  <div><span class="n">PART 02</span><h3>Oddly llama</h3><p>Large AI models running fast on Intel Arc cards.</p><span class="st">STATUS: RESEARCH</span></div>
+  <div><span class="n">PART 03</span><h3>Oddly-ASM</h3><p>An AI engine for Intel Arc, written in assembly.</p><span class="st">STATUS: STARTED</span></div>
+  <div><span class="n">PART 04</span><h3>Nup tools</h3><p>The modelling, painting and sound tools.</p><span class="st">STATUS: IN DEVELOPMENT</span></div>
+</div>
+
+<h2>Revision log</h2>
+<div class="post"><time>REV 2026-12-08</time><h3>Gemma 4 12B on an Arc card, with its speed-up helper</h3><span>ODDLY LLAMA</span></div>
+<div class="post"><time>REV 2026-12-02</time><h3>Saving memory by converting weights in slices</h3><span>ODDLY LLAMA</span></div>
+<div class="post"><time>REV 2026-11-12</time><h3>Hello from Oddly Software</h3><span>NUP</span></div>
+
+<footer><span>ODDLY SOFTWARE</span><span>SAMPLE TEXT FOR REVIEW</span></footer>
+</div>
+</body>
+</html>

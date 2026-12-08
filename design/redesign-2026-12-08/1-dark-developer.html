@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>1. Dark developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0d10; --panel:#12161b; --line:#232a33; --text:#e8ecf1; --muted:#8b96a5; --accent:#ffb020; --accent2:#ff5a36; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.6 Inter, sans-serif; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 32px; }
+  header { border-bottom:1px solid var(--line); }
+  header .wrap { display:flex; align-items:center; gap:40px; height:76px; }
+  header img { height:46px; }
+  nav { display:flex; gap:28px; color:var(--muted); font-weight:500; font-size:15px; }
+  nav a.on { color:var(--text); }
+  .ext { margin-left:auto; display:flex; gap:10px; font:600 13px 'JetBrains Mono', monospace; }
+  .ext a { border:1px solid var(--line); padding:7px 12px; border-radius:8px; color:var(--muted); }
+  .hero { padding-top:96px; padding-bottom:80px; }
+  .tag { font:600 13px 'JetBrains Mono', monospace; color:var(--accent); }
+  h1 { font-size:64px; line-height:1.05; font-weight:800; letter-spacing:-2px; margin:18px 0 22px; max-width:780px; }
+  h1 span { color:var(--accent); }
+  .lead { font-size:20px; color:var(--muted); max-width:640px; }
+  .btns { display:flex; gap:14px; margin-top:36px; }
+  .btn { padding:13px 22px; border-radius:10px; font-weight:700; font-size:15px; }
+  .btn.p { background:var(--accent); color:#111; }
+  .btn.s { border:1px solid var(--line); }
+  h2 { font-size:28px; font-weight:800; letter-spacing:-.5px; display:flex; align-items:baseline; gap:14px; margin-bottom:24px; }
+  h2 small { font:500 13px 'JetBrains Mono', monospace; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .card img { width:100%; height:200px; object-fit:cover; image-rendering:pixelated; display:block; }
+  .card .b { padding:22px 24px 24px; }
+  .meta { font:500 12px 'JetBrains Mono', monospace; color:var(--muted); display:flex; gap:10px; }
+  .meta .st { color:var(--accent); }
+  .card h3 { font-size:22px; margin:8px 0 6px; }
+  .card p { color:var(--muted); font-size:15px; }
+  .code { background:#0f1318; height:200px; padding:28px; font:14px/1.7 'JetBrains Mono', monospace; color:#7d8a99; }
+  .code b { color:var(--accent); font-weight:600; } .code i { color:#5ad19a; font-style:normal; }
+  section.wrap { margin:56px auto; }
+  .posts { border-top:1px solid var(--line); }
+  .post { display:grid; grid-template-columns:150px 1fr 120px; gap:24px; padding:20px 0; border-bottom:1px solid var(--line); align-items:baseline; }
+  .post time, .post .t { font:500 13px 'JetBrains Mono', monospace; color:var(--muted); }
+  .post .t { text-align:right; color:var(--accent); }
+  .post h3 { font-size:18px; font-weight:700; }
+  footer { border-top:1px solid var(--line); margin-top:60px; padding:30px 0; color:var(--muted); font-size:14px; }
+  footer .wrap { display:flex; align-items:center; gap:20px; }
+  footer img { height:30px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="assets/oddly_horizontal_dark_clear.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">Projects</a><a href="#">Dev log</a><a href="#">Videos</a><a href="#">About</a></nav>
+  <div class="ext"><a href="#">GitHub</a><a href="#">YouTube</a></div>
+</div></header>
+
+<div class="wrap hero">
+  <div class="tag">// independent studio</div>
+  <h1>Odd little games, tools and <span>local AI</span>.</h1>
+  <p class="lead">Oddly Software builds Nup, a low-poly cycle kart racer, the tools that make it, and fast AI engines for Intel Arc graphics cards.</p>
+  <div class="btns"><a class="btn p" href="#">See the projects</a><a class="btn s" href="#">Read the dev log</a></div>
+</div>
+
+<section class="wrap">
+  <h2>Projects <small>4 active</small></h2>
+  <div class="grid">
+    <div class="card"><img src="assets/nup.png" alt=""><div class="b"><div class="meta"><span>GAME</span><span class="st">in development</span></div><h3>Nup</h3><p>A cosy online cycle kart builder and racer, in authentic low-poly 3D.</p></div></div>
+    <div class="card"><div class="code">$ oddly-llama run gemma-4-12b<br><i>loaded</i> on Intel Arc<br>speed  <b>[sample] tokens/s</b><br>memory <b>[sample] GB</b></div><div class="b"><div class="meta"><span>AI ENGINE</span><span class="st">research</span></div><h3>Oddly llama</h3><p>Running large AI models fast on Intel Arc graphics cards at home.</p></div></div>
+    <div class="card"><div class="b"><div class="meta"><span>AI ENGINE</span><span class="st">started</span></div><h3>Oddly-ASM</h3><p>An AI engine for Intel Arc, written close to the metal in assembly.</p></div></div>
+    <div class="card"><div class="b"><div class="meta"><span>TOOLS</span><span class="st">in development</span></div><h3>Nup Modeler and Soundar</h3><p>The modelling, painting and sound tools that build Nup.</p></div></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Dev log <small>latest</small></h2>
+  <div class="posts">
+    <div class="post"><time>2026-12-08</time><h3>Gemma 4 12B on an Arc card, with its speed-up helper</h3><span class="t">#oddly-llama</span></div>
+    <div class="post"><time>2026-12-02</time><h3>Saving memory by converting weights in slices</h3><span class="t">#oddly-llama</span></div>
+    <div class="post"><time>2026-11-12</time><h3>Hello from Oddly Software</h3><span class="t">#nup</span></div>
+  </div>
+</section>
+
+<footer><div class="wrap"><img src="assets/oddly_mark_dark_clear.svg" alt=""><span>Oddly Software</span><span style="margin-left:auto">Sample text for review</span></div></footer>
+</body>
+</html>

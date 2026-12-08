@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>13d. Night zine, less generated</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@500;700&family=Lexend:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#12142b; --panel:#1c1f42; --panel2:#232752; --ink:#05060f; --text:#f4eee6; --muted:#b2b5d8; --y:#ffc23d; --o:#ff6a3d; --p:#e8336f; --mono:'JetBrains Mono', monospace; --head:'Archivo Black', sans-serif; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:17px/1.7 Lexend, sans-serif; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1140px; margin:0 auto; padding:0 32px; }
+  .box { border:3px solid var(--ink); background:var(--panel); box-shadow:6px 6px 0 var(--ink); position:relative; transition:transform .12s, box-shadow .12s; }
+  a.box:hover { transform:translate(-3px,-3px) rotate(-.4deg); box-shadow:10px 10px 0 var(--ink); }
+  .btn { display:inline-block; border:3px solid var(--ink); padding:10px 18px; font:700 14px var(--mono); background:var(--text); color:#111; box-shadow:4px 4px 0 var(--ink); transition:transform .08s, box-shadow .08s; }
+  .btn.p { background:var(--y); }
+  .btn:active { transform:translate(4px,4px); box-shadow:0 0 0 var(--ink); }
+  .ibis { position:absolute; pointer-events:none; filter:drop-shadow(3px 3px 0 var(--ink)); z-index:4; }
+  u.sq { text-decoration:none; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M2 8 Q 15 2 30 7 T 60 6 T 90 8 T 118 5' fill='none' stroke='%23ffc23d' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") bottom/100% 12px no-repeat; padding-bottom:10px; }
+
+  header { display:flex; align-items:center; gap:30px; padding:26px 0 10px; }
+  header img { height:50px; display:block; }
+  nav { display:flex; gap:24px; font-weight:600; font-size:16px; }
+  nav a { padding-bottom:3px; border-bottom:3px solid transparent; }
+  nav a.on { border-color:var(--y); }
+  .ext { margin-left:auto; display:flex; gap:16px; font-size:15px; color:var(--muted); }
+
+  .banner { margin:24px 0 0; border:3px solid var(--ink); box-shadow:10px 10px 0 var(--ink); border-radius:4px; position:relative; overflow:hidden;
+    background:linear-gradient(180deg, #2a1d55 0%, #6a2560 58%, #e8336f 100%); }
+  .banner .sun { position:absolute; right:40px; bottom:-120px; width:380px; height:380px; border-radius:50%; background:linear-gradient(180deg, var(--y), var(--o) 60%, var(--p)); -webkit-mask:repeating-linear-gradient(180deg,#000 0 26px,transparent 26px 34px); }
+  .banner .in { position:relative; padding:58px 56px 64px; display:grid; grid-template-columns:1.15fr 1fr; gap:36px; align-items:center; }
+  h1 { font:400 54px/1.02 var(--head); letter-spacing:-.5px; }
+  .banner p { font-size:18px; margin-top:18px; max-width:500px; }
+  .banner .btns { margin-top:26px; display:flex; gap:12px; }
+  .shot { border:3px solid var(--ink); transform:rotate(2.5deg); box-shadow:6px 6px 0 var(--ink); position:relative; }
+  .shot img { width:100%; display:block; image-rendering:pixelated; }
+  .shot figcaption { position:absolute; left:-14px; bottom:-18px; background:var(--text); color:#111; font:500 13px var(--mono); padding:4px 10px; border:2px solid var(--ink); transform:rotate(-3deg); }
+
+  .note { margin:58px 0 0 40px; max-width:720px; transform:rotate(-.6deg); background:#fff3c4; color:#2a2410; padding:22px 28px 20px; border:3px solid var(--ink); box-shadow:5px 5px 0 var(--ink); position:relative; }
+  .note::before { content:""; position:absolute; top:-14px; left:46%; width:90px; height:26px; background:rgba(255,255,255,.55); border:1px solid rgba(0,0,0,.1); transform:rotate(3deg); }
+  .note h3 { font:400 20px var(--head); margin-bottom:6px; }
+  .note ul { margin-left:20px; font-size:16px; }
+  .note small { display:block; margin-top:8px; font:500 12px var(--mono); color:#6b5c2a; }
+
+  section { margin:80px 0; }
+  h2 { font:400 34px var(--head); margin-bottom:22px; display:flex; align-items:baseline; gap:18px; }
+  h2 a { margin-left:auto; font:600 15px Lexend, sans-serif; color:var(--y); }
+
+  .feat { display:grid; grid-template-columns:1.45fr 1fr; gap:28px; align-items:start; }
+  .feat .main { overflow:hidden; }
+  .vthumb { aspect-ratio:16/9; position:relative; overflow:hidden; display:flex; align-items:flex-end; padding:20px; border-bottom:3px solid var(--ink); }
+  .vthumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; image-rendering:pixelated; filter:brightness(.75); }
+  .vthumb b { position:relative; font:400 34px/1 var(--head); text-transform:uppercase; color:#fff; -webkit-text-stroke:1.5px #000; text-shadow:4px 4px 0 #000; }
+  .vthumb b span { color:var(--y); }
+  .vthumb .dur { position:absolute; right:12px; bottom:12px; background:#000; color:#fff; font:700 12px var(--mono); padding:2px 6px; }
+  .main .meta { padding:16px 20px 18px; }
+  .main h3 { font-size:20px; font-weight:600; line-height:1.35; }
+  .when { font:500 13px var(--mono); color:var(--muted); }
+  .vlist { display:flex; flex-direction:column; gap:18px; }
+  .vlist a { display:grid; grid-template-columns:150px 1fr; gap:14px; align-items:center; padding:10px; }
+  .vlist .t { aspect-ratio:16/9; background:linear-gradient(180deg,#2a1d55,#e8336f); border:2px solid var(--ink); position:relative; overflow:hidden; }
+  .vlist .t.c { background:#0b0c1a; font:9px/1.3 var(--mono); color:#6f73a8; padding:6px; }
+  .vlist h4 { font-size:15px; font-weight:600; line-height:1.35; }
+
+  .nup { display:grid; grid-template-columns:1fr 1.1fr; border:3px solid var(--ink); box-shadow:8px 8px 0 var(--ink); background:var(--panel); }
+  .nup img { width:100%; height:100%; object-fit:cover; image-rendering:pixelated; display:block; border-right:3px solid var(--ink); }
+  .nup .txt { padding:30px 32px; }
+  .nup h3 { font:400 40px var(--head); }
+  .nup p { color:var(--muted); margin:10px 0 18px; }
+  .others { margin-top:26px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; border:3px solid var(--ink); box-shadow:6px 6px 0 var(--ink); background:var(--panel); }
+  .others a { padding:20px 22px; border-left:3px solid var(--ink); }
+  .others a:first-child { border-left:0; }
+  .others a:hover { background:var(--panel2); }
+  .others h4 { font:400 20px var(--head); margin-bottom:4px; }
+  .others p { font-size:15px; color:var(--muted); }
+  .others .st { display:inline-block; margin-top:10px; font:500 12px var(--mono); color:var(--y); }
+
+  .lab { display:grid; grid-template-columns:1.5fr 1fr; gap:28px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th { text-align:left; font:700 12px var(--mono); color:var(--muted); padding:0 12px 10px 0; border-bottom:3px solid var(--ink); }
+  td { padding:12px 12px 12px 0; border-bottom:1px dashed #3a3f78; vertical-align:top; }
+  td.n { font:700 14px var(--mono); color:var(--y); white-space:nowrap; }
+  td small { display:block; color:var(--muted); font-size:13px; }
+  .tbl { padding:24px 26px; }
+  .tbl .cap { font-size:14px; color:var(--muted); margin-top:12px; }
+  .rig { padding:24px 26px; background:#1a1a2e; }
+  .rig h3 { font:400 20px var(--head); margin-bottom:10px; }
+  .rig dl { display:grid; grid-template-columns:90px 1fr; gap:6px 12px; font-size:15px; }
+  .rig dt { font:700 12px/2 var(--mono); color:var(--muted); }
+  .rig p { font-size:14px; color:var(--muted); margin-top:14px; }
+
+  .log { display:grid; grid-template-columns:1.5fr 1fr; gap:36px; }
+  .entry { padding:22px 0; border-bottom:2px solid #2c3060; }
+  .entry:first-child { padding-top:0; }
+  .entry h3 { font-size:21px; font-weight:600; margin:4px 0 6px; }
+  .entry h3 a:hover { text-decoration:underline; text-decoration-color:var(--y); text-decoration-thickness:3px; }
+  .entry p { font-size:16px; color:var(--muted); }
+  .say { padding:26px; }
+  .say h3 { font:400 22px var(--head); margin-bottom:8px; }
+  .say p { font-size:15px; color:var(--muted); margin-bottom:16px; }
+  .say .btns { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+  .say .feeds { font-size:15px; border-top:2px dashed #3a3f78; padding-top:14px; display:flex; gap:18px; flex-wrap:wrap; }
+  .say .feeds a { border-bottom:2px solid var(--y); }
+  footer { margin:80px 0 40px; padding-top:22px; border-top:3px solid var(--ink); display:flex; align-items:center; gap:14px; font-size:14px; color:var(--muted); }
+  footer img { image-rendering:pixelated; width:32px; }
+  footer span:last-child { margin-left:auto; font:500 12px var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/oddly_horizontal_dark_clear.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">Home</a><a href="#">Projects</a><a href="#">Videos</a><a href="#">Test results</a><a href="#">Dev log</a><a href="#">Homelab</a></nav>
+  <div class="ext"><a href="#">Discord</a><a href="#">Support</a></div>
+</header>
+
+<div class="banner"><div class="sun"></div><div class="in">
+  <div>
+    <h1>A kart game, some home-made tools, and AI on <u class="sq">cheap graphics cards</u>.</h1>
+    <p>Oddly Software is a small studio. Nup is the game; the rest is what happened while building it. Sample text, to be rewritten in your words.</p>
+    <div class="btns"><a class="btn p" href="#">What's Nup?</a><a class="btn" href="#">Latest video</a></div>
+  </div>
+  <figure class="shot"><img src="assets/nup.png" alt="A cycle kart on a gravel track between stone walls."><figcaption>Nup, last Tuesday's build</figcaption></figure>
+</div></div>
+
+<div class="note"><img class="ibis" src="assets/oddly_ibis_sticker_peek.png" alt="" style="width:120px;right:-60px;top:-70px;transform:rotate(8deg)">
+  <h3>On the bench this week</h3>
+  <ul><li>Getting Gemma 4 12B and its little helper model to share one Arc card.</li><li>Kart parts from the salvage yard now wear out. Some of them too fast.</li><li>First hand-written maths routine for the assembly engine. It is slow. For now.</li></ul>
+  <small>8 Dec 2026</small>
+</div>
+
+<section>
+  <h2>Videos <a href="#">All videos &#8594;</a></h2>
+  <div class="feat">
+    <a class="box main" href="#"><div class="vthumb"><img src="assets/nup.png" alt=""><b>Gemma 4 12B<br><span>on one Arc</span></b><span class="dur">18:42</span></div>
+      <div class="meta"><span class="when">8 Dec 2026</span><h3>Can one Intel Arc card run Gemma 4 12B with its speed-up helper?</h3></div></a>
+    <div class="vlist">
+      <a class="box" href="#"><div class="t"></div><div><span class="when">1 Dec</span><h4>Building a kart from salvage-yard parts</h4></div></a>
+      <a class="box" href="#"><div class="t c">vmovdqu ymm0,[rsi]<br>vpdpbusd ymm1..<br>jnz .loop</div><div><span class="when">24 Nov</span><h4>Why would anyone write an AI engine in assembly?</h4></div></a>
+      <a class="box" href="#"><div class="t" style="background:#3a2a10"></div><div><span class="when">17 Nov</span><h4>Moving the homelab into one box</h4></div></a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Projects</h2>
+  <div class="nup"><img src="assets/nup.png" alt=""><div class="txt" style="position:relative">
+    <img class="ibis" src="assets/oddly_ibis_sticker_bin_chicken.png" alt="" style="width:110px;right:-30px;top:-60px;transform:rotate(-6deg);border:0;height:auto">
+    <span class="when">Game, in development</span><h3>Nup</h3>
+    <p>Build a cycle kart from parts bought new, scrounged from verge collections or pulled out of salvage yards. Then race it, first against the locals, later against the world.</p>
+    <a class="btn p" href="#">Read about Nup</a></div></div>
+  <div class="others">
+    <a href="#"><h4>Oddly llama</h4><p>Big AI models on Intel Arc cards at home, faster than they have any right to be.</p><span class="st">research</span></a>
+    <a href="#"><h4>Oddly-ASM</h4><p>An AI engine for Arc, written in assembly. Mostly to see if it can be done.</p><span class="st">just started</span></a>
+    <a href="#"><h4>Nup tools</h4><p>The modeller, painter and sound tracker that make Nup.</p><span class="st">in use daily</span></a>
+  </div>
+</section>
+
+<section>
+  <h2>Test results <a href="#">All results &#8594;</a></h2>
+  <div class="lab">
+    <div class="box tbl">
+      <table>
+        <tr><th>DATE</th><th>WHAT RAN</th><th>CARD</th><th>WORDS/SEC</th></tr>
+        <tr><td class="n">08 Dec</td><td>Gemma 4 12B + helper<small>same answers as without the helper</small></td><td>Arc, 16 GB</td><td class="n">00.0</td></tr>
+        <tr><td class="n">02 Dec</td><td>Gemma 4 12B<small>weights converted in slices</small></td><td>Arc, 16 GB</td><td class="n">00.0</td></tr>
+        <tr><td class="n">29 Nov</td><td>[another model]<small>a short note on each run goes here</small></td><td>Polaris, 8 GB</td><td class="n">00.0</td></tr>
+      </table>
+      <p class="cap">Numbers here are placeholders. Every real run lists its settings so you can repeat it.</p>
+    </div>
+    <div class="box rig"><img class="ibis" src="assets/oddly_ibis_sticker_hic.png" alt="" style="width:90px;right:-24px;bottom:-30px;transform:rotate(10deg)">
+      <h3>The homelab</h3>
+      <dl><dt>SERVER</dt><dd>zeus, running Proxmox</dd><dt>CARDS</dt><dd>Intel Arc, an old Polaris 8 GB</dd><dt>THIS SITE</dt><dd>a small container on zeus</dd></dl>
+      <p>Everything on this page is tested on these machines, not rented ones.</p>
+      <a class="btn" href="#" style="margin-top:14px">See the setup</a></div>
+  </div>
+</section>
+
+<section class="log">
+  <div>
+    <h2>Dev log <a href="#">All posts &#8594;</a></h2>
+    <div class="entry"><span class="when">8 Dec 2026 &middot; oddly llama</span><h3><a href="#">Gemma 4 12B on an Arc card, with its speed-up helper</a></h3><p>The helper guesses the next few words; the big model checks them all at once. It mostly works.</p></div>
+    <div class="entry"><span class="when">2 Dec 2026 &middot; oddly llama</span><h3><a href="#">Saving memory by converting weights in slices</a></h3><p>One small change, and a model that did not fit now does.</p></div>
+    <div class="entry"><span class="when">12 Nov 2026 &middot; nup</span><h3><a href="#">Hello from Oddly Software</a></h3><p>Where this all started.</p></div>
+  </div>
+  <div class="box say" style="align-self:start;margin-top:64px"><img class="ibis" src="assets/oddly_ibis_sticker_o_thief.png" alt="" style="width:100px;right:-34px;top:-56px;transform:rotate(6deg)">
+    <h3>Come and say hello</h3><p>Questions, bug reports and kart designs welcome in the Discord. If you'd like to help pay for the next graphics card, there's Patreon and a tip jar.</p>
+    <div class="btns"><a class="btn p" href="#">Discord</a><a class="btn" href="#">Patreon</a><a class="btn" href="#">Tip jar</a></div>
+    <div class="feeds"><a href="#">RSS feed</a><a href="#">YouTube</a><a href="#">GitHub</a></div>
+  </div>
+</section>
+
+<footer><img src="assets/oddly_pixel_32.png" alt=""><span>Oddly Software. Written in Rust, served from a homelab, no trackers.</span><span>sample text for review</span></footer>
+</div>
+</body>
+</html>

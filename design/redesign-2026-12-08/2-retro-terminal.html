@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2. Retro terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0a0805; --text:#ffc46b; --dim:#a87a3a; --hot:#ff8a2a; --line:#3a2a14; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.7 'IBM Plex Mono', monospace; text-shadow:0 0 6px rgba(255,170,60,.35); }
+  body::after { content:""; position:fixed; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+  a { color:inherit; }
+  .wrap { max-width:1000px; margin:0 auto; padding:0 32px; }
+  header { padding:34px 0 22px; border-bottom:1px dashed var(--line); display:flex; align-items:center; gap:28px; }
+  header img { height:54px; filter:drop-shadow(0 0 8px rgba(255,150,40,.35)); }
+  nav { display:flex; gap:26px; font-weight:500; }
+  nav a { text-decoration:none; color:var(--dim); } nav a.on { color:var(--text); }
+  nav a::before { content:"["; } nav a::after { content:"]"; }
+  .ext { margin-left:auto; color:var(--dim); font-size:14px; }
+  .boot { padding:60px 0 40px; color:var(--dim); font-size:14px; }
+  .boot b { color:var(--text); font-weight:500; }
+  h1 { font-size:46px; line-height:1.15; font-weight:700; margin:26px 0 16px; color:var(--text); }
+  .cur { display:inline-block; width:.55em; height:1em; background:var(--text); vertical-align:-4px; margin-left:6px; }
+  .lead { max-width:700px; color:var(--text); opacity:.85; }
+  h2 { font-size:16px; font-weight:700; margin:50px 0 14px; color:var(--hot); }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:12px 10px 12px 0; border-bottom:1px dashed var(--line); vertical-align:top; }
+  td.n { color:var(--dim); width:80px; white-space:nowrap; } td.s { color:var(--hot); width:180px; text-align:right; }
+  td b { font-weight:700; } td span { display:block; color:var(--dim); font-size:14px; }
+  .shot { display:grid; grid-template-columns:420px 1fr; gap:28px; margin-top:30px; border:1px dashed var(--line); padding:18px; }
+  .shot img { width:100%; image-rendering:pixelated; filter:sepia(.6) saturate(1.4) hue-rotate(-12deg) brightness(.9); display:block; }
+  .shot p { color:var(--dim); font-size:14px; }
+  footer { margin:60px 0 40px; padding-top:20px; border-top:1px dashed var(--line); color:var(--dim); font-size:14px; display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/oddly_horizontal_dark_clear.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">PROJECTS</a><a href="#">LOG</a><a href="#">VIDEOS</a><a href="#">ABOUT</a></nav>
+  <div class="ext">GITHUB / YOUTUBE</div>
+</header>
+
+<div class="boot">
+  ODDLY BIOS v1.0 ... <b>OK</b><br>
+  MEMORY TEST ...... <b>640K OK</b><br>
+  LOADING STUDIO ... <b>DONE</b>
+  <h1>C:\ODDLY&gt; odd little games,<br>tools and local AI<span class="cur"></span></h1>
+  <p class="lead">Oddly Software builds Nup, a low-poly cycle kart racer, the tools that make it, and fast AI engines for Intel Arc graphics cards.</p>
+</div>
+
+<h2>&gt; DIR PROJECTS</h2>
+<table>
+  <tr><td class="n">01</td><td><b>NUP</b><span>A cosy online cycle kart builder and racer, in authentic low-poly 3D.</span></td><td class="s">IN DEVELOPMENT</td></tr>
+  <tr><td class="n">02</td><td><b>ODDLY LLAMA</b><span>Running large AI models fast on Intel Arc graphics cards at home.</span></td><td class="s">RESEARCH</td></tr>
+  <tr><td class="n">03</td><td><b>ODDLY-ASM</b><span>An AI engine for Intel Arc, written close to the metal in assembly.</span></td><td class="s">STARTED</td></tr>
+  <tr><td class="n">04</td><td><b>NUP MODELER + SOUNDAR</b><span>The modelling, painting and sound tools that build Nup.</span></td><td class="s">IN DEVELOPMENT</td></tr>
+</table>
+
+<div class="shot"><img src="assets/nup.png" alt=""><div><h2 style="margin-top:0">&gt; TYPE NUP.TXT</h2><p>Build a kart from parts bought new, scrounged from verge collections or pulled out of salvage yards, then race it in local, national and international leagues.</p></div></div>
+
+<h2>&gt; TYPE DEVLOG.TXT | MORE</h2>
+<table>
+  <tr><td class="n">12-08</td><td><b>Gemma 4 12B on an Arc card, with its speed-up helper</b></td><td class="s">ODDLY-LLAMA</td></tr>
+  <tr><td class="n">12-02</td><td><b>Saving memory by converting weights in slices</b></td><td class="s">ODDLY-LLAMA</td></tr>
+  <tr><td class="n">11-12</td><td><b>Hello from Oddly Software</b></td><td class="s">NUP</td></tr>
+</table>
+
+<footer><span>(C) ODDLY SOFTWARE</span><span>SAMPLE TEXT FOR REVIEW</span></footer>
+</div>
+</body>
+</html>

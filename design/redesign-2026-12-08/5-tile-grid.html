@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>5. Tile grid</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#16171a; --tile:#202226; --line:#2c2f35; --text:#f2f2f0; --muted:#9a9da5; --y:#ffcc33; --r:#ff4d2e; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.55 Manrope, sans-serif; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1180px; margin:0 auto; padding:28px 32px 60px; }
+  header { display:flex; align-items:center; gap:32px; margin-bottom:24px; }
+  header img { height:46px; }
+  nav { display:flex; gap:6px; background:var(--tile); padding:6px; border-radius:999px; font-weight:500; font-size:14px; color:var(--muted); }
+  nav a { padding:8px 16px; border-radius:999px; } nav a.on { background:var(--text); color:#111; }
+  .ext { margin-left:auto; display:flex; gap:8px; font-size:14px; }
+  .ext a { background:var(--tile); padding:9px 16px; border-radius:999px; }
+  .bento { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:190px; gap:14px; }
+  .t { background:var(--tile); border-radius:22px; padding:26px; position:relative; overflow:hidden; display:flex; flex-direction:column; }
+  .t .k { font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); }
+  .t h3 { font-size:24px; font-weight:800; margin-top:auto; letter-spacing:-.4px; }
+  .t p { color:var(--muted); font-size:14px; }
+  .intro { grid-column:span 2; grid-row:span 2; background:var(--y); color:#1a1405; }
+  .intro h1 { font-size:52px; line-height:1.02; font-weight:800; letter-spacing:-1.8px; margin-top:auto; }
+  .intro p { color:#4a3a10; font-size:17px; margin-top:16px; max-width:430px; }
+  .intro .k { color:#6b5412; }
+  .nup { grid-column:span 2; grid-row:span 2; padding:0; }
+  .nup img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; image-rendering:pixelated; }
+  .nup .ov { position:absolute; left:0; right:0; bottom:0; padding:26px; background:linear-gradient(transparent, rgba(0,0,0,.85)); }
+  .nup .ov h3 { font-size:34px; }
+  .badge { position:absolute; top:22px; right:22px; background:rgba(0,0,0,.6); padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; color:var(--y); }
+  .t.badge-in .badge { background:var(--bg); }
+  .red { background:var(--r); } .red .k, .red p { color:#ffe1d9; }
+  .logo { align-items:center; justify-content:center; } .logo img { width:80%; }
+  .post { grid-column:span 2; }
+  .post time { color:var(--y); font-size:13px; font-weight:700; }
+  .post h3 { font-size:20px; margin-top:8px; }
+  .wide { grid-column:span 2; }
+  footer { margin-top:22px; color:var(--muted); font-size:13px; display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/oddly_horizontal_dark_clear.svg" alt="Oddly Software">
+  <nav><a class="on" href="#">Home</a><a href="#">Projects</a><a href="#">Dev log</a><a href="#">Videos</a><a href="#">About</a></nav>
+  <div class="ext"><a href="#">GitHub</a><a href="#">YouTube</a></div>
+</header>
+
+<div class="bento">
+  <div class="t intro"><span class="k">Independent studio</span><h1>Odd little games, tools and local AI.</h1><p>Nup, a low-poly cycle kart racer, the tools that make it, and fast AI engines for Intel Arc graphics cards.</p></div>
+  <div class="t nup"><img src="assets/nup.png" alt=""><span class="badge">IN DEVELOPMENT</span><div class="ov"><span class="k">Game</span><h3>Nup</h3><p>A cosy online cycle kart builder and racer.</p></div></div>
+  <div class="t red"><span class="k">AI engine</span><h3>Oddly llama</h3><p>Big AI models on Intel Arc cards.</p></div>
+  <div class="t"><span class="badge">STARTED</span><span class="k">AI engine</span><h3>Oddly-ASM</h3><p>Written in assembly.</p></div>
+  <div class="t post"><span class="k">Dev log</span><time style="margin-top:auto">8 Dec 2026</time><h3>Gemma 4 12B on an Arc card, with its speed-up helper</h3></div>
+  <div class="t logo"><img src="assets/oddly_mark_dark_clear.svg" alt=""></div>
+  <div class="t"><span class="k">Tools</span><h3>Nup Modeler</h3><p>Models and paints karts.</p></div>
+  <div class="t wide"><span class="k">Dev log</span><time style="margin-top:auto;color:var(--y);font-size:13px;font-weight:700">2 Dec 2026</time><h3 style="margin-top:8px;font-size:20px">Saving memory by converting weights in slices</h3></div>
+  <div class="t"><span class="k">Tools</span><h3>Nup Soundar</h3><p>Music, sound and voices.</p></div>
+  <div class="t" style="grid-column:span 3"><span class="k">Videos</span><h3>Watch on YouTube &#8599;</h3></div>
+</div>
+<footer><span>Oddly Software</span><span>Sample text for review</span></footer>
+</div>
+</body>
+</html>
