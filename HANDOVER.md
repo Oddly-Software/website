@@ -2,11 +2,11 @@
 
 Last updated 9 December 2026 (evening). Read this first, then `README.md`.
 
-**The Benchmarks rebuild is approved (9 December 2026). Start the next session with publishing** (see "Built 9 December 2026 (late evening)") (next steps 2 to 4).
+**Published to GitHub Pages on 9 December 2026. The next session starts by checking the DNS record (step 4), then picks from step 5.**
 
 ## Where things stand
 
-The site at `oddly.oddsoul.net` is built but not published. The work is committed on branch `redesign-2026-12` and not pushed anywhere.
+The site is deployed from `github.com/Oddly-Software/website` (public, remote `github`); `main` is also pushed to the Oddly Gitea (`origin`). It goes live at `oddly.oddsoul.net` once the DNS record below takes effect.
 
 - **Hosting:** GitHub Pages under the GitHub organisation `Oddly-Software` (owner decision, 9 December 2026). There is no server: `oddly-website export --out dist` writes plain files, and `.github/workflows/pages.yml` tests, exports and deploys on every push to `main`. Accounts and the forum were dropped; community talk moves to a Discord server (owner decision, 9 December 2026). The old systemd, Nginx and SQLite parts are removed.
 - **Content (owner decisions, 9 December 2026):**
@@ -33,9 +33,9 @@ The site at `oddly.oddsoul.net` is built but not published. The work is committe
 ## Next steps, in order
 
 1. Done 9 December 2026: owner review, P28 default, Hello post published.
-2. Merge `redesign-2026-12` into `main` and push to the Oddly Gitea (`origin`).
-3. With the owner's approval: create a public repository in `Oddly-Software` (for example `website`) and push `main`. In Settings > Pages, set the source to "GitHub Actions" and the custom domain to `oddly.oddsoul.net`.
-4. DNS is at Squarespace: add a CNAME record `oddly` pointing to `oddly-software.github.io`, wait for it to take effect, then tick "Enforce HTTPS". The 3 December record for `oddly-software.oddsoul.net` can stay or go; ask the owner.
+2. Done 9 December 2026: merged into `main`, pushed to Gitea.
+3. Done 9 December 2026 (owner approved): public repo `Oddly-Software/website`, Pages source GitHub Actions, custom domain `oddly.oddsoul.net`; the first deploy passed.
+4. Owner to do at Squarespace: add CNAME `oddly` -> `oddly-software.github.io`, and remove the 3 December record for `oddly-software.oddsoul.net` (owner decision, 9 December 2026). Once it resolves, check the site and that HTTPS is enforced in Settings > Pages.
 5. Later ideas from the redesign rounds, not built yet: latest videos, test result charts, a homelab page, a Patreon or tip link, and the Discord invite link (the about page names the server but has no link yet).
 
 ## Benchmarks page (built 9 December 2026; owner reviewed it, changes below)
@@ -76,7 +76,7 @@ The site at `oddly.oddsoul.net` is built but not published. The work is committe
 - **Owner review, 9 December 2026: approved**, with one correction: a page whose screenshot is black or blank counts as failed. The collector marks a screenshot with a grey-level spread under 8.5 as "Failed: the page stayed black or blank" (7 pages: Inkling lighthouse, spinning balls, glowing tide, Navier-Stokes; Caveling glowing tide, Navier-Stokes; Ling glowing tide). Finished counts are now Inkling 5, Caveling 5, Ling 3 of 9.
 - **Owner decision, 9 December 2026:** the "Everyday use" reason now says Caveling finished as many showcase tasks as Inkling (5 of 9 each, a blank page counting as a failure); Caveling stays the winner.
 
-**Next:** merge and publish (next steps 2 to 4).
+**Next:** the DNS record (next step 4).
 
 ## Gotchas
 
