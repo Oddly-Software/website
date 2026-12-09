@@ -42,7 +42,7 @@ The site at `oddly.oddsoul.net` is built but not published. The work is committe
 - Show every model in the inventory. A model whose file is removed from the models folder keeps its results, labelled "(Archived)" instead of "(Active)".
 - A "best in each category" table (for example everyday chat, coding).
 - Charts: answer speed bars, prompt reading speed bars, accuracy against speed scatter, and before and after optimising.
-- The clickable picture is a custom "Benchmarks" logo. The owner will send style reference images: wait for them before drawing it.
+- The clickable picture is a custom "Benchmarks" logo in pixel art. Style: retro-futuristic like the rest of the brand (Carl Sagan's Cosmos, Star Trek, Star Wars, 70s and 80s sci-fi, synthwave, 90s PCs), never fantasy (owner, 9 December 2026). The owner liked the pixel look, colours and big outlined lettering of a tier-list thumbnail, but not its dungeon theme or its S to F tiers. Owner reviews references before variants are drawn.
 - Source data: `Oddly llama/llama-master/research-handover/docs/` (PROJECT-HANDOVER.md, MODEL-SUPPORT-MATRIX.md, MODEL-CANDIDATES.md) and `Testing/logs/overnight-20261208/summary.md`. Caveling 2 Mini (IQ2_S) is the everyday model since 9 December and goes in the tables.
 
 ## Gotchas
