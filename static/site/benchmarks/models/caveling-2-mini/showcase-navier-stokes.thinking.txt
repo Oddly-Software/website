@@ -1,0 +1,77 @@
+The user wants a real-time Navier-Stokes fluid solver (Jos Stam style) in one HTML file with mouse-driven dye injection and vorticity confinement. Need to output one complete self-contained HTML file in a single code block.
+
+I need to produce a working implementation. Classic Stam algorithm: two grids (velocity, dye), advection via semi-Lagrangian, pressure solve via Jacobi iterations, vorticity confinement. Use canvas. Keep reasonably concise but complete.
+
+Let me write it carefully.
+
+Implementation details:
+- Grid size e.g. 128x128 or based on canvas. Use Float32Array.
+- Canvas 512x512, grid 128.
+- Mouse injects dye and velocity.
+- Vorticity confinement: compute vorticity = curl of velocity, add force = epsilon * vorticity * perpendicular.
+- Pressure solve: iterate Jacobi ~20-30 iterations.
+- Advection: for each cell, sample back along velocity.
+
+Write code.
+
+Need to ensure correctness. Let's draft.
+
+```html
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Navier-Stokes</title>
+<style>body{margin:0;background:#111;display:flex;justify-content:center;align-items:center;height:100vh}canvas{...}</style>
+</head>
+<body>
+<canvas id="c" width="512" height="512"></canvas>
+<script>
+const W=128,H=128;
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const img=ctx.createImageData(W,H); // actually draw at grid res then scale
+```
+
+Better: canvas 512, draw ImageData at 128 then scale via drawImage. Simpler: canvas width=W, height=H, CSS scale up. Use ctx.putImageData.
+
+Grids:
+vx,vy,u,v,dye,dye2,pressure,temp.
+
+Step:
+1. dye advection
+2. velocity advection
+3. vorticity confinement
+4. pressure solve
+5. render
+
+Advection function:
+```
+function advect(dst,src,vx,vy,dt){
+ for y,x:
+  nx=x-vx[i]*dt; ny=y-vy[i]*dt;
+  sample bilinear
+}
+```
+dt in grid units: velocity in cells/frame, dt=1.
+
+Pressure:
+```
+for iter: pressure[i]=(pressure[left]+pressure[right]+pressure[up]+pressure[down]-div)/4
+```
+div = (vx[right]-vx[left])/2 + (vy[down]-vy[up])/2.
+
+Vorticity confinement:
+```
+for each cell:
+ vort = vy[x+1,y]-vy[x-1,y] - (vx[x,y+1]-vx[x,y-1])
+ force = vort * (-vy, vx)? Standard: f = epsilon * vorticity * (-vy, vx) normalized? Stam: 
+ vorticity = v[x+1,y]-v[x-1,y] - (u[x,y+1]-u[x,y-1])
+ force = vorticity * (-v, u)
+ u += force.x*dt etc.
+```
+Yes.
+
+Mouse injection: on mousemove/mousedown, set dye and velocity.
+
+Render: dye color mapping — use hue based on dye value. Simple: color = dye * some palette. Use hsv-ish: r=dye*255 etc. Or colorful: r=sin(dye*...). Keep simple: dye intensity -> color gradient.
+
+Let's write final code.

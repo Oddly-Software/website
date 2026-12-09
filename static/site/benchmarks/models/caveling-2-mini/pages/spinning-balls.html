@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>20 Balls in a Spinning Heptagon</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #111; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W, H, cx, cy, R;
+const N = 7;
+const OMEGA = 2 * Math.PI / 5; // 360 deg per 5 s
+const G = 900;
+const FRICTION = 0.08;
+const REST_WALL = 0.72;
+const REST_BALL = 0.82;
+
+let theta = 0;
+let last = performance.now();
+let balls = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  cx = W / 2; cy = H / 2;
+  R = Math.min(W, H) * 0.42;
+}
+window.addEventListener('resize', resize);
+resize();
+
+function initBalls() {
+  balls = [];
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    balls.push({
+      n: i + 1,
+      x: cx + Math.cos(a) * 6,
+      y: cy + Math.sin(a) * 6,
+      vx: 0, vy: 0,
+      r: 16,
+      spin: 0,
+      spinVel: 0,
+      color: 'hsl(' + (i * 17 % 360) + ', 70%, 60%)'
+    });
+  }
+}
+initBalls();
+
+function vertices() {
+  const v = [];
+  for (let i = 0; i < N; i++) {
+    const a = theta + i * 2 * Math.PI / N;
+    v.push({ x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) });
+  }
+  return v;
+}
+
+function wallVelocity(p) {
+  return { x: OMEGA * -(p.y - cy), y: OMEGA * (p.x - cx) };
+}
+
+function closestOnSegment(p, a, b) {
+  const abx = b.x - a.x, aby = b.y - a.y;
+  const len2 = abx * abx + aby * aby;
+  let t = ((p.x - a.x) * abx + (p.y - a.y) * aby) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return { x: a.x + abx * t, y: a.y + aby * t };
+}
+
+function step(dt) {
+  theta += OMEGA * dt;
+  const v = vertices();
+
+  for (const b of balls) {
+    b.vy += G * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.spin += b.spinVel * dt;
+    b.spinVel *= (1 - 0.4 * dt);
+  }
+
+  // wall collisions
+  for (const b of balls) {
+    for (let i = 0; i < N; i++) {
+      const a = v[i], c = v[(i + 1) % N];
+      const mid = { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 };
+      let nx = cx - mid.x, ny = cy - mid.y;
+      const nl = Math.hypot(nx, ny);
+      nx /= nl; ny /= nl;
+      const p = closestOnSegment(b, a, c);
+      const dx = b.x - p.x, dy = b.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < b.r) {
+        const inv = d > 0 ? 1 / d : 1;
+        const ox = dx * inv, oy = dy * inv;
+        // push toward inward normal side
+        b.x = p.x + nx * b.r;
+        b.y = p.y + ny * b.r;
+        const wv = wallVelocity(p);
+        const rvx = b.vx - wv.x, rvy = b.vy - wv.y;
+        const vn = rvx * nx + rvy * ny;
+        if (vn < 0) {
+          const rvx2 = rvx - (1 + REST_WALL) * vn * nx;
+          const rvy2 = rvy - (1 + REST_WALL) * vn * ny;
+          // friction on tangential relative velocity
+          const tx = rvx2 - (rvx2 * nx + rvy2 * ny) * nx;
+          const ty = rvy2 - (rvx2 * nx + rvy2 * ny) * ny;
+          const tv = Math.hypot(tx, ty);
+          const damp = Math.max(0, 1 - FRICTION * tv * dt * 0.05 - FRICTION);
+          b.vx = rvx2 - tx * (1 - damp) + wv.x;
+          b.vy = rvy2 - ty * (1 - damp) + wv.y;
+          b.spinVel += (tx * ny - ty * nx) / b.r * 0.5;
+        }
+      }
+    }
+  }
+
+  // ball-ball collisions
+  for (let i = 0; i < balls.length; i++) {
+    for (let j = i + 1; j < balls.length; j++) {
+      const a = balls[i], b = balls[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.hypot(dx, dy);
+      const min = a.r + b.r;
+      if (d < min && d > 0) {
+        const nx = dx / d, ny = dy / d;
+        const overlap = min - d;
+        const total = a.r + b.r;
+        a.x -= nx * overlap * (b.r / total);
+        a.y -= ny * overlap * (b.r / total);
+        b.x += nx * overlap * (a.r / total);
+        b.y += ny * overlap * (a.r / total);
+        const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+        const vn = rvx * nx + rvy * ny;
+        if (vn < 0) {
+          const impulse = -(1 + REST_BALL) * vn / 2;
+          a.vx -= impulse * nx; a.vy -= impulse * ny;
+          b.vx += impulse * nx; b.vy += impulse * ny;
+          a.spinVel -= vn / a.r * 0.3;
+          b.spinVel += vn / b.r * 0.3;
+        }
+      }
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#14161c';
+  ctx.fillRect(0, 0, W, H);
+
+  const v = vertices();
+  ctx.beginPath();
+  ctx.moveTo(v[0].x, v[0].y);
+  for (let i = 1; i < N; i++) ctx.lineTo(v[i].x, v[i].y);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#e8e8e8';
+  ctx.stroke();
+
+  for (const b of balls) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = b.color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+    ctx.rotate(b.spin);
+    ctx.fillStyle = '#111';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(b.n, 0, 0);
+    ctx.restore();
+  }
+}
+
+function frame(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  dt = Math.min(dt, 0.033);
+  step(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

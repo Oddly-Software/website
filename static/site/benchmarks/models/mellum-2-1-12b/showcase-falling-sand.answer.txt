@@ -1,0 +1,91 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Falling Sand Physics Simulation</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #121212;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      display: flex;
+      width: 90%;
+      max-width: 800px;
+      height: 80vh;
+    }
+    #canvas {
+      flex: 1;
+      background-color: #1e1e24;
+      border: 1px solid #333;
+      image-rendering: pixelated;
+      cursor: pointer;
+    }
+    .controls {
+      width: 200px;
+      padding: 15px;
+      background-color: #1e1e24;
+      border: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    button {
+      padding: 8px;
+      background-color: #444;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #555;
+    }
+    select, input {
+      margin-top: 5px;
+      padding: 5px;
+    }
+    h2 {
+      margin-top: 0;
+      color: #e9c46a;
+    }
+  </style>
+</head>
+<body>
+  <h2>Falling Sand Physics</h2>
+  <div class="container">
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <div class="controls">
+      <h3>Controls</h3>
+      <label>Material:
+        <select id="materialSelect">
+          <option value="0">Empty</option>
+          <option value="1">Sand</option>
+          <option value="2">Water</option>
+          <option value="3">Wall</option>
+          <option value="4">Acid</option>
+        </select>
+      </label>
+      <button id="clearBtn">Clear Canvas</button>
+      <label>Brush Size:
+        <input type="range" id="brushSize" min="1" max="5" value="1"/>
+      </label>
+      <span id="brushValue">1</span>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const materialSelect = document.getElementById('materialSelect');
+    const clearBtn = document.getElementById('clearBtn');
+    const

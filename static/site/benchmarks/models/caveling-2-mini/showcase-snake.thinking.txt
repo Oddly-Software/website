@@ -1,0 +1,22 @@
+The user wants a complete Snake game in a single HTML file. Need to reply with whole file in a single code block. No need for extra explanation. Ensure playable.
+
+Design: canvas grid, snake, food, score, best session, start screen, pause space, game over restart key (Enter/R). Arrow keys and WASD. No reverse. Eating grows by one, score, speed increases slightly. Wall/body collision ends. Polished: grid, distinct head, small effect when food eaten (particles). Plain JS.
+
+Write code carefully.
+
+Implementation details:
+- canvas 480x480? grid 20x20, cell 24. Use fixed.
+- state: 'start','playing','paused','over'
+- snake array of {x,y}, head first.
+- direction, pending direction to avoid reverse within same tick.
+- speed: interval decreases from 140ms to min 60ms.
+- food random not on snake.
+- particles on eat.
+- draw grid lines, snake segments rounded, head with eyes.
+- overlays via canvas text or DOM? Use canvas text for polish. Simpler: draw overlays on canvas.
+
+Handle keydown: arrows/WASD set direction if not reverse; space toggles pause; Enter/R restart on game over; any key start on start screen.
+
+Loop with setTimeout or requestAnimationFrame with accumulator. Use setInterval-ish via rAF and time accumulator.
+
+Write final.

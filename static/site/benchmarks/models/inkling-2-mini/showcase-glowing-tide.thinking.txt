@@ -1,0 +1,90 @@
+The user wants a complete HTML file with three.js bioluminescent beach scene. Need to be careful about performance and code size. Let me write a solid single-file app.
+
+Key components:
+- three.js via CDN (use unpkg or jsdelivr, r128 or newer). Use a recent version with ES modules? Simpler: use r128 non-module from cdnjs for stability with postprocessing (UnrealBloomPass needs extra scripts). Alternatively use module imports from unpkg with importmap. Let's use importmap with three@0.160.0 and examples/jsm. That works.
+
+Scene: diorama block (box) with cross-section side, containing sand beach, water plane, headland rocks, palms/dune grasses, footprints.
+
+Water: custom shader with vertex waves and glow based on wave height/crest. Foam on beach: shader on a strip of sand. Wash sparkles: points.
+
+To keep complexity manageable, do water as a plane with vertex shader waves; fragment shader computes crest glow. Foam: separate meshes/particles. Footprints: small dark decals (plane with radial gradient) on sand. Wash sheet: plane on sand with shader animated alpha based on a wash phase; add points.
+
+Let's design:
+
+- Diorama: box 60 x 10 x 40 maybe. Sand top at y=0, water plane at y=0.6. Block sides: rocky cross-section color.
+- Water plane within diorama area: plane ~60x18 positioned near back of diorama. Sand plane ~60 x 22 in front.
+- Rocky headland on left back, palms on right back, dune grass tufts.
+- Sky: big sphere with shader for stars/milky way/airglow. Or scene background with stars via shader on huge sphere. Fog subtle.
+
+Simulation: waves as traveling sine packets: crest bands moving toward shore. Compute per-wave phase in JS to drive foam/timing: waveTimes array of incoming waves; each wave has position z, amplitude, speed. Foam intensity at shore = sum of wave proximity.
+
+Simpler: continuous function: shoreZ = position of waterline. A global "wave cycle" t: waves spawn every ~2.5s. Each wave: z from deep (back) to shore, amplitude grows. Foam occurs when wave hits shore.
+
+Water shader: vertex displacement y = sum of moving sinusoids. Fragment: color deep navy; glow = band based on derivative/crest and noise; brighten where wash phase. Foam as separate shader plane? Could add foam in water shader based on wave crest near shore.
+
+Wash on sand: a plane strip on sand, shader with uniform washLevel (0..1) driven by JS from wave impact; plus sparkle points whose opacity flickers with washLevel.
+
+Fish: small mesh (elongated cone/scaled sphere) darting through shallows during breaking wave, leaving glowing trail (line with fading alpha). Implement with a trail of points/line.
+
+Shooting stars: streak (line/plane) animating across sky, spawn every ~6-12s.
+
+Stars: Points on sky dome with twinkle via shader (time-based opacity). Milky way: brighter band via shader on sky sphere — draw soft gradient band. Airglow: horizon gradient cyan/green faint.
+
+Post-processing: UnrealBloomPass. Use EffectComposer from three/addons.
+
+Audio: WebAudio synth: noise buffer through lowpass for surf + slow LFO for wind. "click for sound" hint non-blocking.
+
+Camera: OrbitControls with autoRotate, fixed polar angle? "holds that angle; turns slowly around the block by itself, user can drag to rotate all the way around" — allow azimuth rotation, maybe allow some polar but keep 45-ish; enable scroll zoom via controls.
+
+Let's write the code carefully but concise. Sizes: keep moderate.
+
+Details:
+
+Sky sphere: shader material with BackSide, fragment: base deep color, star field via hash noise on direction, milky way: band along great circle with noise, airglow: horizon glow (y near 0) faint teal.
+
+Stars twinkle: could do in sky fragment with hash of direction * time — use sin(time*speed + hash) twinkle.
+
+Water shader plane:
+vertex: pos.z from -? Plane oriented in XZ. Displacement y = sum of traveling waves: a_i * sin(k_i*z - w_i*t + phase_i) with amp increasing toward shore. Also small noise chop via sin combos.
+
+fragment: normal via derivative of y (compute analytically or use dFdx in fragment — fine). Color: base deep navy with slight fresnel sheen (dark, reflecting stars faintly). Glow: crest = smoothstep of wave derivative/local height near crest; glow = crest * cyan * (0.5+noise). Also foam near shore handled by sand wash; but water near shore edge can brighten.
+
+Sand wash: plane strip covering sand region in front of water; shader uniform wash (0..1). Color: dark mirror wet sand; reflection approximated by adding glow: bright cyan gradient strongest near waterline fading up-sand with flicker; sparkles via points scattered on wash strip, opacity = wash * flicker noise.
+
+Sand base: MeshStandardMaterial silver-grey dark, roughness ~0.6, with wet band sheen: use roughnessMap? simpler: MeshStandardMaterial with darker color near waterline via vertex colors or shader. Make sand custom shader? Keep: sand MeshStandardMaterial dark silver; waterline wetness via a separate gradient plane slightly above sand with dark transparent material.
+
+Reflections: "wet sand shines like a dark mirror catching the blue light and stars" — approximate with roughness low + envMap-ish; add small mirror-ish plane with additive glow gradient. Good enough.
+
+Footprints: series of small ellipse decals (planes with radial gradient canvas texture? "never load images" — canvas-generated textures fine, in-code). Use small PlaneGeometry with ShaderMaterial radial gradient alpha. Flicker sparks: tiny additive points near footprints with opacity noise * wash.
+
+Palms: leaning — trunk curve via TubeGeometry, fronds via several planes with alpha? Keep simple: trunk (tapered cylinder bent), fronds as elongated planes with vertex sway. Dark near-black silhouettes.
+
+Rocks: icosahedron/dodecahedron flattened, dark grey standard material.
+
+Dune grasses: clusters of thin curved planes (tapered), dark green/black, sway with wind uniform.
+
+Mist: low fog planes — soft translucent planes with noise shader drifting along shore. Or Points. Use a few transparent planes with shader soft alpha.
+
+Shooting star: a line with gradient shader moving across sky dome; animate in JS.
+
+Tremors: gentle bloom from bioluminescence.
+
+Block cross-section: sides colored dark rock strata: box with materials array; side material maybe slightly lighter with horizontal bands via canvas texture. Simple: dark brown/grey standard material.
+
+Write code now. Ensure bloom pass: EffectComposer + RenderPass + UnrealBloomPass + OutputPass (three 0.160). Import via importmap.
+
+Use three@0.160.0 from unpkg.
+
+Fish: small cone/tetra scaled, emissive cyan, moves across shallows; trail using THREE.Line with vertex colors fading — update positions each frame from recent positions buffer.
+
+Footprints sparks: THREE.Points with small additive texture (canvas radial), positions along footprint line, opacity updated per frame with noise.
+
+Total points manageable.
+
+Let's write the file.
+
+Audio: on first click anywhere, create context; surf = filtered noise with LFO gain synced to wave impact; wind = another noise band with slow sweep. Hint element "click for sound" small bottom-left.
+
+Keep hint unobtrusive.
+
+Now write ~600 lines. Go.

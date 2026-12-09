@@ -1,0 +1,108 @@
+We need answer with code only probably. Need solve. We have tool. Let's reason thoroughly.
+
+Problem: Given n,k, alternating permutation of first n positive ints such that no two adjacent elements are both odd or both even. Means adjacent elements must have opposite parity. Since elements 1..n consist of odds and evens. A valid permutation is an alternating sequence of parities, with a fixed parity pattern determined by count of odds/evens and length n.
+
+Let odds O = ceil(n/2), evens E = floor(n/2). In an alternating sequence of length n, total slots of parity odds = O, evens = E. The parity pattern must be exactly one of sequences alternating O,E with counts O,E. If O==E (n even), two possible patterns: starting odd length n ends even (O E O E ...) and starting even (E O E O ...). If O=E+1 (n odd), unique pattern starting and ending odd. If E=O+? n odd with n? n odd => O=(n+1)/2, E=(n-1)/2, so O=E+1, unique. n even => O=E, two patterns.
+
+We need kth lexicographically sorted full permutation among all valid permutations. Lexicographic order over integers 1..n. Need return list or [].
+
+Approach: count total valid permutations. For each parity pattern, the odds positions are fixed; number of arrangements of odd numbers in odd slots = O!, evens = E!. For n odd: total = O! * E!. For n even: total = 2 * (O!)^2 (since O=E=n/2). But careful lexicographic order across all valid permutations mixes patterns by first element. Need construct kth directly.
+
+Since n<=100, factorials huge (exceed 64-bit but Python big ints arbitrary). k up to 1e15 but total can be enormous (>=100! huge > 1e15) — Python int fine. Need kth permutation; k may be less than total. We need generate lexicographic by choosing elements greedily: at each position, try possible values from 1..n in ascending order that are valid with prefix; count completions; if k <= count for that value, choose it and recurse; else decrement k by count and continue.
+
+This is feasibility with counts. At state, have positions filled, remaining multiset of remaining numbers (by parity), and next required parity based on previous element's parity (and first no constraint). Actually parity pattern global but if prefix chosen valid, sequence parities fixed. At each pos, the parity of element must differ from previous element's parity (pos>1). This determines required parity; for position 1 any parity. Count completions recursively via factorials of counts of remaining odd/even values. Since required parity at future positions is forced alternation given prefix. For a given prefix of valid choice, the sequence of parities for remaining positions is uniquely determined: if last element parity p, then next must be non-p, etc. And required parities for positions i..n fixed. Then remaining slots of parity odds count = some r, evens count = some e. Number of completions = r! * e! (assign remaining odd numbers to odd slots; even to even slots). r/e are counts among remaining positions, not remaining numbers? But valid prefix ensures the multiset of remaining numbers has exact parity counts matching remaining slots? Let's see: total counts O,E fixed. Prefix uses x odds and y evens. Remaining numbers: O-x odds and E-y evens. Remaining slots parities: positions needed count. In alternating with fixed global pattern over full n, remaining slots count of odd = O-x (because global pattern has O total odds) and even = E-y, regardless of prefix? Global pattern depends on first parity (2 cases for even n, unique for odd). But prefix valid also determines first parity; for n even if prefix's first element fixed, global pattern is one of two (starting that parity). However if we construct greedily by required parity relative to previous (adjacent opposite), and starting at pos1 can be any parity, the global pattern emerges. Remaining slots counts should equal remaining numbers counts if prefix is valid and counts balanced. Is that always? Adjacent constraints only determine relative parities, not absolute, but starting parity determined by first chosen element. For remaining positions, parity of position i (1-index) relative to first = (start parity) xor (i-1 mod 2). Total counts in remaining slots = total odds minus prefix odds, etc. Yes.
+
+So count_completions(prefix, pos, remaining parity counts) = r! * e! where r = remaining odd numbers count (equals required odd slots), e = remaining even numbers count. Need verify if this formula valid independent of arrangement? Sequence length m = n-pos+1. Positions need parities with alternating r odds/e evens. Any assignment of remaining odd values to odd slots and evens to even slots yields valid permutation (adjacent parities alternate, independent of exact values). Count = r! e!. Good.
+
+But greedy with big factorials for each position each candidate may be okay: n<=100, candidate values <=100, k unique. Total states 100*100=10000, each computing factorial of r,e maybe O(n) => fine. We use math.factorial.
+
+Need be careful k is 1-indexed. Algorithm:
+def permute(n,k):
+  # quick compute total and if k>total return []
+  odds_count=(n+1)//2; evens_count=n//2
+  if n%2==1: total=factorial(odds_count)*factorial(evens_count)
+  else: total=2*factorial(odds_count)*factorial(evens_count)  # odds=evens=n/2
+  if k>total: return []
+  # construct
+  used=set() or boolean array
+  res=[]
+  remaining = list(range(1,n+1)) maybe track counts.
+  for pos in range(1,n+1):
+    required_parity = None if pos==1 else (1 - (res[-1]&1))  # actually opposite: if res[-1] odd (1&1=1), next even parity 0
+    # iterate values ascending among remaining that parity == required (or any for pos==1)
+    for v in range(1,n+1):
+      if v in used: continue
+      if pos>1 and (v&1)==(res[-1]&1): continue
+      # count completions if choose v
+      rem_odds = odds_count - (number of odd chosen so far) - (1 if v odd else 0)  # but easier maintain counts after choosing v
+      # compute r=remaining odds count after v, e=remaining evens count after v
+      # need counts; maintain cur_odds_remaining, cur_even_remaining
+      ...
+    # select one.
+```
+Simpler maintain cur_o, cur_e counts of remaining odds/evens before position. At pos, required parity must be opposite to previous (or any). Candidate values remaining with parity required. After choosing v, compute r = cur_o - (1 if v odd else 0); e = cur_e - (1 if v even else 0). Count = factorial(r)*factorial(e). If k <= count: choose v, update cur_o/cur_e, append v; break. Else k -= count; continue.
+If no candidate, return [] (should not happen if k valid). Note for pos==1 required None: candidate values all remaining.
+
+At end when pos==n, count after choosing last = 1 (factorials 0). k should be 1. Return res.
+
+Need ensure total formula includes all valid permutations. For n even, two parity patterns. Greedy enumerates by first value from 1..n ascending; valid choices at pos1 include all values. Counting completions for each first value = ? If first value odd: pattern starts odd (unique for even n? for even, starts odd possible), count = odds_count-1 remaining odds factorial * even_count factorial (because after first odd, odd slots remaining = O-1, even slots=E). If first value even: starts even, remaining even=E-1, odds=O; count=(O)!*(E-1)!. Sum over first odd values: O * ((O-1)! E!) = O! E!. Sum over even values: E*(O! (E-1)!) = E! O! (O=E=n/2). Total = 2 O! E!. yes.
+
+Lexicographic order of full permutations: We choose first value ascending; for each first value, recursively choose pos2 ascending among values consistent with parity; counts do lexicographic (smaller first value that has completions comes first; candidate with smaller prefixes come earlier; within same first value, second value ascending etc). Need ensure if candidate has count>0 but k not in range, we move to next. Good.
+
+Break condition after choosing. Start cur_o=odds_count, cur_e=evens_count. At each position, if cur counts? Since valid state. Candidate values remaining parity required: all v not used. We need know used; can maintain boolean array or just counts and iterate with seen set. Simpler keep set remaining_values. At pos, for v in sorted(remaining_values) maybe sorted(range(1,n+1)) but skip used. n<=100 so loop range is fine.
+
+Factorials: use math.factorial. 0! =1.
+
+Total for n odd: pattern starts odd, unique; formula good. Lex order by first value: values 1..n; candidates with count>0 only odd (since n odd pattern must start odd). Even values skipped (if adjacent constraints no prior constraint, but global validity requires first odd; however if we just choose even at pos1 and continue, adjacent constraints could produce valid sequence? For n odd, sequence starting even length odd would have even count E and odd count E+1, but starting even for odd length yields evens count = (n+1)/2? Let's compute n=3 starting even: pos1 even, pos2 odd, pos3 even -> evens 2, odds 1, but actual numbers odds=2 even=1, invalid. Greedy adjacency alone might allow start even and eventually get 2 evens? But remaining counts won't match total: at start cur_e=1, cur_o=2; pos2 required odd, candidate odds; pos3 required even? Start even -> pos2 odd -> pos3 even; remaining after pos2 has cur_o=1, cur_e=1; pos3 candidate even one; sequence length 3 has evens pos1,pos3 =2? Wait total numbers: odds available 2 (1,3), evens 1 (2). Start pos1 choose even v=2 only (cur_e=0 after), pos2 choose odd (1), pos3 required even but cur_e=0 -> no candidate. So greedy eventually dead; but it might choose candidates that have zero completions; count formula would be factorial(r)*factorial(e) with r/e remaining counts. For start pos1 v even: r=cur_o=2 (odd numbers), e=cur_e-1=0; count=2!*0! =2, not zero, but that counts sequences where remaining positions have 2 odds and 0 evens. However required parities for remaining positions are not all odd; if start even and n odd, remaining parities alternate odd,even,... with one odd? Let's compute total slots parity for remaining positions if start even, n=3: positions 2 odd, 3 even -> needs O=1, E=1 remaining, not r=2,e=0. The formula r! e! (remaining numbers factorial) fails when required slot parities don't match remaining number counts? But in a globally valid construction with adjacency only and remaining counts, r!e! counts assignments of remaining numbers to positions with parity equal to number parity, which automatically ensures adjacent valid? Need revisit.
+
+Important! If start pos1 even, pos2 must be odd (adjacent), pos3 must be even (adjacent). But remaining numbers after pos1 (consumed an even) have odds=2, evens=0. Assign 2 odds to positions with parity odd: there is only 1 remaining odd-required position (position2), but we have 2 odd numbers; cannot assign 2 odds to 1 slot. The factorial formula r! e! with r=2,e=0 assumes 2 slotables of parity odd and 0 even slots, but this is not the actual remaining slot parities. However if we stop at count formula, we might choose a first even and then no candidate later after all? Greedy may choose values with count>0 but later dead (dead-end after selecting according to k) if k in that branch and completions eventually impossible. Count must equal actual number of completions given required slot parities, not remaining number counts. So need compute actual slot parity counts for remaining positions, not simply remaining numbers.
+
+At state pos, with current res, the required parity of each future position is determined: for j>=pos, parity(res[j-1]) opposite to res[j]. If constructing pos exactly, the required parity for pos is opposite to res[-1]; future after choosing current v will be opposite alternately. So remaining slots after placing v at pos: for positions pos+1..n, required parities are known: pos+1 = opposite(parity(v)), pos+2 = opposite(pos+1)=parity(v), etc. Count of remaining odd slots = number of j in pos+1..n with parity(j)=odd. This can be computed by start parity after v and look at positions. Simpler maintain target counts per parity globally based on chosen first parity. Since global pattern determined by first parity (res[0] parity), total odd slots = O? But if n even and first even, total odd slots = O (=E), even slots=E. For n odd, if first even, pattern would have odd slots=E? Let's derive.
+
+At state pos, global pattern = for positions 1..pos-1 used prefix; positions pos..n parities are fixed once first parity (pos1) known. Since prefix valid, parity of first = parity(res[0]) if pos>1; for pos=1 no first. The number of remaining odd slots (positions pos..n) can be computed as: let start_parity = res[0]&1 if pos>1 else? For pos=1 there is no res; candidate v sets first parity. For each candidate v, required parity pos = (v&1), future alternates. Compute odd_slots_remaining = 1 if v odd else 0; then for j in pos+1..n: if j-pos odd? Parity alternates every step: parity(pos+1)=opposite(v); parity(pos+2)=parity(v); so after v, positions where (j-pos) is even have same parity as v (including current), positions with j-pos odd opposite. Remaining odd slots count = sum_{j=pos+1..n} 1 if parity(j)==odd. This depends only on n and pos and v parity, not exact v. Good. Remaining odd numbers after choosing v = cur_o-(1 if v odd else 0). Need equality with odd_slots_remaining; if not, zero completions. In valid reachable state, equal. For n odd starting even at pos1 candidate v even: cur_o=2, cur_e=1; after v, odd_slots_remaining (positions 2..3) = pos2 parity odd (1), pos3 parity even (0): 1; even_slots_remaining =1; remaining odd numbers=2, even=0. Not equal -> zero completions. But naive count formula r!e!=2!*1! =2 wrong. Need either check equality and set count=0 if not. Alternatively compute count as odd_slots_remaining! * even_slots_remaining! if they equal remaining number counts; else 0. But required slot counts already equal remaining number counts for valid states. We can compute actual required slot counts and remaining numbers; if mismatch, return 0. Since k valid and we follow valid branch, mismatch may occur for invalid candidates and count should be 0, so they will be skipped. Good.
+
+But wait total valid permutations count via candidate first values and required slot counts. For n even start odd: after v odd, remaining positions pos2..n (even count n-1) have parity even? pos2 even (opposite), pos3 odd, ... positions pos>=2: parity = opposite(v) for odd j? Let's use formula; mismatch check.
+
+Then count completions = factorial(odd_slots_remaining_after_v) * factorial(even_slots_remaining_after_v). Need ensure remaining numbers counts equal slot counts; if not, return 0. If equal, count arrangements (assign remaining odd numbers to odd slots, evens to even) = r! e!.
+
+However, does adjacency validity depend only on parity, and all assignments to fixed slots produce valid adjacent? Yes, if slots parities alternate correctly. Good.
+
+Alternative simpler: Use global parity pattern count. For current prefix, if n even and first value known, required slots fixed; count = factorial(remaining odd slots)*factorial(remaining even slots). Same.
+
+Let's implement function count_completions(n, pos, res, v): if pos==1 no res. Need define after placing v at pos, count slots for positions pos+1..n. Let vparity = v&1 (1 odd,0 even). Odd slots = (1 if vparity==1 else 0) + sum_{j=pos+1}^n 1 if parity(j)==1. Next parity after pos is opposite(vparity); position j parity = opposite(vparity) if (j-pos) odd else vparity. For j=pos+1 (j-pos=1): parity=opposite(vparity). For j=pos+2: parity=vparity. So we can compute r=0.
+  if vparity==1: r=1; for j in pos+1..n: if (j-pos)%2==0: r++ (same parity as v odd) ; position j parity=1 when (j-pos)%2==0? Since parity=v if j-pos even, vparity=1 -> odd. yes.
+  else: vparity=0; r=0? current v even not odd. future odd slots when j-pos odd (parity=opposite(0)=1). For j in pos+1..n: if (j-pos)%2==1: r++.
+  even_slots = (n - (pos-1?))? Simpler total slots remaining after current = n-pos; odd_slots computed; even_slots=(n-pos)-odd_slots. But note odd_slots computed excludes current v? Need include current odd? Count completions when choose v given res: We choose exact v now. Completions for remaining positions = odd slots for positions pos+1..n factorial * even slots for those positions factorial. Do we need include current v in count? For comparing k, when choosing v we use count of completions after v, not including v (v fixed). So odd_slots should count remaining positions pos+1..n, excluding current. My r above included 1 if vparity==1 erroneously (current). Need exclude current. Let's reset.
+
+After choosing v at pos, fixed current, remaining slots positions i=pos+1..n. Compute req_odd_slots = 0
+  if vparity == 1 (v odd): future positions: i=pos+1 -> parity even; i=pos+2 -> odd; ... parity odd when (i-pos) even? i-pos=1 for pos+1 => even parity (0), (i-pos)=2 => odd (1). So req_odd_slots = number of i in pos+1..n with (i-pos) even. (Since i-pos=2m even => same as v odd). Also (i-pos) even when i and pos same parity. Good.
+  if vparity == 0 (v even): future positions: i=pos+1 -> odd; (i-pos) odd => odd. req_odd_slots = number of i with (i-pos) odd.
+Then remaining odd numbers = cur_o - (1 if vparity else 0). If remaining odd numbers != req_odd_slots or remaining even numbers != (n-pos - req_odd_slots), return 0. Else count = factorial(req_odd_slots)*factorial(even_slots). Note if remaining slots count = n-pos, odd+even. Good.
+For pos==1 and candidate v: same formula; cur_o/e counts before. Remaining positions include 2..n. If v odd, req_odd_slots = number of i=2..n with (i-1) even? i-pos = i-1. even when i odd? Since pos=1, i-1 even iff i odd. Odd slots = #odd positions >=2. Actual total odds O? Example n=4 start odd pattern positions odd=odd, even=even, remaining odd slots positions 3 =1 (n=4, pos1=1 odd remaining odd slots positions3 =1; but after choosing first odd, total remaining odd numbers O-1=1; good; even slots positions2,4 =2; E=2; good). n=3 start odd: remaining positions 2 even,3 odd => odd slots=1; remaining odd numbers=1 (O=2-1=1); ok. Start even n=3: v even, remaining positions 2 odd,3 even => odd slots=1; remaining odd numbers=2 -> mismatch count 0. good.
+
+Thus greedy robust.
+
+Need verify lex order with greedy counting: At each pos, among candidates in ascending v, compute count. If k<=count choose. Else k-=count. Good. If no candidate and k<=total? shouldn't happen. If candidate with count=0 skipped. If k remains positive. At end, res constructed.
+
+Complexity: For each position, loop candidates and compute req_odd_slots O(n) plus factorials O(n). O(n^3)=1e6 maybe fine. Use factorial lookup list for <=n to avoid repeated.
+
+Total count: Compute via greedy? Could also compute with formula based on parity patterns:
+ total=0
+ odds=(n+1)//2; evens=n//2
+ for start_parity in [1,0] if valid:
+   remaining odd slots after position1 maybe determine by start parity; but easier use greedy total sum by first value? For early invalid k, could compute total by same loop candidates pos1 with count and sum. But k can be up to 1e15; total maybe huge. We can just run greedy; no need precheck total. If k>total, final recursion eventually returns empty? Let's see: greedy at pos1 candidates with count small. If k exceeds sum counts, k will never <= count; after loop for each position with candidates exhausted but k>0, we can detect and return []. Better compute total first. But if k huge (1e15) and total maybe < k, greedy loops pos1 candidates; after no candidate selected, return [] immediately. That's okay; could compute total faster. Simpler compute total by formula:
+ if n%2==1: total = fact(odds)*fact(evens)
+ else: total = 2*fact(odds)*fact(evens)
+ But wait for n odd start even invalid; formula only valid patterns. Good.
+ if k>total: return [].
+For n even, odds=evens=m; total=2*fact(m)*fact(m). n odd total=fact((n+1)//2)*fact((n-1)//2). Good.
+
+Let's test examples manually mentally.
+
+Example n=4,k=6. odds=evens=2 total=2*2!*2!=2*2*2=8 matches. n=3 total=2!*1!=2. n=2 total=2*1!*1!=2.
+
+Construct k=6. cur_o=2,cur_e=2.
+pos1 candidates ascending 1..4.
+ v=1 odd: pos1: req_odd_slots positions2..4 with (i-1) even: i=3? i-1 even for i odd: positions 3? also i=? 1 excluded, i from2..4: i=3 (i-1=2), i? i=? (1 excluded), i=4 -> i-1=3 odd no. req=1. remaining odd numbers=1 (cur_o-1=1). even slots=2 (positions2,4) remaining evens=2. count=1!*2! =2. k=6 >2 -> k-=2 =>4.
+ v=2 even: pos1 v even; req_odd_slots positions2..4 with (i-1) odd: i=2 (1), i=4 (3) =>2. remaining odd numbers=2. even slots=1 (position3) remaining evens=1. count=2!*1! =2. k=4 >2 -> k=2.
+ v=3 odd: req_odd_slots same as v=1 =1 (positions3? Wait pos=1, i-1 even => i odd: i=3; also i=? i=2? no; i=? positions 2..4: odd i=3 only? What about i=? pos=1, i=3 yes; i=? 1 excluded. req=1). remaining odd numbers=1; even slots=2; count=

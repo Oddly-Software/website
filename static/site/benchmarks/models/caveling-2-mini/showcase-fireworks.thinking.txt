@@ -1,0 +1,5 @@
+The user wants a fireworks/particle simulator in browser, single HTML file. Need to create folder in WORKDIR and keep work there. But deliver result as one complete self-contained HTML file in a single code block. So I should create the file in WORKDIR via tools? I have no tools listed... Actually no tools available. Just reply with code block. But instruction says create new folder in WORKDIR — I can't create files without tools. Just provide the HTML file.
+
+Design: canvas, click to place generators (fireworks, sinks, emitters), particles with physics, glow, trails, color palettes, UI buttons. Keep it self-contained.
+
+Write a solid file.

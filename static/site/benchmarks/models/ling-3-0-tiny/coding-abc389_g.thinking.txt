@@ -1,0 +1,332 @@
+Let me analyze this problem carefully.
+
+We need to count undirected connected simple graphs with N vertices (labeled 1 to N) and M edges, where M ranges from N-1 to N(N-1)/2, such that the number of vertices at even distance from vertex 1 equals the number of vertices at odd distance from vertex 1.
+
+**Key observations:**
+
+1. The graph has N vertices and M edges. We need connected simple graphs.
+2. We need to count graphs where vertices at even distance from vertex 1 = vertices at odd distance from vertex 1.
+
+**Approach:**
+
+Since N ≤ 30, we can use exponential algorithms or dynamic programming. But the number of edges can be up to N(N-1)/2 which for N=30 is 435, so we can't iterate over all subsets of edges for each M.
+
+Let me think about this differently. We need to count the number of connected simple graphs with N vertices and M edges where the even/odd distance condition holds.
+
+One approach: 
+- Enumerate over all subsets of edges and check the condition. But this is too slow for N=30.
+
+Another approach:
+- Use DP over subsets of vertices, computing the number of connected subgraphs with certain properties.
+
+Actually, let me think about this more carefully. The total number of possible edges is N(N-1)/2. For N=30, that's 435. We can't enumerate all subsets.
+
+But wait - N ≤ 30, and we need to count graphs with M edges for each M. We can use the fact that we can enumerate over spanning trees and then count the ways to add extra edges.
+
+Actually, let me think about a different approach. We can use the matrix-tree theorem or some other combinatorial approach.
+
+Let me think about the problem from the perspective of the BFS tree from vertex 1.
+
+**BFS Tree approach:**
+The shortest distances from vertex 1 partition the vertices into levels:
+- Level 0: vertex 1 (distance 0)
+- Level 1: vertices at distance 1 from 1
+- Level 2: vertices at distance 2 from 1
+- ...
+
+In a connected graph, the set of edges can be decomposed into:
+1. Edges of the BFS tree (which form a tree rooted at vertex 1)
+2. "Extra" edges that don't change the shortest distances
+
+Actually, the key insight is:
+- Edges that go between vertices at the same level are "non-tree" edges within the same BFS level.
+- Edges that go between adjacent levels are "non-tree" edges that connect different BFS levels.
+- Edges that go between non-adjacent levels are "non-tree" edges that skip levels.
+
+Wait, actually for the shortest distance from vertex 1 to be determined by the BFS tree:
+- The BFS tree from vertex 1 is the unique tree with vertex 1 as root.
+- An edge (u, v) doesn't affect shortest distances if it connects two vertices that are already connected by a path of length ≤ their distance from 1.
+
+Actually, for the shortest distance from vertex 1:
+- An edge (u, v) is "shortening" if it creates a path from 1 to v of length less than d(1, v), or creates a path from 1 to u of length less than d(1, u).
+- Otherwise, it's a "non-shortening" edge.
+
+But the condition on even/odd distances is about the BFS tree structure, not about the actual shortest distances. Wait, actually, for a connected graph, the BFS tree from vertex 1 determines all shortest distances. The even/odd distance condition is about the BFS tree.
+
+Hmm, let me reconsider. In any connected graph, the shortest distances from vertex 1 can be computed using BFS. The condition is about the number of vertices at even distance vs odd distance.
+
+For the BFS tree, vertices at distance k from vertex 1 are the k-th level. The even/odd condition is:
+- Count of vertices at even distance from 1 = Count of vertices at odd distance from 1.
+
+In a connected graph, this means the number of vertices at each even level equals the number at each odd level. But actually, it's just about the total count, not the per-level counts. So we need:
+- |{v : d(1, v) is even}| = |{v : d(1, v) is odd}|
+
+Since vertex 1 has distance 0 (even), and there are N vertices total, we need:
+- |{v : d(1, v) is even}| = |{v : d(1, v) is odd}| = N/2
+
+So exactly N/2 vertices must be at even distance from vertex 1 and N/2 at odd distance.
+
+**Approach: Enumerate all BFS tree structures**
+
+Let me think about how to count graphs with this property.
+
+For a given BFS tree rooted at vertex 1, the graph must contain this tree. But there can also be extra edges. The extra edges must not create shorter paths to any vertex that would change the distance from 1.
+
+Actually, any extra edge (u, v) is fine as long as:
+- d(1, u) + 1 > d(1, v) and d(1, v) + 1 > d(1, u), i.e., both d(1, u) and d(1, v) are the same
+- OR d(1, u) + 1 = d(1, v) and the edge doesn't create a shorter path
+
+Wait, I need to be more careful. The condition is on the shortest distances. An edge (u, v) is "shortening" if it creates a path from 1 to u or v that is shorter than their current shortest distance.
+
+For a BFS tree, the shortest distances from 1 are determined by the tree (and other edges that don't shorten). Actually, the shortest distances from 1 are determined by the BFS tree plus any other edges. The shortest distance to a vertex is the minimum over all paths from 1 to that vertex. The BFS tree gives a set of paths. If an edge (u, v) is added, and d(1, u) + 1 < d(1, v) (or vice versa), then the shortest distance to the farther vertex gets shortened.
+
+But in a connected graph, the shortest distances are well-defined. The problem is about these shortest distances.
+
+So for a given BFS tree T (with levels), the extra edges must not shorten any shortest distance. An edge (u, v) is "safe" (doesn't shorten any shortest distance) if and only if d(1, u) ≤ d(1, v) and d(1, v) ≤ d(1, u) + 1, i.e., d(1, u) = d(1, v) or |d(1, u) - d(1, v)| = 1. Wait, that's not quite right either.
+
+Actually, d(1, u) + 1 ≥ d(1, v) must hold for every edge (u, v) to not shorten. Similarly, d(1, v) + 1 ≥ d(1, u). So |d(1, u) - d(1, v)| ≤ 1 for every edge. This is because if d(1, u) > d(1, v) + 1, then the edge (u, v) would create a path of length d(1, v) + 1 to u, which is shorter than d(1, u), contradicting the definition of d(1, u).
+
+So the constraint is: any edge must connect vertices whose distance from 1 differs by at most 1.
+
+Now, for a given BFS tree T with levels L_0, L_1, ..., L_k (where L_0 = {1}, and vertices in level i are at distance i from 1), the extra edges must be chosen from:
+1. Edges between vertices in the same level i (connecting same-level vertices).
+2. Edges between vertices in adjacent levels i and i+1 (connecting adjacent-level vertices).
+
+And the total number of edges is M, which includes the N-1 edges of the tree plus the extra edges.
+
+So the total number of edges is M = (N-1) + e_extra where e_extra is the number of extra edges.
+
+Wait, the problem says M ranges from N-1 to N(N-1)/2, and we need to count graphs with exactly M edges. So for each M, we need to count connected graphs with M edges satisfying the even/odd condition.
+
+Now, the question is: for a given BFS tree structure, how many ways can we add extra edges such that:
+- The graph is connected (which it is if the BFS tree is a spanning tree, and the BFS tree is connected)
+- The extra edges only connect vertices within the same or adjacent levels
+
+But wait, the BFS tree might have multiple possible structures. For a given graph, the BFS tree is not unique - there could be multiple BFS trees from vertex 1. But the distances from vertex 1 are unique.
+
+Let me think about this differently. Let's define the "BFS levels" of a graph with respect to vertex 1. The BFS levels are determined by the distances from vertex 1. The condition is about the count of vertices in even and odd levels.
+
+So the problem becomes:
+1. Count all connected graphs with N vertices and M edges.
+2. Among these, count those where the number of vertices at even distance from vertex 1 equals the number at odd distance.
+
+For a given assignment of distances, the extra edges must connect vertices within distance at most 1.
+
+Hmm, this is getting complicated. Let me think about a different approach.
+
+**Approach using generating functions or DP over subsets:**
+
+Since N ≤ 30, we can use bitmask DP. But with N=30, we have 2^30 ≈ 10^9, which is too large.
+
+**Alternative: Enumerate all subsets of edges and check conditions**
+
+For N ≤ 30, the total number of edges is N(N-1)/2 ≤ 435. Enumerating all 2^435 subsets is impossible.
+
+**Approach using the structure of BFS trees:**
+
+Let's think about the number of BFS trees and the extra edges.
+
+For a graph with a given BFS tree, the extra edges are those that don't create shorter paths. As discussed, an edge (u, v) is "safe" if |d(1, u) - d(1, v)| ≤ 1.
+
+Now, given a BFS tree with levels L_0, ..., L_k:
+- The number of safe edges (including tree edges) is:
+  - Tree edges: N-1 (each tree edge connects levels i and i+1)
+  - Same-level edges: for each level i, there are C(|L_i|, 2) possible edges
+  - Cross-level edges (adjacent levels): for levels i and i+1, there are |L_i| * |L_{i+1}| possible edges
+
+So total safe edges = N-1 + sum_i C(|L_i|, 2) + sum_i |L_i| * |L_{i+1}|
+
+Now, the total number of edges M = N-1 + e_extra, where e_extra ranges from 0 to the number of safe edges minus N-1.
+
+So for each BFS tree structure (with levels L_0, ..., L_k), the number of connected graphs with M edges satisfying the condition is:
+- The number of ways to choose e_extra edges from the safe edges (excluding tree edges), where e_extra = M - (N-1).
+- But this counts all connected graphs with exactly M edges and the given BFS tree.
+
+Wait, we also need the graph to be connected. Since the BFS tree is a spanning tree, any graph containing it is connected. So all extra edges are fine for connectivity.
+
+But the issue is that different BFS trees can produce the same graph! For a given graph with distances from vertex 1, there's a unique set of levels (distances), but the BFS tree is not unique.
+
+So the counting is: for each graph G with N vertices and M edges, if the number of vertices at even distance from 1 equals the number at odd distance, then we count it once.
+
+Let me think about what the graph looks like in terms of BFS levels. If the BFS tree has levels L_0, ..., L_k, then the extra edges are those that connect vertices within the same level or adjacent levels. The distances from vertex 1 are determined by the BFS tree (the distances are the levels).
+
+So the question becomes: for a given set of levels (L_0, ..., L_k), how many ways can we pick extra edges so that the graph has M edges?
+
+But multiple BFS trees can correspond to the same level structure! For example, a graph might have BFS tree 1 as root with levels [1], [2, 3], [4, 5, 6] and also a different BFS tree with the same level structure.
+
+So the approach should be:
+1. Enumerate all possible BFS tree structures (i.e., all possible ways to assign levels to vertices).
+2. For each structure, count the number of graphs with the given level structure.
+3. Account for overcounting.
+
+Wait, actually there's a subtlety. The "levels" are the BFS levels of the graph. The graph's BFS tree is unique in terms of the levels. Different BFS trees can have the same levels but different tree structures. However, the graph's levels are determined by the distances from vertex 1, which are uniquely determined by the graph.
+
+So the levels L_0, ..., L_k are uniquely determined by the graph. The number of BFS trees with those levels depends on the structure.
+
+For the graph to be connected, the BFS tree must span all vertices, and the edges must connect vertices whose levels differ by at most 1.
+
+So here's a cleaner approach:
+
+**Step 1: Enumerate all possible BFS level assignments**
+
+An assignment of levels L_0, ..., L_k to the N vertices (with L_0 = 1) such that:
+- The levels form a valid BFS tree structure (i.e., L_0 = 1, and for each level i, all vertices at level i are adjacent to at least one vertex at level i-1 or i+1 in the tree)
+- The levels form a spanning tree of the graph
+
+Actually, for counting purposes, we can think of this as: the graph has a BFS tree rooted at vertex 1. The BFS tree has levels L_0, ..., L_k where L_0 = {1}, and the number of vertices at level i is the count of vertices with distance i from 1.
+
+The levels are a partition of the N vertices into groups (L_0, L_1, ..., L_k) where L_0 = {1} and the tree is a spanning tree.
+
+**Step 2: Count the number of graphs with given levels and M edges**
+
+For a given set of levels, the number of extra edges that can be added is:
+- Same-level edges: sum_i C(|L_i|, 2)
+- Cross-level edges between adjacent levels: sum_i |L_i| * |L_{i+1}|
+- The tree edges: N-1 (which we must include)
+
+Total safe edges = N-1 + sum_i C(|L_i|, 2) + sum_i |L_i| * |L_{i+1}|
+
+Wait, I need to reconsider. The tree edges are N-1 specific edges. The safe edges (including tree edges) are:
+- All tree edges (N-1 of them, connecting level i to level i+1 for some tree structure)
+- All possible same-level edges
+- All possible cross-level edges between adjacent levels
+
+The total number of possible safe edges is:
+E = (N-1) + sum_i C(|L_i|, 2) + sum_i |L_i| * |L_{i+1}|
+
+where the sum over tree edges depends on the tree structure.
+
+Hmm, actually I think the issue is more subtle. Let me reconsider.
+
+For a given level assignment (a partition of N vertices into levels L_0, ..., L_k where L_0 = {1}):
+- The tree edges connect vertices in adjacent levels.
+- The number of possible tree edges that form a spanning tree is:
+  - Between level i and i+1: there are |L_i| * |L_{i+1}| possible edges
+  - The tree must have exactly N-1 edges forming a spanning tree, so we need to choose exactly N-1 edges from the possible tree edges.
+  - But actually, any edge connecting level i to level i+1 can be a tree edge.
+
+Wait, I think the correct approach is:
+
+The number of "safe" edges (edges that don't change shortest distances) is:
+- Tree edges (N-1): these are specific edges that form a spanning tree
+- Same-level edges: sum_i C(|L_i|, 2)
+- Cross-level edges between adjacent levels: sum_i |L_i| * |L_{i+1}|
+
+The total number of safe edges is:
+S = (N-1) + sum_i C(|L_i|, 2) + sum_i |L_i| * |L_{i+1}|
+
+Wait, this doesn't seem right. The "safe" edges are all edges (u, v) such that |d(1, u) - d(1, v)| ≤ 1. This includes tree edges, same-level edges, and cross-level edges between adjacent levels. But the tree edges are a specific subset of these.
+
+Actually, the tree edges are exactly those N-1 edges that form a spanning tree. But not every edge connecting level i to level i+1 is a tree edge; the tree has exactly N-1 edges.
+
+So for a given level structure, the number of possible "safe" edges (including tree edges) is:
+- All edges between level i and level i+1: |L_i| * |L_{i+1}| for i = 0, ..., k-1
+- All edges within the same level i: C(|L_i|, 2) for i = 0, ..., k
+
+Total safe edges = sum_{i=0}^{k-1} |L_i| * |L_{i+1}| + sum_i C(|L_i|, 2)
+
+The total number of edges M = (N-1) + e, where e is the number of extra edges beyond the tree.
+
+But wait, the tree edges are a subset of the safe edges. The extra edges must be chosen from the safe edges that are NOT tree edges.
+
+So the number of extra edges that can be chosen from the safe edges (excluding tree edges) is:
+Extra = sum_{i=0}^{k-1} |L_i| * |L_{i+1}| + sum_i C(|L_i|, 2) - (N-1)
+
+Wait, that's not right either. The total safe edges include all tree edges and all extra edges. The total safe edges = sum_{i=0}^{k-1} |L_i| * |L_{i+1}| + sum_i C(|L_i|, 2).
+
+But the tree edges are exactly N-1 of these. So the extra edges that can be added are:
+Extra = sum_{i=0}^{k-1} |L_i| * |L_{i+1}| + sum_i C(|L_i|, 2) - (N-1)
+
+Hmm, but this isn't quite right. Let me reconsider.
+
+For the BFS tree from vertex 1:
+- The tree edges form a spanning tree on N vertices.
+- The tree has N-1 edges.
+- The tree edges are exactly those connecting vertices at adjacent levels.
+
+The safe edges (edges that don't shorten shortest distances) include:
+- The tree edges (N-1 of them, connecting vertices at adjacent levels)
+- All same-level edges: connecting two vertices in the same level
+- All cross-level edges between adjacent levels (non-tree edges)
+
+So the total number of safe edges is:
+S = (N-1) + sum_i C(|L_i|, 2) + sum_{i=0}^{k-1} (|L_i| * |L_{i+1}| - |L_i| * |L_{i+1}|_tree)
+
+Wait, I'm confusing myself. Let me think again.
+
+The "safe" edges are all edges (u, v) such that |d(1, u) - d(1, v)| ≤ 1. In a BFS tree, the tree edges have |d(1, u) - d(1, v)| = 1. Same-level edges have |d(1, u) - d(1, v)| = 0. Cross-level edges between adjacent levels (non-tree edges) also have |d(1, u) - d(1, v)| = 1.
+
+So the total number of safe edges = number of tree edges + number of same-level edges + number of cross-level adjacent-level edges (non-tree).
+
+But the tree edges are a specific set of N-1 edges. The other safe edges are:
+- Same-level edges: sum_i C(|L_i|, 2)
+- Cross-level adjacent-level non-tree edges: sum_i (|L_i| * |L_{i+1}|) - (number of tree edges between level i and i+1)
+
+The number of tree edges between level i and i+1 depends on the specific tree structure.
+
+Actually, I realize the issue: different BFS trees with the same level structure have different tree edges, but the total number of safe edges is the same regardless of which tree structure is chosen, because it's the set of all edges between adjacent levels and within the same level.
+
+Wait, but the same-level edges depend on the level sizes, and the cross-level edges between adjacent levels depend on the level sizes. So the total number of safe edges is determined by the level sizes, not by the specific tree structure.
+
+Total safe edges = sum_i C(|L_i|, 2) + sum_{i=0}^{k-1} |L_i| * |L_{i+1}|
+
+This is the same for ALL possible spanning trees on these levels! (Because the sum of cross-level edges and same-level edges doesn't depend on which specific spanning tree is chosen.)
+
+Wait, is this true? Let me verify. For a given level structure, the safe edges are:
+- All same-level edges: C(|L_i|, 2) for each level i
+- All cross-level edges between adjacent levels: |L_i| * |L_{i+1}| for each pair of adjacent levels
+
+Yes, the total number of safe edges is determined solely by the level sizes, not by the specific tree structure.
+
+So the total safe edges is:
+S = sum_i C(|L_i|, 2) + sum_{i=0}^{k-1} |L_i| * |L_{i+1}|
+
+The number of extra edges is M - (N-1), and we need to choose e_extra = M - (N-1) edges from the safe edges that are NOT tree edges.
+
+The number of non-tree safe edges is:
+S - (N-1) = sum_i C(|L_i|, 2) + sum_{i=0}^{k-1} |L_i| * |L_{i+1}| - (N-1)
+
+So the number of graphs with M edges is:
+C(S - (N-1), M - (N-1))
+
+But wait, this assumes that ANY choice of extra edges from the non-tree safe edges gives a valid graph. We need to make sure the graph is connected. Since the tree is a spanning tree, any graph containing the tree is connected. And the tree edges are always included (we must have at least those edges).
+
+Wait, actually, we need the graph to be connected. The tree is a spanning tree. So any graph that contains all the tree edges is connected. But we're choosing extra edges from the safe edges (excluding tree edges). So the graph always contains the tree, and is therefore connected.
+
+But the "safe edges" definition includes the tree edges. If we pick extra edges from the non-tree safe edges, the graph includes the tree and the extra edges. The graph is connected because it contains a spanning tree.
+
+So the number of connected graphs with M edges having this BFS level structure is:
+C(S - (N-1), M - (N-1))
+
+where S = sum_i C(|L_i|, 2) + sum_{i=0}^{k-1} |L_i| * |L_{i+1}|
+
+But wait, this doesn't account for the fact that different BFS tree structures can correspond to the same level structure. And a given graph has a unique set of BFS levels.
+
+So we can count graphs by their BFS levels. For a given level structure (L_0, ..., L_k), the number of graphs with M edges is C(S - (N-1), M - (N-1)).
+
+But we also need to count how many BFS level structures are possible. A BFS level structure is a partition of N into levels L_0, L_1, ..., L_k where:
+- L_0 = {1} (vertex 1 is at level 0)
+- L_0 ∪ L_1 ∪ ... ∪ L_k = {1, 2, ..., N}
+- The levels are the BFS levels of a connected graph with vertex 1 as root
+
+But actually, any partition of {2, ..., N} into levels L_1, ..., L_k (where L_0 = {1}) can correspond to a BFS tree. And the number of BFS trees with a given level structure depends on the tree structure.
+
+Hmm, I think the issue is different. Let me reconsider.
+
+For a graph G with vertex set {1, ..., N}:
+- The BFS levels from vertex 1 are uniquely determined: L_0, L_1, ..., L_k.
+- The BFS tree from vertex 1 is the unique spanning tree where each vertex is connected to its parent at a lower level.
+- The total number of edges in G is M.
+
+The key observation is: for a given level structure, the number of graphs with M edges is determined by the number of ways to add extra edges. The extra edges are those connecting vertices within the same level or adjacent levels, excluding the tree edges.
+
+But the total number of safe edges (including tree edges) is:
+S = sum_i C(|L_i|, 2) + sum_{i=0}^{k-1} |L_i| * |L_{i+1}|
+
+And the number of extra edges we can choose is:
+E = M - (N-1) (where N-1 is the number of tree edges, and we choose e_extra = E extra edges from the non-tree safe edges)
+
+The number of non-tree safe edges is S - (N-1).
+
+So for a given level structure, the number of graphs with M edges is:
+C(S - (N-1), M

@@ -1,0 +1,41 @@
+Pelican riding a bicycle.
+SVG (Scalable Vector Graphics).
+Complete SVG in a single code block.
+
+    *   *Pelican:* Large beak, big body, wings (maybe tucked or holding handlebars), webbed feet.
+    *   *Bicycle:* Two wheels, frame, handlebars, seat.
+    *   *Composition:* Side view works best for clarity. The pelican should be "sitting" on the seat, its beak pointing forward.
+
+    *   *Canvas Size:* 400x400 or 500x500.
+    *   *Colors:*
+        *   Pelican: White/Light Gray body, Orange/Yellow beak, Black/Gray wing tips.
+        *   Bicycle: Blue or Red frame, Black tires.
+    *   *Shapes:*
+        *   Wheels: Circles.
+        *   Frame: Lines/Paths.
+        *   Pelican Body: Ellipse/Path.
+        *   Pelican Head: Circle/Path.
+        *   Pelican Beak: Triangle/Path.
+
+    *   *Step 1: Background (Optional but good for contrast).* Let's keep it simple, maybe a light ground line.
+    *   *Step 2: The Bicycle.*
+        *   Wheel 1 (Back): `<circle cx="120" cy="300" r="40" fill="none" stroke="black" stroke-width="4"/>`
+        *   Wheel 2 (Front): `<circle cx="300" cy="300" r="40" fill="none" stroke="black" stroke-width="4"/>`
+        *   Frame: A series of lines connecting the hubs, seat, and handlebars.
+    *   *Step 3: The Pelican.*
+        *   Body: A large oval.
+        *   Head: A smaller circle on top.
+        *   Beak: A long, tapered shape.
+        *   Wing: A curved shape on the side.
+        *   Legs: Simple lines connecting to the pedals/frame.
+
+    *   *Refining the Pelican:*
+        *   Body: `<ellipse cx="200" cy="220" rx="70" ry="50" fill="white" stroke="black" stroke-width="2"/>`
+        *   Head: `<circle cx="260" cy="180" r="25" fill="white" stroke="black" stroke-width="2"/>`
+        *   Beak: `<path d="M280 180 L360 190 L280 200 Z" fill="orange" stroke="black" stroke-width="1"/>`
+        *   Wing: `<path d="M160 210 Q120 180 180 230" fill="gray" stroke="black" stroke-width="1"/>`
+
+    *   *Refining the Bicycle:*
+        *   Handlebars: `<path d="M300 230 L320 210 L340 220" fill="none" stroke="black" stroke-width="3"/>`
+        *   Seat: `<rect x="160" y="180" width="30" height="10" rx="5" fill="black"/>`
+        *   Frame: `<path d="

@@ -1,0 +1,279 @@
+We need to generate the k-th alternating permutation (no two adjacent elements both odd or both even) of {1,..,n}, sorted lexicographically. If fewer than k, return empty list.
+
+Constraints: n up to 100, k up to 10^15. So we cannot enumerate all permutations. We need a combinatorial approach.
+
+Observation: The alternating permutation condition means parity alternates. So the sequence of parities is either starting with odd, even, odd, even, ... or starting with even, odd, even, odd, ...
+
+For a given n, the number of odd numbers = ceil(n/2), number of even numbers = floor(n/2). For a permutation to be alternating, the counts of odds and evens can differ by at most 1. If n is even, we need equal numbers of odds and evens. If n is odd, one parity has one more than the other. The starting parity must match the majority parity if counts differ.
+
+Let's define:
+- odd_count = (n+1)//2
+- even_count = n//2
+
+If odd_count > even_count, then the permutation must start with odd and end with odd.
+If even_count > odd_count, then must start with even and end with even.
+If equal, then either starting with odd or even.
+
+But we need to generate the k-th lexicographic alternating permutation.
+
+We can think of constructing the permutation from left to right. At each step, we choose the next element. The available numbers are those not used yet. We need to know how many valid permutations exist with a given prefix, and then decide which number to pick.
+
+However, the choice of element at position i depends on the parity of the prefix. The remaining numbers have certain counts of odds and evens. The number of valid completions depends on these counts.
+
+Let's define a DP: dp[used_odds][used_evens][last_parity] = number of permutations of the remaining (n - used) elements where the last used element had parity last_parity (0 for odd, 1 for even). Wait, but we are constructing lexicographically, we need to pick the element.
+
+Actually, a standard approach for such problems is:
+- Let's think recursively. We are building a permutation of size n.
+- We have a set of available numbers.
+- We need to pick the k-th lexicographic permutation.
+
+But lexicographic ordering is based on the actual values of the elements, not just parity.
+
+We can do:
+1. Precompute factorials or binomial coefficients.
+2. At each position, we iterate through available numbers in increasing order. For each candidate number x, we check if the permutation formed by placing x at this position and then filling the rest can have at least k valid permutations.
+3. To check how many completions exist, we need to know: given that we used x at position pos, what are the remaining numbers? How many odds and evens remain? And what is the parity of the last chosen element (x)?
+
+Wait, but the permutation condition is: no two adjacent are both odd or both even. So after choosing x, the next element must have opposite parity.
+
+So the number of completions depends on:
+- The set of remaining numbers (with their parities)
+- The parity of the last chosen element
+- The number of choices left of each parity
+
+We can compute the number of valid completions using DP: Let f(odd_rem, even_rem, last_parity) = number of ways to complete the permutation.
+
+But k is up to 10^15, and n up to 100. We can compute these using combinatorics (binomial coefficients) rather than DP with state size up to 100.
+
+Let's think: We have a multiset of remaining numbers with parities. The total remaining is m. We need to arrange them in a sequence such that adjacent elements have different parities.
+
+If we have a sequence of odds and evens to place, the number of ways depends on the counts.
+
+Let's consider the state: (o, e, last_parity) where o is number of odd numbers remaining, e is number of even numbers remaining, and last_parity is the parity of the last placed number (0 for odd, 1 for even, -1 for start).
+
+But we need to compute the number of valid permutations of remaining items. This is a combinatorial problem: given o odds and e evens, and we start with a last element of parity p, how many sequences can we form where adjacent elements alternate?
+
+Actually, the condition is that adjacent elements must have different parity. So if we have a sequence of length L with o odds and e evens, and we know the first parity (or the last parity?), it depends.
+
+If we are at position i, and we have o odds and e evens remaining, and the last placed element had parity p, then the next element must have parity 1-p. So the next choice is restricted.
+
+The number of ways to complete the sequence is the number of sequences of the remaining elements that start with parity (1-p). But the elements are distinct.
+
+So let's define the number of permutations of a multiset with o odds and e evens, arranged in a sequence such that no two adjacent have the same parity. But if we just need the count, it's simpler.
+
+Actually, let's define a DP: Let ways(o, e, last_parity) be the number of ways to arrange o odd numbers and e even numbers such that the sequence alternates and starts with a given parity? No, the "last_parity" is the parity of the element just placed.
+
+If we have o odds and e evens, and the last placed element had parity p, then we must place an element of parity 1-p next, unless we are done.
+
+The number of completions is the number of sequences of length o+e (or o+e-1 if we place one more? Let's be careful).
+
+Actually, let's define: we have o remaining odd numbers and e remaining even numbers. We also know the parity of the last element placed (call it p). We need to place the remaining elements such that the next element has parity 1-p, then the next has p, etc. The sequence must alternate.
+
+If we have o odds and e evens remaining, and we start with parity 1-p, what is the number of ways?
+
+But the elements are distinct, so if we choose a specific element of a certain parity, the number of permutations of the rest depends on whether we continue with that parity or not.
+
+Let's compute the number of valid permutations of a multiset with o odds and e evens, starting with a specific parity (say odd).
+
+If we start with odd, then the sequence must be: odd, even, odd, even, ... or odd, even, odd, even, ... and it continues until we run out of elements.
+
+The length of the sequence is o+e. The number of odds and evens in the sequence must be:
+If the sequence starts with odd and has length L:
+Number of odds = ceil(L/2)
+Number of evens = floor(L/2)
+
+Wait, that's only if the sequence is fully alternating and starts with odd. But we don't control the order; we just have a multiset. The number of ways to arrange the elements such that the parity alternates is determined by the counts.
+
+If we start with odd and have o odds and e evens:
+- If o = e+1 (the maximum for starting with odd), then the sequence must be: odd, even, odd, even, ..., odd (length o+e). This is the only possible pattern, but we can arrange the specific elements within the odd positions and within the even positions.
+- If e > o+1, it's impossible (can't start with odd because we'd need more evens than odds by more than 1).
+- If o = e, then both patterns are possible (starting with odd or even).
+- If o = e-1, then starting with even is the only pattern.
+- If e = o+1, then starting with odd is the only pattern.
+
+In general, given o odds and e evens, the number of valid permutations that start with odd is:
+- If o == e: C(o+e-1, o) * o! * e!? Wait, let's think.
+
+If we have o odds and e evens, and we want to arrange them in a sequence such that adjacent elements have different parity, and the sequence starts with odd:
+We have a fixed parity pattern: positions 1,3,5,... are odd; positions 2,4,6,... are even.
+Let the length be L = o+e. If we start with odd, the number of odd positions is ceil(L/2), and even positions is floor(L/2).
+
+For a valid arrangement, we must have:
+Number of odd positions = o (since we need exactly o odds placed)
+Number of even positions = e
+So if the pattern is fixed, we need o == ceil(L/2) and e == floor(L/2).
+If L is even (L=2m), then o=m, e=m. This is the only case where starting with odd works.
+If L is odd (L=2m+1), then o=m+1, e=m. Starting with odd requires o=m+1 and e=m.
+
+So the number of valid permutations starting with odd is:
+- If o == e (L=2m): o=m, e=m. We have o positions that are odd, e positions that are even. But wait, in a sequence starting with odd, the first position is odd, the second is even, etc. So the number of ways is: choose o odd numbers to place in the odd positions (o! ways) and e even numbers to place in the even positions (e! ways). So total o! * e! ways.
+
+- If o == e+1 (L=2m+1): o=m+1, e=m. The sequence must be: odd, even, odd, even, ..., odd (odd positions are o, even positions are e). So the number of ways is o! * e! ways.
+
+- If e == o+1: starting with odd is impossible because we would need more evens than odds by 1? Actually, if we start with odd, then the sequence is odd, even, odd, even, ... up to length o+e. If o = e+1, then the number of odds is o = e+1, which is exactly the count we have. The positions for odd would be ceil(L/2) = o? Let's check: L = o+e = 2e+1. Odd positions = (L+1)/2 = e+1 = o. Even positions = (L-1)/2 = e. So it works! So starting with odd is possible if o = e+1.
+
+Wait, if we start with odd and o = e+1, the sequence has length L = 2e+1. The odd positions are 1,3,5,...,2e+1 (e+1 positions) which matches o. The even positions are 2,4,...,2e (e positions) which matches e. So yes, it works.
+
+If o != e and o != e+1, starting with odd is impossible.
+Similarly, starting with even is possible only if e == o+1 or e == o.
+
+But wait: if o = e, starting with even gives e+1 positions for evens? No, if L=2m, starting with even gives m odd and m even. So if o=e=m, both are possible.
+
+So the count of permutations depends on the counts. But we need to be careful: the elements are distinct. So once we fix the parity pattern, we arrange the specific numbers.
+
+Let's define the function f(o, e, first_parity):
+- If o == 0 and e == 0: return 1 (empty sequence).
+- If o < 0 or e < 0: return 0.
+- If first_parity is odd:
+    - If o == e+1: then we must start with odd, and the sequence is forced in terms of parity pattern: positions 1,3,... are odd; positions 2,4,... are even. Number of ways = o! * e! (since the odd elements can be placed in the odd positions in o! ways, and the even elements in the even positions in e! ways).
+    - If o == e: then both patterns start with odd or even. Wait, if we fix first_parity = odd, then o must equal e or o = e+1. But actually, if o == e and we start with odd, the number of odds is o = e, and the sequence length is 2e. The number of odd positions is e, even positions is e. So it works. But if we start with odd, the number of odd positions is exactly e. So o must be e. But then what if o = e+1? It's also possible.
+    - Actually, the number of odd positions in a sequence of length L starting with odd is ceil(L/2). So for the sequence to have exactly o odds and e evens, we need o = ceil(L/2) and e = floor(L/2). But L = o+e. So we need o = ceil((o+e)/2) and e = floor((o+e)/2). This is equivalent to o = e or o = e+1.
+    - So if first_parity is odd, the number of valid sequences is:
+        - If o == e: then the parity pattern is fixed: odd, even, odd, even, ... (length 2e). Number of ways = o! * e!.
+        - If o == e+1: then the pattern is fixed: odd, even, odd, even, ... (length 2e+1). Number of ways = o! * e!.
+        - If neither o == e nor o == e+1: 0.
+    - Wait, is that correct? Let's test with o=2, e=1. L=3. Pattern: odd, even, odd. Number of ways = 2! * 1! = 2. That's correct: [1,2,3] and [3,2,1] (using odds 1,3 and even 2).
+    - o=1, e=2. L=3. First_parity = odd. Pattern: odd, even, odd? That requires 2 odds and 1 even, but we have 1 odd and 2 evens. So it's impossible. o=1, e=2: o != e, o != e+1. So 0. Correct.
+    - o=2, e=2. L=4. First_parity = odd: pattern odd, even, odd, even. Number of ways = 2! * 2! = 4.
+    - What about starting with even? If first_parity = even, then o must equal e or e+1? No, if we start with even, the number of evens is ceil(L/2), odds is floor(L/2). So even must equal ceil((o+e)/2) and odd equals floor((o+e)/2). This is equivalent to e == o or e == o+1.
+    - So if first_parity = odd: valid only if o == e or o == e+1.
+    - If first_parity = even: valid only if e == o or e == o+1.
+
+So the function f(o, e, first_parity) can be computed using this.
+
+But we need to be careful: the elements are distinct, so once we fix which elements go to which parity positions, the ordering matters. However, the count of sequences of specific elements is exactly the number of ways to assign the specific odd numbers to odd positions and the specific even numbers to even positions. Since all odds are distinct, it's o! ways for odds and e! for evens. So total is o! * e! for each valid parity pattern.
+
+Wait, is that right? Let's take o=2, e=1.
+Odds: {1,3}, Evens: {2}.
+Starting with odd, pattern: odd, even, odd.
+We place the two odds in the two odd positions: 2! ways = 2.
+We place the one even in the even position: 1! ways = 1.
+Total 2.
+
+But if we have o=2, e=2, starting with odd:
+Odds: {1,3}, Evens: {2,4}.
+Pattern: odd, even, odd, even.
+Number of ways = 2! * 2! = 4.
+
+Now, what about the "last_parity" in the DP? When we are building the permutation, the number of completions depends on the parity of the last placed element. If the last element was odd, the next must be even. So the state is (o, e, last_parity). The number of completions from this state is exactly the number of ways to place the remaining elements such that the sequence alternates starting with parity (1 - last_parity).
+
+But wait: the remaining elements have counts o and e. The number of ways to place them depends on the first parity we choose. So the DP state is (o, e, last_parity) and we need to compute the number of valid completions.
+
+If last_parity is odd, we must place an even next (if e>0). Then the next must be odd, etc. So the sequence will alternate starting with even. The number of ways is:
+- If we have o odds and e evens remaining, and we must start with even.
+- Then the parity pattern is forced: even, odd, even, odd, ... (if length L is odd, start with even, end with odd? Let's check).
+
+Let's think: We are at the next position. The last element was odd. So the next element must be even.
+If e > 0: we choose one even (e choices), then the next element must be odd, then even, etc.
+So the number of completions is:
+If e == 0: return 0 (can't place an odd without a preceding even, unless there are no more elements? Actually if we are not done and e==0, we can't continue because the next element must be odd, but we have no evens? Wait, the parity condition: last was odd, so next must be even. If e==0, we have no even to place, but we might not have any more elements. So if last_parity is odd and e==0, then we must check if o==0 (done) or o>0 (impossible). So the number of completions is 0 if last_parity is odd and o>0? No, because if last_parity is odd and o>0, we need to place an even but we can't. So indeed, it's 0 if e==0 and o>0, and 1 if o==0 and e==0.
+
+But wait, we are at a state where we have o odds and e evens remaining. The last placed element had parity p. We need to choose the next element from the remaining elements.
+
+Actually, the number of valid completions from state (o, e, p) is:
+If o == 0 and e == 0: return 1.
+If p == odd:
+- We must place an even next. So if e == 0: return 0.
+- If e > 0: we choose one even. But how many ways? The number of even elements is e. After choosing one, we have o odds and e-1 evens remaining, and the last parity is even.
+But we don't just need the count, we need to compute the number of valid permutations given the multiset.
+
+Wait, I think the "ways" count is simply the number of ways to arrange the remaining items, not the number of ways to choose an element at each step. Because if we just care about the total number of valid permutations (as a number of distinct permutations of the multiset), it's independent of the order of choices.
+
+But here's a crucial point: When we compute the number of valid completions for a given state, we are counting the number of permutations of the remaining elements. Since the elements are distinct, it's the number of permutations of the multiset where the parity pattern alternates and the first element (the one to be placed next) has parity 1-p.
+
+Actually, this is equivalent to: we have a multiset of o odd numbers and e even numbers. We want to arrange them in a sequence such that adjacent elements have different parity, and the sequence starts with parity 1-p.
+
+The number of such sequences (as permutations of distinct elements) is:
+- If 1-p == odd: i.e., we start with odd. Then the number of odd positions is ceil((o+e)/2). This is possible only if o == ceil((o+e)/2) and e == floor((o+e)/2), i.e., o == e or o == e+1.
+- If the start is odd and o == e: total positions = 2e. The number of odd positions = e, even = e. So o! * e! ways.
+- If the start is odd and o == e+1: total positions = 2e+1. The number of odd positions = e+1, even = e. So o! * e! ways.
+- If the start is odd and o != e and o != e+1: 0.
+
+Similarly for starting with even.
+
+But we need to be careful: if we just place one element at a time, we might need to account for the fact that the order of choosing elements matters.
+
+Wait, actually, the total number of permutations of the remaining elements given the parity constraints is exactly the number of ways to assign the specific odd numbers to odd positions and the specific even numbers to even positions. This is exactly o! * e! for each valid parity pattern.
+
+So we can write a function:
+
+```python
+def count_perms(o, e, first_parity):
+    if o < 0 or e < 0: return 0
+    if o == 0 and e == 0: return 1
+    if first_parity == 1: # odd
+        if o == e or o == e+1:
+            return factorial(o) * factorial(e)
+        else:
+            return 0
+    else: # even
+        if e == o or e == o+1:
+            return factorial(o) * factorial(e)
+        else:
+            return 0
+```
+
+Wait, let's check o=1, e=1, first_parity = odd.
+o=1, e=1 -> o==e -> o!*e! = 1!*1! = 1.
+What are the permutations of {1,2} starting with odd? Pattern: odd, even. So the odd must be 1, and even must be 2. That's only [1,2]. So 1 way. Correct.
+
+o=2, e=1, first_parity = odd.
+o==e+1 (2=1+1) -> 2!*1! = 2.
+Permutations: [1,2,3], [3,2,1]. Both start with odd. Correct.
+
+o=1, e=2, first_parity = odd.
+o != e and o != e+1 -> 0. Correct.
+
+o=2, e=2, first_parity = odd.
+o==e -> 2!*2! = 4.
+Permutations: odd, even, odd, even.
+Odds: {1,3}, Evens: {2,4}.
+Odd positions: 1,3. Even positions: 2,4.
+Number of ways: assign odds to odd positions (2 ways), assign evens to even positions (2 ways) = 4. Correct.
+
+Now, what about when we are in the middle of building the permutation? We don't just have o odds and e evens remaining. We also have a constraint on the last parity. But that's exactly what "first_parity" is in our function: the parity of the next element to be placed.
+
+So if we are at state (o, e, last_parity) where last_parity is the parity of the element placed at the current position, then the next element must have opposite parity. The number of ways to complete from here is the number of permutations of the remaining elements starting with parity (1 - last_parity).
+
+So the DP is:
+
+```python
+def count_ways(o, e, next_parity):
+    # o: remaining odd numbers, e: remaining even numbers
+    # next_parity: 0 for odd, 1 for even
+    # we must place next_parity first, then alternate.
+    # if o and e are both 0, return 1.
+    # if next_parity is odd (0):
+    #   if o == 0 or e == 0:
+    #       return 0 unless both are 0
+    #   if o == e or o == e+1:
+    #       return o! * e!
+    #   else: return 0
+    # similarly for even.
+```
+
+But we can simplify: The number of valid permutations of the remaining elements starting with a given parity depends only on the counts. So we can compute this using factorials.
+
+But wait: what about the fact that we can choose which specific element of a given parity to place at each step? The above count assumes we just choose which elements go to which positions. Since all elements of the same parity are distinct, the number of ways is the product of factorials.
+
+However, we need to be careful: when we are at a state where we have o odds and e evens, and we must start with a certain parity, the number of ways to place the elements is:
+If the parity is odd: we need to choose which odd number goes to the first odd position, which odd to the third, etc., and similarly for evens. So yes, o! * e!.
+
+But wait, what if we have more than one valid pattern? For example, if o == e, we could also start with even? No, if we start with odd, the pattern is fixed.
+
+So the function is correct.
+
+However, we must also consider that in the process of constructing the permutation, we are not just choosing "how many" ways, but we also need to know if a specific choice (element) leads to a valid completion. But the count is independent of which specific element we choose, as long as we pick one from the pool.
+
+Now, the algorithm:
+
+We need to find the k-th lexicographic alternating permutation of 1..n.
+
+We can do:
+1. Precompute factorials up to n.
+2. Use a recursive/iterative approach to build the permutation from left to right.
+3. At each step, we have a set of available numbers (not used yet), with counts of odds and evens.
+4. We iterate through the available numbers in increasing order. For each number x, we check if there are enough valid completions if we place x at this position.
+   - We need to know: after placing x, the remaining numbers have counts of odds and evens (based on x's parity), and the last placed number is x (so the next parity is opposite).
+   - The number of valid completions from this state is count_ways(o_remaining, e_remaining, next_parity).
+   - If this count >= k, we choose this x

@@ -1,0 +1,297 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(circle at 50% 30%, #1b2b3a 0%, #0b1220 70%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #e6edf3;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 2rem;
+    letter-spacing: 6px;
+    margin-bottom: 12px;
+    color: #7ef29a;
+    text-shadow: 0 0 18px rgba(126,242,154,0.5);
+  }
+  .hud {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 14px;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .hud span { color: #7ef29a; font-weight: 700; font-size: 1.3rem; display: block; text-align: center; }
+  .hud label { color: #8b98a8; font-size: 0.75rem; }
+  canvas {
+    border-radius: 14px;
+    box-shadow: 0 0 0 2px #2b405a, 0 10px 40px rgba(0,0,0,0.6), 0 0 60px rgba(126,242,154,0.08);
+    background: #0e1a12;
+  }
+  .hint { margin-top: 12px; font-size: 0.8rem; color: #6b7a8c; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<h1>SNAKE</h1>
+<div class="hud">
+  <div><label>Score</label><span id="score">0</span></div>
+  <div><label>Best</label><span id="best">0</span></div>
+</div>
+<canvas id="game" width="600" height="600"></canvas>
+<div class="hint">Arrow keys / WASD to steer &nbsp;•&nbsp; Space to pause</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const COLS = 20, ROWS = 20, CELL = canvas.width / COLS;
+
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+
+  let snake, dir, pendingDir, food, particles, score, best = 0;
+  let speed, state, lastTime, acc, flash;
+
+  const reset = () => {
+    snake = [{x: 9, y: 10}, {x: 8, y: 10}, {x: 7, y: 10}];
+    dir = {x: 1, y: 0};
+    pendingDir = dir;
+    score = 0;
+    speed = 140;
+    particles = [];
+    flash = 0;
+    scoreEl.textContent = '0';
+    spawnFood();
+  };
+
+  const spawnFood = () => {
+    let pos;
+    do {
+      pos = { x: Math.floor(Math.random()*COLS), y: Math.floor(Math.random()*ROWS) };
+    } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+    food = pos;
+  };
+
+  const update = () => {
+    dir = pendingDir;
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+      endGame(); return;
+    }
+    if (snake.some(s => s.x === head.x && s.y === head.y)) {
+      endGame(); return;
+    }
+
+    snake.unshift(head);
+
+    if (head.x === food.x && head.y === food.y) {
+      score += 10;
+      scoreEl.textContent = score;
+      if (score > best) { best = score; bestEl.textContent = best; }
+      speed = Math.max(60, speed - 5);
+      flash = 8;
+      spawnParticles(food.x, food.y);
+      spawnFood();
+    } else {
+      snake.pop();
+    }
+  };
+
+  const spawnParticles = (fx, fy) => {
+    const cx = fx * CELL + CELL/2, cy = fy * CELL + CELL/2;
+    for (let i = 0; i < 10; i++) {
+      particles.push({
+        x: cx, y: cy,
+        vx: (Math.random()-0.5) * 5,
+        vy: (Math.random()-0.5) * 5,
+        life: 1,
+        size: 2 + Math.random()*3
+      });
+    }
+  };
+
+  const endGame = () => {
+    state = 'gameover';
+  };
+
+  const draw = () => {
+    // Background
+    ctx.fillStyle = '#0e1a12';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(126, 242, 154, 0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < COLS; i++) {
+      ctx.beginPath(); ctx.moveTo(i*CELL, 0); ctx.lineTo(i*CELL, canvas.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i*CELL); ctx.lineTo(canvas.width, i*CELL); ctx.stroke();
+    }
+
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(126,242,154,${flash * 0.03})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      flash--;
+    }
+
+    // Food (pulsing)
+    const fx = food.x * CELL + CELL/2, fy = food.y * CELL + CELL/2;
+    const pulse = 1 + Math.sin(Date.now() / 200) * 0.15;
+    ctx.save();
+    ctx.shadowColor = '#ff5d5d';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#ff5d5d';
+    ctx.beginPath();
+    ctx.arc(fx, fy, (CELL/2 - 6) * pulse, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    // Snake segments (tail -> head)
+    for (let i = snake.length - 1; i >= 1; i--) {
+      const s = snake[i];
+      const t = 1 - i / snake.length;
+      const r = 7;
+      ctx.fillStyle = `rgb(${40 + t*60}, ${120 + t*100}, ${70 + t*60})`;
+      roundRect(s.x*CELL+2, s.y*CELL+2, CELL-4, CELL-4, r);
+      ctx.fill();
+    }
+
+    // Head
+    const h = snake[0];
+    const hx = h.x*CELL, hy = h.y*CELL;
+    ctx.save();
+    ctx.shadowColor = '#7ef29a';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#9dffb5';
+    roundRect(hx+1, hy+1, CELL-2, CELL-2, 8);
+    ctx.fill();
+    ctx.restore();
+
+    // Eyes
+    const eyeOffset = 5, pupil = 2.5;
+    const ex = dir.x !== 0 ? { x: dir.x * 5, y: 0 } : { x: 0, y: dir.y * 5 };
+    const perp = { x: -dir.y, y: dir.x };
+    const eyePos = [
+      { x: hx + CELL/2 + ex.x - perp.x*8, y: hy + CELL/2 + ex.y - perp.y*8 },
+      { x: hx + CELL/2 + ex.x + perp.x*8, y: hy + CELL/2 + ex.y + perp.y*8 }
+    ];
+    ctx.fillStyle = '#0e1a12';
+    eyePos.forEach(e => {
+      ctx.beginPath(); ctx.arc(e.x, e.y, pupil, 0, Math.PI*2); ctx.fill();
+    });
+
+    // Particles
+    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => {
+      ctx.fillStyle = `rgba(255, 230, 120, ${p.life})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI*2); ctx.fill();
+      p.x += p.vx; p.y += p.vy; p.life -= 0.04;
+    });
+
+    // Overlays
+    if (state === 'start') drawOverlay('SNAKE', 'Press SPACE or ENTER to start', ['Arrow keys / WASD to steer', 'Eat food • Don\\'t hit walls or yourself']);
+    else if (state === 'paused') drawOverlay('PAUSED', 'Press SPACE to resume', []);
+    else if (state === 'gameover') drawOverlay('GAME OVER', `Score: ${score}   •   Best: ${best}`, [ 'Press R to restart' ]);
+  };
+
+  const drawOverlay = (title, sub, lines) => {
+    ctx.fillStyle = 'rgba(6, 12, 18, 0.78)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#7ef29a';
+    ctx.shadowColor = '#7ef29a';
+    ctx.shadowBlur = 18;
+    ctx.font = 'bold 54px Segoe UI, system-ui, sans-serif';
+    ctx.fillText(title, canvas.width/2, canvas.height/2 - 50);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#e6edf3';
+    ctx.font = '20px Segoe UI, system-ui, sans-serif';
+    ctx.fillText(sub, canvas.width/2, canvas.height/2 + 10);
+    ctx.fillStyle = '#8b98a8';
+    ctx.font = '15px Segoe UI, system-ui, sans-serif';
+    lines.forEach((l, i) => ctx.fillText(l, canvas.width/2, canvas.height/2 + 45 + i*24));
+  };
+
+  const roundRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r);
+    ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+  };
+
+  const startGame = () => {
+    reset();
+    state = 'playing';
+  };
+
+  const loop = (time) => {
+    if (state === 'playing') {
+      acc += time - lastTime;
+      if (acc >= speed) {
+        acc = 0;
+        update();
+      }
+    }
+    lastTime = time;
+    draw();
+    requestAnimationFrame(loop);
+  };
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    const dirs = {
+      arrowup: {x:0,y:-1}, w: {x:0,y:-1},
+      arrowdown: {x:0,y:1}, s: {x:0,y:1},
+      arrowleft: {x:-1,y:0}, a: {x:-1,y:0},
+      arrowright: {x:1,y:0}, d: {x:1,y:0}
+    };
+
+    if (dirs[k]) e.preventDefault();
+
+    if (k === ' ' || k === 'enter') {
+      e.preventDefault();
+      if (state === 'start') startGame();
+      else if (state === 'playing') state = 'paused';
+      else if (state === 'paused') state = 'playing';
+      return;
+    }
+
+    if (k === 'r' && state === 'gameover') {
+      startGame();
+      return;
+    }
+
+    if (state !== 'playing') return;
+
+    if (dirs[k]) {
+      const nd = dirs[k];
+      // Prevent reverse (and immediate backtrack)
+      if (nd.x !== -dir.x && nd.y !== -dir.y && nd.x !== -pendingDir.x && nd.y !== -pendingDir.y) {
+        pendingDir = nd;
+      }
+    }
+  });
+
+  reset();
+  state = 'start';
+  requestAnimationFrame(t => { lastTime = t; requestAnimationFrame(loop); });
+})();
+</script>
+</body>
+</html>
+```

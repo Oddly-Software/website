@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Navier-Stokes Fluid Solver</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            border: 1px solid #000;
+            cursor: crosshair;
+        }
+        .info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #333;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <p>Real-time Navier-Stokes Fluid Solver</p>
+        <p>Click and drag to inject dye</p>
+    </div>
+    <canvas id="fluidCanvas"></canvas>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('fluidCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas size
+        canvas.width = 800;
+        canvas.height = 600;
+        
+        // Fluid simulation parameters
+        const N = 64; // Grid size (must be power of 2)
+        const dt = 0.1;
+        const diff = 0.5; // Diffusion rate
+        const visc = 0.1; // Viscosity
+        const curl = 3.0; // Vorticity confinement strength
+        
+        // Create grids
+        const size = N * N;
+        const u = new Float32Array(size); // Velocity X
+        const v = new Float32Array(size); // Velocity Y
+        const u_prev = new Float32Array(size);
+        const v_prev = new Float32Array(size);
+        const u_diff = new Float32Array(size);
+        const v_diff = new Float32Array(size);
+        const dye = new Float32Array(size * 3); // RGB dye
+        const dye_prev = new Float32Array(size * 3);
+        
+        // Initialize
+        function init() {
+            for (let i = 0; i < size; i++) {
+                u[i] = 0;
+                v[i] = 0;
+                u_prev[i] = 0;
+                v_prev[i] = 0;
+                u_diff[i] = 0;
+                v_diff[i] = 0;
+            }
+            for (let i = 0; i < size * 3; i++) {
+                dye[i] = 0;
+                dye_prev[i] = 0;
+            }
+       

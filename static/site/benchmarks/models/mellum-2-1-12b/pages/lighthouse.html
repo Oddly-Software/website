@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="UTF-8">
+<title>Newport Light</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { display: block; }
+  #ui {
+    position: absolute; top: 4px; left: 4px; color: #fff;
+    font-family: monospace; font-size: 12px; background: rgba(0,0,0,0.5);
+    padding: 4px; border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="ui">
+  <div>Newport Light</div>
+  <div>Founded 1823</div>
+  <div>Time: --:--</div>
+  <div>Wind: --</div>
+  <div>Lamp: --</div>
+  <div>Lens: -- rpm</div>
+  <div>Keeper: --</div>
+  <div>Log: --</div>
+</div>
+<script>
+// Seeded PRNG
+let seed = 12345;
+function rand() {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return (seed >>> 0) / 4294967296;
+}
+function randInt(max) { return Math.floor(rand() * max); }
+
+// Parse URL params
+const urlParams = new URLSearchParams(window.location.search);
+let simTime = 0; // seconds since midnight
+if (urlParams.has('t')) {
+  const parts = urlParams.get('t').split(':');
+  const h = parseInt(parts[0]);
+  const m = parseInt(parts[1] || 0);
+  simTime = h * 3600 + m * 60;
+}
+let paused = urlParams.get('paused') === '1';
+if (urlParams.has('seed')) seed = parseInt(urlParams.get('seed'));
+
+// Canvas setup
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let scale = 4;
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const w = Math.floor(rect.width);
+  const h = Math.floor(rect.height);
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Simulation constants
+const DAY_LENGTH = 3 * 60; // 3 minutes real time for 24h
+const BASE_SPEED = 1.0;
+let speed = BASE_SPEED;
+
+// State
+let lastTime = 0;
+function animate(time) {
+  if (!lastTime) lastTime = time;
+  const dt = (time - lastTime) / 1000;
+  lastTime = time;
+  if (!paused) simTime += dt * speed * (DAY_LENGTH / 86400);
+  // Wrap time
+  sim

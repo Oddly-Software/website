@@ -1,0 +1,27 @@
+We need answer with single code block HTML. Need craft physics. Need ensure correct. Let's design.
+
+Canvas full page. Heptagon centered, radius R. Spins angle theta = 2pi*t/5. Walls are rotating polygon edges. Balls drop from center: initial positions near center with small offsets, velocity downward? "drop from centre" gravity downward. Heptagon spins around centre. Balls affected by gravity and friction, bounce off rotating walls, collide with each other.
+
+Physics: polygon vertices in world coords: center + R*(cos(theta+i*2pi/7), sin(...)). Edges between vertices. For each ball, check collision with each edge: compute closest point on segment to ball; if distance < r, push out along normal (inward normal), reflect velocity with wall velocity. Rotating wall velocity at point p: omega x (p - center) = omega * perpendicular(p-center). omega = 2pi/5 rad/s. Normal for edge: inward normal (pointing toward center). Compute edge normal: for edge from v_i to v_{i+1}, inward normal = rotate edge direction by? Polygon CCW? vertices angle increasing, center inside. Edge direction d = v_{i+1}-v_i. Inward normal points toward center: n = normalize(center - midpoint). Good.
+
+Collision: if dist < r, position = closest + n*(r-dist) (n inward). Relative velocity v_rel = v - wallVel(closest). If v_rel dot n < 0 (moving into wall), reflect: v_rel' = v_rel - (1+e)*(v_rel·n)*n. Then v = v_rel' + wallVel. Add friction: tangential damping maybe v_t *= (1 - friction). Gravity g=900 px/s^2 downward. Friction with walls: reduce tangential component. Ball-ball collisions: circle-circle, elastic-ish with restitution 0.8, positional separation, exchange velocities along normal.
+
+Number rotates as ball spins: each ball has angular spin angle phi, increases with angular velocity; draw number rotated by phi. Ball spins due to collisions/friction: phi += spin*dt; spin changes on collisions. Simple: each ball has spin angle and spin angular velocity; on wall bounce, spin += tangential relative velocity / r; on ball collision, spin changes. Draw text rotated.
+
+Initial: balls at center with small random offsets, velocity (0,0), gravity pulls down.
+
+Canvas resize. Use requestAnimationFrame with dt clamp.
+
+Need self-contained. Write code carefully.
+
+Edge collision loop: for each ball, for each edge, compute closest point. Use inward normal. If dist < r: push out. Wall velocity at closest point: omega * (-(p.y-cy), p.x-cx)? For CCW rotation, velocity = omega * (-(y-cy), x-cx). Yes.
+
+Friction: after reflection, tangential component damped: v_t = v - n*(v·n); v = n*(v·n) + v_t*(1-fric). But wall velocity included; simpler apply friction to relative tangential.
+
+Ball-ball: for pairs, if dist < r1+r2, separate along normal, relative velocity along normal, if approaching reflect with restitution, add spin.
+
+Draw heptagon: stroke polygon, maybe fill light. Balls: circle fill color, text number rotated.
+
+Ensure large enough: R = min(w,h)*0.42.
+
+Write final only code block.

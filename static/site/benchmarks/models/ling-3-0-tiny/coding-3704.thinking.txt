@@ -1,0 +1,43 @@
+The problem asks for the number of partitions of an array into two non-empty subarrays such that the difference between the sum of the left subarray and the sum of the right subarray is even.
+
+Let's think about this:
+- Total sum S = sum(nums)
+- For a partition at index i, left sum = sum(nums[0:i+1]), right sum = S - left sum
+- Difference = left_sum - right_sum = left_sum - (S - left_sum) = 2 * left_sum - S
+- We want this difference to be even.
+- 2 * left_sum is always even.
+- So the difference is even if and only if S is even.
+
+Wait, let me re-read: difference = left_sum - right_sum = left_sum - (S - left_sum) = 2*left_sum - S.
+For this to be even: 2*left_sum - S must be even. Since 2*left_sum is always even, this is even if and only if S is even.
+
+So the answer is simply: count the number of valid partition indices i (0 <= i < n-1) if the total sum S is even, otherwise 0.
+
+Wait, but what if S is odd? Then 2*left_sum - S is odd for any i, so the answer is 0.
+
+Let me verify with the examples:
+Example 1: nums = [10,10,3,7,6], S = 36, which is even. Number of partitions = n-1 = 4. Output = 4. ✓
+Example 2: nums = [1,2,2], S = 5, which is odd. Number of partitions = 2. Output = 0. ✓
+Example 3: nums = [2,4,6,8], S = 20, which is even. Number of partitions = 3. Output = 3. ✓
+
+So the solution is simply: if the total sum is even, return n-1, else return 0.
+
+Wait, that seems too simple. Let me double-check the difference definition:
+"the difference between the sum of the left and right subarrays is even"
+Difference = left_sum - right_sum. This can be negative too. An even number is any integer divisible by 2 (including negative even numbers).
+
+So yes, the difference = 2*left_sum - S. This is even iff S is even.
+
+So:
+```python
+class Solution:
+    def countPartitions(self, nums: List[int]) -> int:
+        return len(nums) - 1 if sum(nums) % 2 == 0 else 0
+```
+
+This works for all examples. Let me verify once more:
+- Example 1: sum=36 (even), n-1=4 ✓
+- Example 2: sum=5 (odd), 0 ✓
+- Example 3: sum=20 (even), n-1=3 ✓
+
+This is correct and efficient.

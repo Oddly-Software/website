@@ -1,0 +1,7 @@
+We need to read N, then N strings. Sort them by length ascending, then concatenate, then print.
+
+Simple solution: read all lines, sort by len, join, print.
+
+Edge cases: N can be up to 50, strings up to 50 chars. Straightforward.
+
+Let's write the code.

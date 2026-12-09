@@ -1,0 +1,1 @@
+We need answer with code only likely. Need produce final with code block. Need solve simple. Ensure read stdin strip. Since strings lowercase no spaces. N then N lines. Sort by len. Concatenate. Note lengths distinct so no secondary sorting. Write program.

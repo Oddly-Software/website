@@ -1,0 +1,13 @@
+We need to solve the problem: transform array by replacing even numbers with 0, odd with 1, then sort in non-decreasing order.
+
+We can do this by mapping each element to 0 if even, 1 if odd, then sorting.
+
+Simple: return sorted([1 if x % 2 else 0 for x in nums])
+
+Or: return sorted([x % 2 for x in nums])
+
+Return the result.
+
+We need to provide the solution in the given format.
+
+Let's write the code.

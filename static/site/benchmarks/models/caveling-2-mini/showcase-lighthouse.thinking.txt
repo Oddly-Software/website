@@ -1,0 +1,1031 @@
+We need answer with complete index.html only. Need craft substantial code. Need ensure no console errors. Let's design carefully.
+
+Plan:
+- Canvas internal 480x270, scale whole-number factor, letterbox.
+- Seeded PRNG (mulberry32).
+- Time: simulated seconds, 24h in 180s => timeScale = 24*3600/180 = 480 s sim per real sec. t param HH:MM.
+- Scene layout: sky top, sea bottom, rock left/center, tower cutaway center-right? Let's set tower at x 150-330, rock base y 190-270, sea y 200-270? Actually sea horizon y=170, rock at bottom.
+
+Simplify: sky 0-170, sea 170-270, rock 150-270 left-center, tower from y=30 to y=210 at x=170-300. Cutaway: interior visible, side walls visible.
+
+Floors: 4 floors each ~45px tall. Tower interior x 185-285, floors y: floor1 oil y 165-210? Let's define tower base y=205, top y=35. Lantern room y=35-75, watch y=75-115, keeper y=115-155, oil y=155-205.
+
+Stair spiral: draw diagonal staircase inside tower from bottom to top, keeper walks along it.
+
+Gears in watch room: 4 gears with teeth, rotation angles from sim time. Drive weight chain hangs down through floors below (oil/keeper), height tied to gear train: weightY = f(time). When near bottom, keeper winds up (activity).
+
+Lens in lantern room: rotating, beam length/flash based on angle.
+
+Keeper: small character, activities by time of day: sleep at night, wind clock when weight low, light lamp at dusk, extinguish at dawn, check oil, write log, walk stair. Deterministic function of time: compute activity from time. Position along stair based on activity/time.
+
+UI overlay: bitmap font. Need define font. Could use simple 5x7 font for chars. That's a lot but doable. Alternatively use canvas text with monospace? Constraint says bitmap pixel font defined in file. Need implement small font. Define glyphs for A-Z, 0-9, :, ., -, space, etc. That's ~40 glyphs. Manageable.
+
+Simpler: define font as strings of 7 rows x5 cols. I'll write compact.
+
+Timeline scrubber: HTML input range? Overlay UI drawn in canvas; scrubber as HTML element below? "Timeline scrubber: drag to set the time of day." Could use HTML range input styled pixel. That's fine, no network. Keys space/arrows.
+
+Status panel: draw in canvas top-left.
+
+Let's write code.
+
+Font: define map char -> array of 7 strings of 5 chars. I'll include needed chars: A-Z, 0-9, :, space, ., -, /, %, maybe '.'. Keep minimal.
+
+Let me draft glyphs quickly (5x7). I'll write them.
+
+Actually to reduce effort, use 3x5 font? Bitmap pixel font defined in file — 5x7 fine.
+
+I'll write glyphs:
+
+A: "01110","10001","10001","11111","10001","10001","10001"
+B: "11110","10001","10001","11110","10001","10001","11110"
+C: "01110","10001","10000","10000","10000","10001","01110"
+D: "11110","10001","10001","10001","10001","10001","11110"
+E: "11111","10000","10000","11110","10000","10000","11111"
+F: "11111","10000","10000","11110","10000","10000","10000"
+G: "01110","10001","10000","10111","10001","10001","01110"
+H: "10001","10001","10001","11111","10001","10001","10001"
+I: "11111","00100","00100","00100","00100","00100","11111"
+J: "01111","00001","00001","00001","00001","10001","01110"
+K: "10001","10010","10100","11000","10100","10010","10001"
+L: "10000","10000","10000","10000","10000","10000","11111"
+M: "10001","11011","10101","10001","10001","10001","10001"
+N: "10001","11001","10101","10011","10001","10001","10001"
+O: "01110","10001","10001","10001","10001","10001","01110"
+P: "11110","10001","10001","11110","10000","10000","10000"
+Q: "01110","10001","10001","10001","10101","10010","01101"
+R: "11110","10001","10001","11110","10100","10010","10001"
+S: "01111","10000","10000","01110","00001","00001","11110"
+T: "11111","00100","00100","00100","00100","00100","00100"
+U: "10001","10001","10001","10001","10001","10001","01110"
+V: "10001","10001","10001","10001","10001","01010","00100"
+W: "10001","10001","10001","10001","10101","11011","10001"
+X: "10001","10001","01010","00100","01010","10001","10001"
+Y: "10001","10001","01010","00100","00100","00100","00100"
+Z: "11111","00001","00010","00100","01000","10000","11111"
+0: "01110","10001","10011","10101","11001","10001","01110"
+1: "00100","01100","00100","00100","00100","00100","01110"
+2: "01110","10001","00001","00010","00100","01000","11111"
+3: "11110","00001","00001","01110","00001","00001","11110"
+4: "00010","00100","01000","10010","11111","00010","00010"
+5: "11111","10000","10000","11110","00001","00001","01110"
+6: "01110","10000","10000","11110","10001","10001","01110"
+7: "11111","00001","00010","00100","01000","01000","01000"
+8: "01110","10001","10001","01110","10001","10001","01110"
+9: "01110","10001","10001","01110","00001","00001","01110"
+: "00000","00100","00100","00000","00100","00100","00000"
+. "00000","00000","00000","00000","00000","00000","00100"
+- "00000","00000","00000","11111","00000","00000","00000"
+/ "00001","00010","00010","00100","01000","01000","10000"
+% "11000","11001","00010","00100","01000","10011","00011"? keep simple: "11000","11001","00010","00100","01000","10011","00011"
+space: all zeros.
+' ' fine.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+'+' maybe not needed.
+',' maybe.
+'!' maybe.
+'?' maybe.
+':' done.
+'=' maybe.
+'>' maybe.
+'<' maybe.
+'_' maybe.
+' ' done.
+'A'..'Z' done.
+'0'..'9' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' "00000","00000","00000","00000","00000","00100","01000"
+'!' "00100","00100","00100","00100","00100","00000","00100"
+'?' "01110","10001","00001","00010","00100","00000","00100"
+'=' "00000","00000","11111","00000","11111","00000","00000"
+'>' "10000","01000","00100","00010","00100","01000","10000"
+'<' "00010","00100","01000","10000","01000","00100","00010"
+'_' "00000","00000","00000","00000","00000","00000","11111"
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done.
+'<' done.
+'_' done.
+' ' done.
+':' done.
+'.' done.
+'-' done.
+'/' done.
+'%' done.
+',' done.
+'!' done.
+'?' done.
+'=' done.
+'>' done

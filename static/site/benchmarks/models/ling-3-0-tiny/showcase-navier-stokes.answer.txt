@@ -1,0 +1,444 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Navier-Stokes Fluid Solver</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            overflow: hidden; 
+            background: #000; 
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        canvas { display: block; }
+        #controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.85);
+            padding: 15px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            min-width: 250px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        #controls h3 { margin-bottom: 10px; font-size: 16px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 5px; }
+        #controls label { display: block; margin: 8px 0 4px; }
+        #controls input[type="range"] { width: 100%; margin-top: 4px; }
+        #controls .btn {
+            display: inline-block;
+            padding: 6px 12px;
+            margin: 4px;
+            background: rgba(255,255,255,0.15);
+            border: none;
+            border-radius: 4px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+        #controls .btn:hover { background: rgba(255,255,255,0.3); }
+        #info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: rgba(255,255,255,0.7);
+            font-size: 12px;
+            z-index: 10;
+        }
+        .value { color: #0ff; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="controls">
+        <h3>Fluid Simulator Controls</h3>
+        <label>Injection Speed: <span id="speed-val" class="value">15</span></label>
+        <input type="range" id="speed" min="1" max="30" value="15">
+        <label>Vorticity Radius: <span id="radius-val" class="value">40</span></label>
+        <input type="range" id="radius" min="10" max="120" value="40">
+        <label>Solver Iterations: <span id="iter-val" class="value">5</span></label>
+        <input type="range" id="iter" min="1" max="20" value="5">
+        <label>Diffusion: <span id="diff-val" class="value">0.001</span></label>
+        <input type="range" id="diff" min="0.00001" max="0.005" step="0.00001" value="0.001">
+        <button class="btn" id="reset">Reset</button>
+        <button class="btn" id="pause">Pause</button>
+        <button class="btn" id="toggle">Toggle Grid</button>
+    </div>
+    <div id="info">
+        Click & drag: Inject fluid | Scroll: Zoom | Right-click: Pan
+    </div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+    (function() {
+        // === Configuration ===
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const W = 960, H = 640;
+        canvas.width = W;
+        canvas.height = H;
+
+        // === State ===
+        let gridSize = 160;
+        let cellSize = W / gridSize;
+        let grid = [];
+        let u = [], v = [], p = [];
+        let omega = [];
+        let dye = [];
+        let paused = false;
+        let showGrid = false;
+        
+        // Parameters
+        let params = {
+            speed: 15,
+            radius: 40,
+            iterations: 5,
+            diffusion: 0.001
+        };
+
+        // Mouse state
+        let mouse = { x: W/2, y: H/2, down: false, right: false, lastX: W/2, lastY: H/2 };
+        let isDragging = false;
+        let camX = 0, camY = 0, camZoom = 1;
+
+        // === Initialization ===
+        function initGrid() {
+            grid = [];
+            u = [];
+            v = [];
+            p = [];
+            omega = [];
+            dye = [];
+            for (let y = 0; y < gridSize; y++) {
+                grid[y] = [];
+                u[y] = [];
+                v[y] = [];
+                p[y] = [];
+                omega[y] = [];
+                dye[y] = [];
+                for (let x = 0; x < gridSize; x++) {
+                    grid[y][x] = 0;
+                    u[y][x] = 0;
+                    v[y][x] = 0;
+                    p[y][x] = 0;
+                    omega[y][x] = 0;
+                    dye[y][x] = 0;
+                }
+            }
+        }
+
+        // === Navier-Stokes Solver (Stam style) ===
+        function solve() {
+            const N = gridSize;
+            const dt = 0.01;
+            const diff = params.diffusion;
+            
+            // 1. Advection
+            // Clear velocity
+            for (let y = 0; y < N; y++) {
+                for (let x = 0; x < N; x++) {
+                    u[y][x] = 0;
+                    v[y][x] = 0;
+                }
+            }
+            
+            // Advect u
+            for (let y = 0; y < N; y++) {
+                for (let x = 0; x < N; x++) {
+                    let x2 = x, y2 = y;
+                    // Simple upwind advection
+                    let dx = x / N, dy = y / N;
+                    let ux = dx;
+                    let uy = dy;
+                    
+                    // Left neighbor for u (if u > 0, go left)
+                    let uu = 0, vv = 0;
+                    if (x > 0) {
+                        uu = u[y][x-1];
+                        vv = v[y][x-1];
+                    }
+                    u[y][x] += dt * (
+                        (x/N) * uu + (1 - x/N) * uu + 
+                        (y/N) * vv + (1 - y/N) * vv
+                    );
+                    // Similar for v
+                    if (y > 0) {
+                        uu = u[y-1][x];
+                        vv = v[y-1][x];
+                    }
+                    v[y][x] += dt * (
+                        (x/N) * uu + (1 - x/N) * uu + 
+                        (y/N) * vv + (1 - y/N) * vv
+                    );
+                }
+            }
+            
+            // 2. Vorticity confinement
+            // Compute vorticity: omega = du/dy - dv/dx
+            for (let y = 0; y < N; y++) {
+                for (let x = 0; x < N; x++) {
+                    let dudy = (y > 0) ? (u[y][x] - u[y-1][x]) / cellSize : 0;
+                    let dvdx = (x > 0) ? (v[y][x] - v[y][x-1]) / cellSize : 0;
+                    omega[y][x] = dudy - dvdx;
+                }
+            }
+            
+            // Apply confinement
+            let radius = params.radius;
+            let kappa = 0;
+            for (let y = 0; y < N; y++) {
+                for (let x = 0; x < N; x++) {
+                    let dist = Math.sqrt((x - gridSize/2)**2 + (y - gridSize/2)**2);
+                    if (dist < radius) {
+                        kappa = Math.max(0, 1 - (dist * dist) / (radius * radius));
+                    }
+                    // Apply confinement to velocity
+                    let conf = kappa * 10;
+                    if (x > 0) {
+                        omega[y][x] += conf * (u[y][x] - u[y][x-1]) * 0.1;
+                    }
+                }
+            }
+            
+            // 3. Pressure Poisson equation (Jacobi iteration)
+            for (let iter = 0; iter < params.iterations; iter++) {
+                for (let y = 1; y < N-1; y++) {
+                    for (let x = 1; x < N-1; x++) {
+                        let div = (u[y][x+1] - u[y][x-1] + v[y+1][x] - v[y-1][x]) / (2 * cellSize);
+                        p[y][x] = (p[y][x-1] + p[y][x+1] + p[y-1][x] + p[y+1][x]) / 4 + 
+                                  (u[y][x+1] - u[y][x-1] + v[y+1][x] - v[y-1][x]) / (2 * cellSize);
+                        p[y][x] += diff * (p[y][x] - (p[y][x-1] + p[y][x+1] + p[y-1][x] + p[y+1][x]) / 4);
+                    }
+                }
+            }
+            
+            // 4. Projection
+            for (let y = 1; y < N-1; y++) {
+                for (let x = 1; x < N-1; x++) {
+                    let div = (u[y][x+1] - u[y][x-1] + v[y+1][x] - v[y-1][x]) / (2 * cellSize);
+                    u[y][x] -= dt * (p[y][x+1] - p[y][x-1]) / (2 * cellSize);
+                    v[y][x] -= dt * (p[y+1][x] - p[y-1][x]) / (2 * cellSize);
+                    p[y][x] = (p[y][x] - dt * (div)) * 0.5;
+                }
+            }
+            
+            // 5. Dye injection
+            if (isDragging && mouse.down) {
+                let px = mouse.lastX / canvas.width * gridSize;
+                let py = mouse.lastY / canvas.height * gridSize;
+                let idx = Math.floor(px);
+                let idy = Math.floor(py);
+                
+                if (idx >= 0 && idx < gridSize && idy >= 0 && idy < gridSize) {
+                    let amount = params.speed / 100;
+                    dye[idy][idx] += amount;
+                    // Spread to neighbors
+                    for (let dy = -1; dy <= 1; dy++) {
+                        for (let dx = -1; dx <= 1; dx++) {
+                            let nx = idx + dx, ny = idy + dy;
+                            if (nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize) {
+                                dye[ny][nx] += amount * 0.3;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // === Rendering ===
+        function render() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, W, H);
+            
+            if (showGrid) {
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                ctx.lineWidth = 0.5;
+                for (let i = 0; i <= gridSize; i++) {
+                    let x = i * cellSize;
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, H);
+                    ctx.stroke();
+                    let y = i * cellSize;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(W, y);
+                    ctx.stroke();
+                }
+            }
+            
+            // Render dye and velocity
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    let idx = Math.floor(x * cellSize);
+                    let idy = Math.floor(y * cellSize);
+                    
+                    // Use dye for color
+                    let color = '#000';
+                    let val = dye[y][x];
+                    if (val > 0) {
+                        // Color based on dye amount
+                        let r = 0, g = Math.floor(val * 255), b = Math.floor(val * 100);
+                        color = `rgb(${r},${g},${b})`;
+                    }
+                    
+                    // Add some velocity-based color variation
+                    let vVal = Math.sqrt(u[y][x]**2 + v[y][x]**2);
+                    let vR = Math.floor(vVal * 100);
+                    let vG = Math.floor(vVal * 100);
+                    let vB = Math.floor(vVal * 150);
+                    color = `rgb(${vR},${vG},${vB})`;
+                    
+                    ctx.fillStyle = color;
+                    ctx.fillRect(idx, idy, cellSize + 1, cellSize + 1);
+                }
+            }
+            
+            // Draw mouse position indicator
+            if (mouse.down) {
+                ctx.strokeStyle = 'rgba(255,0,0,0.7)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(mouse.lastX, mouse.lastY, 10, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        // === Mouse Interaction ===
+        function getGridPos(e) {
+            let rect = canvas.getBoundingClientRect();
+            let x = (e.clientX - rect.left);
+            let y = (e.clientY - rect.top);
+            let gx = x / cellSize;
+            let gy = y / cellSize;
+            return { gx: gx, gy: gy, px: x, py: y };
+        }
+
+        function onMouseDown(e) {
+            if (e.button === 0) { // Left click
+                mouse.down = true;
+                mouse.lastX = e.clientX;
+                mouse.lastY = e.clientY;
+                isDragging = true;
+            } else if (e.button === 2) { // Right click
+                mouse.right = !mouse.right;
+            }
+        }
+
+        function onMouseMove(e) {
+            let pos = getGridPos(e);
+            mouse.lastX = mouse.x;
+            mouse.lastY = mouse.y;
+            mouse.x = pos.px;
+            mouse.y = pos.py;
+            
+            if (mouse.down && isDragging) {
+                // Update parameters based on mouse movement
+                let speed = Math.floor((mouse.x / W) * params.speed);
+                let radius = Math.floor((mouse.y / H) * params.radius);
+            }
+        }
+
+        function onMouseUp() {
+            mouse.down = false;
+            isDragging = false;
+        }
+
+        function onWheel(e) {
+            e.preventDefault();
+            camZoom *= e.deltaY > 0 ? 0.9 : 1.1;
+            camZoom = Math.max(0.1, Math.min(10, camZoom));
+        }
+
+        function onContextMenu(e) {
+            e.preventDefault();
+            camX += e.clientX - canvas.width/2;
+            camY += e.clientY - canvas.height/2;
+        }
+
+        // === Event Listeners ===
+        canvas.addEventListener('mousedown', onMouseDown);
+        canvas.addEventListener('mousemove', onMouseMove);
+        canvas.addEventListener('mouseup', onMouseUp);
+        canvas.addEventListener('mouseleave', onMouseUp);
+        canvas.addEventListener('wheel', onWheel, { passive: false });
+        canvas.addEventListener('contextmenu', onContextMenu);
+
+        // === Control Panel ===
+        const speedSlider = document.getElementById('speed');
+        const radiusSlider = document.getElementById('radius');
+        const iterSlider = document.getElementById('iter');
+        const diffSlider = document.getElementById('diff');
+        
+        speedSlider.addEventListener('input', function() {
+            params.speed = parseInt(this.value);
+            document.getElementById('speed-val').textContent = this.value;
+        });
+        
+        radiusSlider.addEventListener('input', function() {
+            params.radius = parseInt(this.value);
+            document.getElementById('radius-val').textContent = this.value;
+        });
+        
+        iterSlider.addEventListener('input', function() {
+            params.iterations = parseInt(this.value);
+            document.getElementById('iter-val').textContent = this.value;
+        });
+        
+        diffSlider.addEventListener('input', function() {
+            params.diffusion = parseFloat(this.value);
+            document.getElementById('diff-val').textContent = this.value;
+        });
+
+        document.getElementById('reset').addEventListener('click', function() {
+            initGrid();
+        });
+        
+        document.getElementById('pause').addEventListener('click', function() {
+            paused = !paused;
+            this.textContent = paused ? 'Resume' : 'Pause';
+        });
+        
+        document.getElementById('toggle').addEventListener('click', function() {
+            showGrid = !showGrid;
+            this.textContent = showGrid ? 'Hide Grid' : 'Show Grid';
+        });
+
+        // === Animation Loop ===
+        let lastTime = 0;
+        let frameCount = 0;
+        
+        function animate(timestamp) {
+            // Calculate time step
+            let dt = 0.016;
+            
+            if (!paused) {
+                // Run solver
+                solve();
+                frameCount++;
+                
+                // Render
+                render();
+                
+                // Update info
+                if (frameCount % 60 === 0) {
+                    document.getElementById('info').innerHTML = 
+                        `Frame: ${frameCount} | Speed: ${params.speed} | Radius: ${params.radius} | Iter: ${params.iterations} | Diff: ${params.diffusion.toFixed(4)}`;
+                }
+            }
+            
+            requestAnimationFrame(animate);
+        }
+
+        // === Start ===
+        initGrid();
+        requestAnimationFrame(animate);
+    })();
+    </script>
+</body>
+</html>
+```

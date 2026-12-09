@@ -1,0 +1,11 @@
+The user wants an SVG of a pelican riding a bicycle. Need produce complete SVG in single code block. Need ensure valid SVG. Let's design simple stylized pelican on bike.
+
+SVG 400x300. Background maybe sky. Bicycle: two wheels circles, frame lines, handlebar, seat. Pelican: body white/gray, long beak, wings, legs. Need plausible.
+
+Let's craft carefully.
+
+Coordinates: wheels at (120,220) r=35 and (280,220) r=35. Frame: bottom bracket (200,220), seat (170,150), handlebar (260,150). Lines: wheel left to bottom bracket, bottom bracket to seat, seat to handlebar? Actually bike frame: left wheel to bottom bracket, bottom bracket to right wheel, seat to bottom bracket, seat to handlebar, handlebar to right wheel. Pelican body around (190,120), head at (250,80), beak to (330,95), wing. Legs to pedals.
+
+Need complete SVG. Use simple shapes.
+
+Ensure no unsupported. Final only code block.

@@ -1,0 +1,737 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE GLOWING TIDE</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; background: #000; }
+        canvas { display: block; }
+        #ui {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: sans-serif;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 10;
+            backdrop-filter: blur(4px);
+        }
+        #ui .controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+        #sound-toggle {
+            pointer: all;
+            cursor: pointer;
+            background: rgba(0, 100, 200, 0.25);
+            border: 1px solid rgba(0, 150, 255, 0.4);
+            color: #0af;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            transition: all 0.3s;
+            user-select: none;
+            font-family: sans-serif;
+        }
+        #sound-toggle:hover {
+            background: rgba(0, 150, 255, 0.4);
+            border-color: rgba(0, 200, 255, 0.6);
+        }
+        #sound-toggle.active {
+            background: rgba(0, 200, 255, 0.4);
+            border-color: rgba(0, 200, 255, 0.7);
+        }
+        #sound-toggle:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #hint {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            color: rgba(255,255,255,0.4);
+            font-size: 12px;
+            font-family: sans-serif;
+            z-index: 10;
+            pointer-events: none;
+        }
+        #hint.hidden { display: none; }
+        #scene-info {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            color: rgba(255,255,255,0.35);
+            font-size: 11px;
+            font-family: sans-serif;
+            z-index: 10;
+            pointer-events: none;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <div id="hint">Click to enable ambient sound · Drag to rotate · Scroll to zoom</div>
+    <canvas id="scene"></canvas>
+    <div id="ui">
+        <div class="controls">
+            <span>Drag to rotate · Scroll to zoom</span>
+            <button id="sound-toggle">☁ Sound On</button>
+        </div>
+    </div>
+    <div id="scene-info">FPS: 60 · RENDER: ACES FILMIC</div>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+        // ==========================================
+        // SCENE SETUP
+        // ==========================================
+        const canvas = document.getElementById('scene');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
+        camera.position.set(0, 12, 35);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.3;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        // Post-processing pipeline
+        const composer = new EffectComposer(renderer);
+        const renderPass = new RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            1.8,   // strength
+            0.5,   // radius
+            0.65   // threshold
+        );
+        composer.addPass(bloomPass);
+        composer.addPass(new OutputPass());
+
+        // ==========================================
+        // CONTROLS
+        // ==========================================
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.enablePan = false;
+        controls.minDistance = 8;
+        controls.maxDistance = 80;
+        controls.maxPolarAngle = Math.PI / 2.1;
+        controls.target.set(0, 1.5, 0);
+        controls.update();
+
+        // Slow auto-rotation
+        let autoRotate = true;
+        let autoRotateSpeed = 0.08;
+        let time = 0;
+
+        // ==========================================
+        // SKY
+        // ==========================================
+        const skyGeo = new THREE.SphereGeometry(500, 32, 32);
+        const skyMat = new THREE.ShaderMaterial({
+            uniforms: {
+                topColor: { value: new THREE.Color(0x030320) },
+                bottomColor: { value: new THREE.Color(0x0a0a30) },
+                offset: { value: 30 },
+                exponent: { value: 0.45 }
+            },
+            vertexShader: `
+                varying vec3 vWorldPos;
+                void main() {
+                    vec4 wp = modelMatrix * vec4(position, 1.0);
+                    vWorldPos = wp.xyz;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 topColor;
+                uniform vec3 bottomColor;
+                uniform float offset;
+                uniform float exponent;
+                varying vec3 vWorldPos;
+                void main() {
+                    float h = normalize(vWorldPos + offset).y;
+                    gl_FragColor = vec4(mix(bottomColor, topColor, pow(max(h, 0.0), exponent)), 1.0);
+                }
+            `,
+            side: THREE.BackSide
+        });
+        scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+        // ==========================================
+        // STARS
+        // ==========================================
+        const starCount = 6000;
+        const starPos = new Float32Array(starCount * 3);
+        const starCol = new Float32Array(starCount * 3);
+        const starSize = new Float32Array(starCount);
+
+        for (let i = 0; i < starCount; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const r = 180 + Math.random() * 80;
+            starPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+            starPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+            starPos[i*3+2] = r * Math.cos(phi);
+
+            const isBright = Math.random() < 0.15;
+            if (isBright) {
+                starCol[i*3] = 1.0; starCol[i*3+1] = 1.0; starCol[i*3+2] = 1.0;
+            } else {
+                starCol[i*3] = 0.7; starCol[i*3+1] = 0.75; starCol[i*3+2] = 1.0;
+            }
+            starSize[i] = 0.3 + Math.random() * 1.5;
+        }
+
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+        starGeo.setAttribute('size', new THREE.BufferAttribute(starSize, 1));
+
+        const starMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 } },
+            vertexShader: `
+                attribute float size;
+                attribute vec3 color;
+                varying vec3 vColor;
+                varying float vTwinkle;
+                uniform float uTime;
+                void main() {
+                    vColor = color;
+                    float twinkle = sin(uTime * 2.0 + position.x * 8.0 + position.y * 5.0) * 0.5 + 0.5;
+                    vTwinkle = twinkle;
+                    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+                    gl_PointSize = size * (250.0 / max(-mvPos.z, 0.01)) * twinkle;
+                    gl_Position = projectionMatrix * mvPos;
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vColor;
+                varying float vTwinkle;
+                void main() {
+                    float d = length(gl_PointCoord - vec2(0.5));
+                    if (d > 0.5) discard;
+                    float a = 1.0 - smoothstep(0.0, 0.5, d);
+                    a = pow(a, 1.8) * vTwinkle;
+                    gl_FragColor = vec4(vColor, a);
+                }
+            `,
+            transparent: true,
+            depthWrite: false
+        });
+        const stars = new THREE.Points(starGeo, starMat);
+        scene.add(stars);
+
+        // ==========================================
+        // MILKY WAY
+        // ==========================================
+        const mwCount = 800;
+        const mwPos = new Float32Array(mwCount * 3);
+        const mwCol = new Float32Array(mwCount * 3);
+
+        for (let i = 0; i < mwCount; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const r = 200 + Math.random() * 60;
+            mwPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+            mwPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+            mwPos[i*3+2] = r * Math.cos(phi);
+            mwCol[i*3] = 0.6 + Math.random() * 0.4;
+            mwCol[i*3+1] = 0.65 + Math.random() * 0.35;
+            mwCol[i*3+2] = 0.85 + Math.random() * 0.15;
+        }
+
+        const mwGeo = new THREE.BufferGeometry();
+        mwGeo.setAttribute('position', new THREE.BufferAttribute(mwPos, 3));
+        mwGeo.setAttribute('color', new THREE.BufferAttribute(mwCol, 3));
+
+        const mwMat = new THREE.PointsMaterial({
+            size: 1.2,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.85,
+            sizeAttenuation: true
+        });
+        const milkyWay = new THREE.Points(mwGeo, mwMat);
+        scene.add(milkyWay);
+
+        // ==========================================
+        // WATER SURFACE
+        // ==========================================
+        const waterSegs = 100;
+        const waterGeo = new THREE.PlaneGeometry(80, 80, waterSegs, waterSegs);
+        waterGeo.rotateX(-Math.PI / 2);
+
+        const waterMat = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0 },
+                uLightDir: { value: new THREE.Vector3(0.4, 1.0, 0.2).normalize() },
+                uBiolumIntensity: { value: 1.0 },
+                uFogDensity: { value: 0.008 }
+            },
+            vertexShader: `
+                uniform float uTime;
+                uniform float uWaveSpeed;
+
+                varying vec2 vUv;
+                varying vec3 vNormal;
+                varying vec3 vWorldPos;
+                varying float vWaveH;
+
+                float hash(vec2 p) {
+                    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+                }
+
+                float noise(vec2 p) {
+                    vec2 i = floor(p);
+                    vec2 f = fract(p);
+                    f = f * f * (3.0 - 2.0 * f);
+                    float a = hash(i);
+                    float b = hash(i + vec2(1.0, 0.0));
+                    float c = hash(i + vec2(0.0, 1.0));
+                    float d = hash(i + vec2(1.0, 1.0));
+                    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+                }
+
+                void main() {
+                    vUv = uv;
+                    vec3 pos = position;
+                    vec2 q = pos.xz;
+                    float t = uTime * uWaveSpeed;
+
+                    // Primary wave
+                    float w1 = sin(q.x * 0.25 + t * 0.6) * 0.9;
+                    float w2 = sin(q.y * 0.18 + t * 0.4) * 0.7;
+
+                    // Secondary detail waves
+                    float w3 = noise(q * 1.5 + t * 0.3) * 0.15;
+                    float w4 = noise(q * 3.0 + t * 0.8) * 0.08;
+                    float wave = (w1 + w2 + w3 + w4) * 0.5;
+
+                    // Bioluminescent glow: bright on crests
+                    float glow = pow(max(wave, 0.0), 1.5) * 1.2;
+
+                    pos.y = wave;
+                    vWaveH = wave;
+
+                    // Normal calculation
+                    vec2 d1 = dFdx(pos);
+                    vec2 d2 = dFdy(pos);
+                    vec3 normal = normalize(cross(d2, d1));
+
+                    vNormal = normal;
+                    vWorldPos = pos;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform float uTime;
+                uniform vec3 uLightDir;
+                uniform float uBiolumIntensity;
+                uniform float uFogDensity;
+                varying vec2 vUv;
+                varying vec3 vNormal;
+                varying vec3 vWorldPos;
+                varying float vWaveH;
+
+                void main() {
+                    vec3 N = normalize(vNormal);
+                    vec3 L = normalize(uLightDir);
+                    vec3 V = normalize(vec3(0.0, 0.0, -1.0));
+                    vec3 H = normalize(L + V);
+
+                    float diff = max(dot(N, L), 0.0);
+                    float spec = pow(max(dot(N, H), 0.0), 128.0);
+
+                    // Water base color
+                    vec3 waterColor = vec3(0.015, 0.03, 0.08);
+                    vec3 ambient = waterColor * 0.18;
+
+                    // Diffuse lighting
+                    vec3 color = ambient + diff * waterColor * 0.82;
+
+                    // Bioluminescent glow on crests
+                    color += uBiolumIntensity * 0.6 * vec3(0.0, 0.7, 1.0);
+
+                    // Foam at breaking edges
+                    float foam = smoothstep(0.0, 0.12, vWaveH) * (1.0 - uBiolumIntensity * 0.7);
+                    color += foam * vec3(0.0, 0.95, 1.0) * 0.9;
+
+                    // Reflection of sky on wet sand
+                    float reflect = pow(max(dot(N, V), 0.0), 3.0) * 0.15;
+                    color += reflect * vec3(0.05, 0.1, 0.25);
+
+                    // Slight specular highlight
+                    color += spec * vec3(0.4, 0.5, 0.7);
+
+                    // Haze / fog
+                    float fog = exp(-uFogDensity * length(vWorldPos));
+                    color = mix(color, vec3(0.008, 0.015, 0.03), fog * uBiolumIntensity);
+
+                    // Subtle blue glow on waves
+                    color += uBiolumIntensity * 0.05 * vec3(0.0, 0.15, 0.35);
+
+                    gl_FragColor = vec4(color, 1.0);
+                }
+            `,
+            transparent: true,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const water = new THREE.Mesh(waterGeo, waterMat);
+        scene.add(water);
+
+        // ==========================================
+        // BIOOLUMINESCENT PARTICLES (wave crest glow)
+        // ==========================================
+        const glowCount = 400;
+        const glowPos = new Float32Array(glowCount * 3);
+        const glowCol = new Float32Array(glowCount * 3);
+        const glowSizes = new Float32Array(glowCount);
+
+        for (let i = 0; i < glowCount; i++) {
+            glowPos[i*3] = (Math.random() - 0.5) * 70;
+            glowPos[i*3+1] = 0.2 + Math.random() * 1.0;
+            glowPos[i*3+2] = (Math.random() - 0.5) * 70;
+            glowCol[i*3] = 0.0; glowCol[i*3+1] = 0.5; glowCol[i*3+2] = 1.0;
+            glowSizes[i] = 0.5 + Math.random() * 2.0;
+        }
+
+        const glowGeo = new THREE.BufferGeometry();
+        glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
+        glowGeo.setAttribute('color', new THREE.BufferAttribute(glowCol, 3));
+        glowGeo.setAttribute('size', new THREE.BufferAttribute(glowSizes, 1));
+
+        const glowMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 } },
+            vertexShader: `
+                attribute float size;
+                attribute vec3 color;
+                varying vec3 vColor;
+                varying float vAlpha;
+                uniform float uTime;
+                void main() {
+                    vColor = color;
+                    float pulse = sin(uTime * 3.0 + position.x * 5.0 + position.z * 3.0) * 0.3 + 0.7;
+                    vAlpha = pulse;
+                    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+                    gl_PointSize = size * pulse;
+                    gl_Position = projectionMatrix * mvPos;
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vColor;
+                varying float vAlpha;
+                void main() {
+                    float d = length(gl_PointCoord - vec2(0.5));
+                    if (d > 0.5) discard;
+                    float a = 1.0 - smoothstep(0.0, 0.5, d);
+                    a = pow(a, 1.5) * vAlpha;
+                    gl_FragColor = vec4(vColor, a * 0.85);
+                }
+            `,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const glowParticles = new THREE.Points(glowGeo, glowMat);
+        scene.add(glowParticles);
+
+        // ==========================================
+        // FOAM PARTICLES
+        // ==========================================
+        const foamCount = 300;
+        const foamPos = new Float32Array(foamCount * 3);
+        const foamCol = new Float32Array(foamCount * 3);
+        const foamSizes = new Float32Array(foamCount);
+
+        for (let i = 0; i < foamCount; i++) {
+            foamPos[i*3] = (Math.random() - 0.5) * 60;
+            foamPos[i*3+1] = 0.05 + Math.random() * 1.5;
+            foamPos[i*3+2] = (Math.random() - 0.5) * 60;
+            foamCol[i*3] = 0.0; foamCol[i*3+1] = 0.8; foamCol[i*3+2] = 1.0;
+            foamSizes[i] = 0.1 + Math.random() * 0.3;
+        }
+
+        const foamGeo = new THREE.BufferGeometry();
+        foamGeo.setAttribute('position', new THREE.BufferAttribute(foamPos, 3));
+        foamGeo.setAttribute('color', new THREE.BufferAttribute(foamCol, 3));
+        foamGeo.setAttribute('size', new THREE.BufferAttribute(foamSizes, 1));
+
+        const foamMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 } },
+            vertexShader: `
+                attribute float size;
+                attribute vec3 color;
+                varying vec3 vColor;
+                varying float vAlpha;
+                uniform float uTime;
+                void main() {
+                    vColor = color;
+                    float pulse = sin(uTime * 5.0 + position.x * 8.0) * 0.4 + 0.6;
+                    vAlpha = pulse;
+                    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+                    gl_PointSize = size * pulse;
+                    gl_Position = projectionMatrix * mvPos;
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vColor;
+                varying float vAlpha;
+                void main() {
+                    float d = length(gl_PointCoord - vec2(0.5));
+                    if (d > 0.5) discard;
+                    float a = 1.0 - smoothstep(0.0, 0.5, d);
+                    a = pow(a, 2.0) * vAlpha;
+                    gl_FragColor = vec4(vColor, a * 0.9);
+                }
+            `,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const foamPoints = new THREE.Points(foamGeo, foamMat);
+        scene.add(foamPoints);
+
+        // ==========================================
+        // ROCKY HEADLAND
+        // ==========================================
+        function createHeadland() {
+            const geo = new THREE.BufferGeometry();
+            const vertices = new Float32Array([
+                // Back ridge
+                0, 0, 0,
+                2, 0.3, 0,
+                4, 0, 0,
+                6, 0.5, 0,
+                8, 0, 0,
+                10, 0.2, 0,
+                12, 0, 0,
+                14, 0.4, 0,
+                16, 0, 0,
+                18, 0.3, 0,
+                20, 0, 0,
+                22, 0.15, 0,
+                24, 0, 0,
+                26, 0.25, 0,
+                28, 0, 0,
+                30, 0.1, 0,
+
+                // Front edge (silhouette)
+                30, 0, 0,
+                28, 0, 0,
+                26, 0, 0,
+                24, 0, 0,
+                22, 0, 0,
+                20, 0, 0,
+                18, 0, 0,
+                16, 0, 0,
+                14, 0, 0,
+                12, 0, 0,
+                10, 0, 0,
+                8, 0, 0,
+                6, 0, 0,
+                4, 0, 0,
+                2, 0, 0,
+                0, 0, 0,
+
+                // Rocky details
+                4, 0.25, 0,
+                6, 0.35, 0,
+                10, 0.3, 0,
+                14, 0.4, 0,
+                18, 0.35, 0,
+                22, 0.3, 0,
+                26, 0.2, 0,
+                30, 0.1, 0,
+
+                // Small rocky outcrops
+                8, 0.15, 0,
+                12, 0.2, 0,
+                16, 0.25, 0,
+                20, 0.2, 0,
+                24, 0.18, 0,
+                28, 0.22, 0,
+            ]);
+            geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+            geo.computeVertexNormals();
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0x0a0a15,
+                roughness: 0.95,
+                metalness: 0.1,
+                flatShading: true
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        // ==========================================
+        // DUNE GRASSES
+        // ==========================================
+        function createDuneGrasses() {
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(300 * 3);
+            const colors = new Float32Array(300 * 3);
+
+            for (let i = 0; i < 300; i++) {
+                const x = (Math.random() - 0.5) * 20;
+                const z = (Math.random() - 0.5) * 15;
+                positions[i*3] = x;
+                positions[i*3+1] = 0.1 + Math.random() * 0.4;
+                positions[i*3+2] = z;
+
+                // Sandy green
+                const t = Math.random();
+                colors[i*3] = 0.15 + t * 0.2;
+                colors[i*3+1] = 0.2 + t * 0.1;
+                colors[i*3+2] = 0.05 + t * 0.05;
+            }
+
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const mat = new THREE.PointsMaterial({
+                size: 0.15,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                sizeAttenuation: true
+            });
+            return new THREE.Points(geo, mat);
+        }
+
+        // ==========================================
+        // FOOTPRINTS
+        // ==========================================
+        function createFootprints() {
+            const geo = new THREE.BufferGeometry();
+            const footprints = [];
+            const numFootprints = 15;
+
+            for (let i = 0; i < numFootprints; i++) {
+                footprints.push({
+                    pos: new THREE.Vector3(
+                        (Math.random() - 0.5) * 6,
+                        0.1,
+                        (Math.random() - 0.5) * 10
+                    )
+                });
+            }
+
+            // Create footprints as small rectangles
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0x1a2a3a,
+                roughness: 0.7,
+                metalness: 0.2,
+                transparent: true,
+                opacity: 0.5
+            });
+
+            const meshes = footprints.map(f => {
+                const geo = new THREE.PlaneGeometry(0.15, 0.08);
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.rotation.x = -Math.PI / 2;
+                mesh.position.copy(f.pos);
+                return mesh;
+            });
+            return meshes;
+        }
+
+        // ==========================================
+        // FISH
+        // ==========================================
+        function createFish() {
+            const geo = new THREE.BufferGeometry();
+            const fishVerts = new Float32Array([
+                0, 0.1, 0,
+                0.4, 0, 0,
+                0.5, 0.15, 0,
+                0.2, 0, 0,
+                0.1, 0.1, 0,
+                0.6, 0.05, 0
+            ]);
+            geo.setAttribute('position', new THREE.BufferAttribute(fishVerts, 3));
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0x2a4a6a,
+                roughness: 0.4,
+                metalness: 0.3,
+                transparent: true,
+                opacity: 0.9
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.scale.set(0.3, 0.15, 0.3);
+            return mesh;
+        }
+
+        // ==========================================
+        // SHOOTING STARS
+        // ==========================================
+        function createShootingStars() {
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(200 * 3);
+            const colors = new Float32Array(200 * 3);
+            const sizes = new Float32Array(200);
+            const opacities = new Float32Array(200);
+
+            for (let i = 0; i < 200; i++) {
+                positions[i*3] = (Math.random() - 0.5) * 200;
+                positions[i*3+1] = 20 + Math.random() * 100;
+                positions[i*3+2] = (Math.random() - 0.5) * 200;
+                colors[i*3] = 1.0;
+                colors[i*3+1] = 1.0;
+                colors[i*3+2] = 1.0;
+                sizes[i] = 2.0 + Math.random() * 3.0;
+                opacities[i] = 0.5 + Math.random() * 0.5;
+            }
+
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+            const mat = new THREE.ShaderMaterial({
+                uniforms: { uTime: { value: 0 } },
+                vertexShader: `
+                    attribute float size;
+                    attribute vec3 color;
+                    varying vec3 vColor;
+                    varying float vAlpha;
+                    uniform float uTime;
+                    void main() {
+                        vColor = color;
+                        float twinkle = sin(uTime * 10.0 + position.x * 20.0) * 0.5 + 0.5;
+                        vAlpha = twinkle * opacities[0];
+                        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+                        gl_PointSize = size * twinkle;
+                        gl_Position = projectionMatrix * mvPos;
+                    }
+                `,
+                fragmentShader

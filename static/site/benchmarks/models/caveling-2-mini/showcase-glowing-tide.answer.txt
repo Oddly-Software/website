@@ -1,0 +1,371 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The Glowing Tide</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#02040a;font-family:Georgia,serif;}
+  #app{position:fixed;inset:0;}
+  canvas{display:block;}
+  #hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);color:#9fd8ff;
+    background:rgba(6,12,24,.55);border:1px solid rgba(120,200,255,.25);border-radius:999px;
+    padding:7px 16px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;
+    backdrop-filter:blur(6px);opacity:.85;transition:opacity .4s;z-index:5;}
+  #hint.hidden{opacity:0;pointer-events:none;}
+  #title{position:fixed;top:16px;left:18px;color:#cfe6ff;opacity:.75;font-size:13px;letter-spacing:.28em;
+    text-transform:uppercase;z-index:5;pointer-events:none;}
+  #grain{position:fixed;inset:0;pointer-events:none;opacity:.06;z-index:4;mix-blend-mode:screen;}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="title">The Glowing Tide</div>
+<div id="hint">click for sound</div>
+<canvas id="grain"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const app=document.getElementById('app');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+app.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x02040a);
+scene.fog=new THREE.FogExp2(0x050a18,0.012);
+
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,400);
+
+// lights
+scene.add(new THREE.AmbientLight(0x223355,0.55));
+const moonless=new THREE.DirectionalLight(0x8fb4ff,0.35); moonless.position.set(-30,40,-20); scene.add(moonless);
+const glowLight=new THREE.PointLight(0x33ccff,0.0,60,2); glowLight.position.set(0,3,-6); scene.add(glowLight);
+
+// ---------- sky ----------
+const skyGeo=new THREE.SphereGeometry(180,32,24);
+const skyMat=new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,
+  uniforms:{t:{value:0}},
+  vertexShader:`varying vec3 vP; void main(){vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`varying vec3 vP; uniform float t;
+    void main(){
+      float h=normalize(vP).y;
+      vec3 top=vec3(0.008,0.012,0.035);
+      vec3 hor=vec3(0.05,0.10,0.16);
+      vec3 c=mix(hor,top,smoothstep(-0.05,0.55,h));
+      float air=smoothstep(0.12,-0.02,h)*0.35;
+      c+=vec3(0.10,0.22,0.30)*air;
+      gl_FragColor=vec4(c,1.0);
+    }`
+});
+scene.add(new THREE.Mesh(skyGeo,skyMat));
+
+// stars
+function starLayer(count,radius,size,color){
+  const pos=new Float32Array(count*3), col=new Float32Array(count*3);
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2, e=Math.random()*Math.PI*0.5+0.05;
+    const r=radius;
+    pos[i*3]=r*Math.cos(e)*Math.cos(a); pos[i*3+1]=r*Math.sin(e); pos[i*3+2]=r*Math.cos(e)*Math.sin(a);
+    const c=new THREE.Color(color).multiplyScalar(0.6+Math.random()*0.6);
+    col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const m=new THREE.PointsMaterial({size:size,vertexColors:true,transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending});
+  return new THREE.Points(g,m);
+}
+const stars=starLayer(1600,170,1.6,0xffffff); scene.add(stars);
+const milky=starLayer(900,168,2.2,0xbfd4ff);
+// arch: remap milky points along an arc
+{
+  const p=milky.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const a=Math.random()*Math.PI*0.9+0.2;
+    const r=168, e=0.35+Math.random()*0.35;
+    p.setXYZ(i, r*Math.cos(e)*Math.cos(a), r*Math.sin(e), r*Math.cos(e)*Math.sin(a));
+  }
+  p.needsUpdate=true;
+}
+scene.add(milky);
+
+// airglow horizon ring
+const ring=new THREE.Mesh(new THREE.CylinderGeometry(150,150,18,64,1,true),
+  new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`varying float y; void main(){y=position.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`varying float y; void main(){float a=smoothstep(9.0,-9.0,y)*0.18; gl_FragColor=vec4(vec3(0.12,0.28,0.36)*a,a);}`}));
+ring.position.y=-2; scene.add(ring);
+
+// ---------- diorama block ----------
+const W=64,D=44,H=6;
+const base=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),
+  new THREE.MeshStandardMaterial({color:0x1a2230,roughness:0.9,metalness:0.05}));
+base.position.y=-H/2; scene.add(base);
+// strata lines on sides
+for(let i=0;i<3;i++){
+  const s=new THREE.Mesh(new THREE.BoxGeometry(W+0.2,0.35,D+0.2),
+    new THREE.MeshStandardMaterial({color:0x2a3a52,roughness:0.8}));
+  s.position.y=-1.2-i*1.6; scene.add(s);
+}
+
+// sand (front half) and sea (back half)
+const sand=new THREE.Mesh(new THREE.PlaneGeometry(W,D*0.55,80,40),
+  new THREE.MeshStandardMaterial({color:0x8a8f9a,roughness:0.55,metalness:0.15}));
+sand.rotation.x=-Math.PI/2; sand.position.set(0,0.02,D*0.225); scene.add(sand);
+
+// wet sheen strip near waterline
+const wet=new THREE.Mesh(new THREE.PlaneGeometry(W,D*0.18,40,10),
+  new THREE.MeshStandardMaterial({color:0x3a4250,roughness:0.12,metalness:0.55}));
+wet.rotation.x=-Math.PI/2; wet.position.set(0,0.035,D*0.02); scene.add(wet);
+
+// sea
+const seaGeo=new THREE.PlaneGeometry(W,D*0.5,140,70);
+const seaMat=new THREE.ShaderMaterial({
+  uniforms:{t:{value:0}},
+  vertexShader:`
+    uniform float t;
+    varying float h; varying vec2 uv;
+    void main(){
+      vec3 p=position;
+      float w1=sin(p.x*0.35+t*1.6)*0.35;
+      float w2=sin(p.z*0.55-t*2.1+p.x*0.12)*0.28;
+      float w3=sin((p.x+p.z)*0.22+t*0.9)*0.45;
+      float h=w1+w2+w3;
+      p.y+=h;
+      h=h;
+      uv=uv;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+    }`,
+  fragmentShader:`
+    varying float h;
+    void main(){
+      vec3 base=vec3(0.012,0.03,0.07);
+      float glow=smoothstep(0.35,1.15,abs(h));
+      vec3 c=base+vec3(0.05,0.55,0.85)*glow*1.6;
+      gl_FragColor=vec4(c,1.0);
+    }`
+});
+const sea=new THREE.Mesh(seaGeo,seaMat);
+sea.rotation.x=-Math.PI/2; sea.position.set(0,0.05,-D*0.25); scene.add(sea);
+
+// headland rocks
+const rockMat=new THREE.MeshStandardMaterial({color:0x0d1118,roughness:0.95});
+for(let i=0;i<7;i++){
+  const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1.6+Math.random()*2.2,0),rockMat);
+  r.position.set(-W/2+2+Math.random()*6,1.2+Math.random()*1.6,-D/2+4+Math.random()*10);
+  r.rotation.set(Math.random(),Math.random(),Math.random());
+  r.scale.set(1,0.7+Math.random()*0.8,1);
+  scene.add(r);
+}
+// palms
+function palm(x,z,lean){
+  const g=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.3,4.2,8),
+    new THREE.MeshStandardMaterial({color:0x141a22,roughness:0.9}));
+  trunk.position.y=2.1; trunk.rotation.z=lean; g.add(trunk);
+  for(let i=0;i<7;i++){
+    const fr=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.5),
+      new THREE.MeshStandardMaterial({color:0x0a0f14,roughness:1,side:THREE.DoubleSide}));
+    fr.position.set(Math.sin(lean)*4.2,4.2,0);
+    fr.rotation.set(0.5+Math.random()*0.4,i/7*Math.PI*2,0.3);
+    fr.translateX(1.2);
+    g.add(fr);
+  }
+  g.position.set(x,0,z); scene.add(g);
+}
+palm(-W/2+5,D/2-4,0.35); palm(-W/2+9,D/2-7,-0.25);
+
+// dune grasses
+const grassCount=140;
+const grassGeo=new THREE.PlaneGeometry(0.12,1.4,1,3);
+const grassMat=new THREE.MeshStandardMaterial({color:0x0c1210,roughness:1,side:THREE.DoubleSide});
+const grasses=new THREE.InstancedMesh(grassGeo,grassMat,grassCount);
+const grassData=[];
+for(let i=0;i<grassCount;i++){
+  const x=-W/2+3+Math.random()*(W-6), z=D/2-2-Math.random()*4;
+  grassData.push({x,z,ph:Math.random()*Math.PI*2,h:0.8+Math.random()*0.9});
+}
+scene.add(grasses);
+
+// footprints
+const footGeo=new THREE.PlaneGeometry(0.5,0.9);
+const footMat=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:0.9});
+const feet=[];
+for(let i=0;i<9;i++){
+  const f=new THREE.Mesh(footGeo,footMat);
+  f.rotation.x=-Math.PI/2; f.rotation.z=0.3+Math.random()*0.4;
+  f.position.set(-6+i*1.4,0.06,D*0.05+Math.random()*2);
+  scene.add(f); feet.push(f);
+}
+
+// glow sprite texture
+function glowTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const ctx=c.getContext('2d');
+  const g=ctx.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)');
+  g.addColorStop(0.25,'rgba(120,230,255,0.9)');
+  g.addColorStop(1,'rgba(0,80,160,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+const glowTex=glowTexture();
+
+// foam blobs
+const foamCount=90;
+const foamGeo=new THREE.PlaneGeometry(1,1);
+const foamMat=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0x66e0ff});
+const foams=[];
+for(let i=0;i<foamCount;i++){
+  const m=new THREE.Mesh(foamGeo,foamMat.clone());
+  m.rotation.x=-Math.PI/2; m.visible=false; scene.add(m);
+  foams.push({m,life:0,max:1,x:0,z:0,s:1});
+}
+let foamIdx=0;
+function spawnFoam(x,z,s,life){
+  const f=foams[foamIdx++%foamCount];
+  f.m.visible=true; f.m.position.set(x,0.12,z); f.m.scale.set(s,s,1);
+  f.life=life; f.max=life; f.s=s;
+}
+
+// wash sparkles
+const sparkCount=260;
+const sparkGeo=new THREE.BufferGeometry();
+const sparkPos=new Float32Array(sparkCount*3);
+const sparkCol=new Float32Array(sparkCount*3);
+sparkGeo.setAttribute('position',new THREE.BufferAttribute(sparkPos,3));
+sparkGeo.setAttribute('color',new THREE.BufferAttribute(sparkCol,3));
+const sparkMat=new THREE.PointsMaterial({size:0.55,map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true});
+const sparks=new THREE.Points(sparkGeo,sparkMat); scene.add(sparks);
+const sparkData=[];
+for(let i=0;i<sparkCount;i++) sparkData.push({x:0,z:0,life:0,max:1,ph:Math.random()*Math.PI*2});
+
+// fish
+const fish=new THREE.Mesh(new THREE.ConeGeometry(0.35,1.6,8),
+  new THREE.MeshStandardMaterial({color:0x0e141c,roughness:0.6,metalness:0.4}));
+fish.rotation.z=Math.PI/2; fish.visible=false; scene.add(fish);
+const trailCount=60;
+const trailGeo=new THREE.BufferGeometry();
+const trailPos=new Float32Array(trailCount*3);
+trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
+const trailMat=new THREE.PointsMaterial({size:0.5,map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0x7fe8ff});
+const trail=new THREE.Points(trailGeo,trailMat); scene.add(trail);
+const trailData=[]; for(let i=0;i<trailCount;i++) trailData.push({x:0,y:0,z:0,life:0});
+let fishT=-1, fishDur=3.2;
+
+// shooting stars
+const shootCount=2;
+const shoots=[];
+for(let i=0;i<shootCount;i++){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(2*3),3));
+  const m=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xcfe8ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending}));
+  scene.add(m); shoots.push({m,life:0,max:1.4,start:new THREE.Vector3(),end:new THREE.Vector3()});
+}
+let shootTimer=2.5;
+
+// mist
+const mistMat=new THREE.MeshBasicMaterial({color:0x9fc8e8,transparent:true,opacity:0.05,depthWrite:false});
+const mists=[];
+for(let i=0;i<4;i++){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(30,3),mistMat.clone());
+  m.rotation.x=-Math.PI/2; m.position.set(0,0.6,D*0.1); scene.add(m); mists.push(m);
+}
+
+// ---------- camera orbit ----------
+let theta=0.6, phi=0.72, radius=46, auto=true;
+let drag=false, lastX=0,lastY=0;
+const el=renderer.domElement;
+el.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;auto=false;});
+addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-lastX)*0.005;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*0.003,0.35,1.15);lastX=e.clientX;lastY=e.clientY;});
+addEventListener('pointerup',()=>drag=false);
+el.addEventListener('wheel',e=>{radius=THREE.MathUtils.clamp(radius+e.deltaY*0.03,22,80);},{passive:true});
+
+// ---------- audio ----------
+let audioCtx=null, master=null;
+const hint=document.getElementById('hint');
+hint.addEventListener('click',()=>{
+  if(audioCtx){hint.classList.add('hidden');return;}
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  master=audioCtx.createGain(); master.gain.value=0.0; master.connect(audioCtx.destination);
+  const len=audioCtx.sampleRate*4;
+  const buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  const surf=audioCtx.createBufferSource(); surf.buffer=buf; surf.loop=true;
+  const lp=audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420;
+  const sg=audioCtx.createGain(); sg.gain.value=0.5;
+  surf.connect(lp).connect(sg).connect(master); surf.start();
+  const wind=audioCtx.createBufferSource(); wind.buffer=buf; wind.loop=true; wind.playbackRate.value=0.6;
+  const bp=audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=900; bp.Q.value=0.6;
+  const wg=audioCtx.createGain(); wg.gain.value=0.18;
+  wind.connect(bp).connect(wg).connect(master); wind.start();
+  master.gain.linearRampToValueAtTime(0.35,audioCtx.currentTime+2);
+  hint.classList.add('hidden');
+});
+
+// ---------- grain ----------
+const grain=document.getElementById('grain');
+grain.width=160; grain.height=90;
+const gctx=grain.getContext('2d');
+function drawGrain(){
+  const img=gctx.createImageData(160,90);
+  for(let i=0;i<img.data.length;i+=4){
+    const v=Math.random()*255;
+    img.data[i]=v;img.data[i+1]=v;img.data[i+2]=v;img.data[i+3]=255;
+  }
+  gctx.putImageData(img,0,0);
+}
+
+// ---------- composer ----------
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.55,0.7,0.55);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---------- animation ----------
+const clock=new THREE.Clock();
+let t=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05); t+=dt;
+  seaMat.uniforms.t.value=t;
+  skyMat.uniforms.t.value=t;
+  stars.material.opacity=0.75+Math.sin(t*1.7)*0.15;
+  milky.material.opacity=0.55+Math.sin(t*0.9+2)*0.12;
+
+  // waves spawn foam
+  if(Math.random()<dt*6){
+    const x=-W/2+Math.random()*W, z=-D*0.25+Math.random()*D*0.3;
+    spawnFoam(x,z,1.5+Math.random()*2.5,0.9+Math.random()*0.8);
+  }
+  // wash sparkles
+  if(Math.random()<dt*10){
+    const s=sparkData[Math.floor(Math.random()*sparkCount)];
+    s.x=-W/2+Math.random()*W; s.z=D*0.02+Math.random()*D*0.18; s.life=s.max=0.8+Math.random()*0.9;
+  }
+  for(const s of sparkData){
+    if(s.life>0){
+      s.life-=dt;
+      const k=Math.max(s.life/s.max,0);
+      sparkPos[sparkData.indexOf(s)*3]=s.x;
+      sparkPos[sparkData.indexOf(s)*3+1]=0.15;
+      sparkPos[sparkData.indexOf(s)*3+2]=s.z+Math.sin(t*3+s.ph)*0.3;
+      const c=k*(0.5+0.5*Math.sin(t*8+s.ph));
+      sparkCol[sparkData.indexOf(s)*3]=0.2*c; sparkCol[sparkData.indexOf(s)*3+1]=0.8*c; sparkCol[sparkData.indexOf(s)*3+2]=1.0*c;
+    } else { sparkCol[sparkData.indexOf(s)*3]=0;sparkCol[sparkData.indexOf(s)*3+1]=0;sparkCol[sparkData.index

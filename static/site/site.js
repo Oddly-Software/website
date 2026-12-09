@@ -349,3 +349,77 @@
       status.textContent = "Search is not available right now. The dev log lists every post.";
     });
 })();
+
+(function () {
+  "use strict";
+
+  /* Benchmarks: answers and thinking load when their fold-out opens (some are hundreds of
+     kilobytes), shown as plain text and never run. The results cards sort and filter. */
+  function benchmarkTexts() {
+    var boxes = document.querySelectorAll("details.bm-text[data-src]");
+    Array.prototype.forEach.call(boxes, function (box) {
+      box.addEventListener("toggle", function () {
+        if (!box.open || box.getAttribute("data-loaded")) {
+          return;
+        }
+        box.setAttribute("data-loaded", "1");
+        var pre = document.createElement("pre");
+        var code = document.createElement("code");
+        code.textContent = "Loading...";
+        pre.appendChild(code);
+        box.appendChild(pre);
+        fetch(box.getAttribute("data-src")).then(function (r) {
+          if (!r.ok) {
+            throw new Error(r.status);
+          }
+          return r.text();
+        }).then(function (text) {
+          code.textContent = text;
+        }).catch(function () {
+          code.textContent = "Could not load this text; use the plain text link above.";
+          box.removeAttribute("data-loaded");
+        });
+      });
+    });
+  }
+
+  function benchmarkCards() {
+    var tools = document.querySelector("[data-bm-tools]");
+    var list = document.querySelector("[data-bm-cards]");
+    if (!tools || !list) {
+      return;
+    }
+    tools.hidden = false;
+    var sortKey = "answer";
+    var show = "all";
+    function apply() {
+      var items = Array.prototype.slice.call(list.children);
+      items.sort(function (a, b) {
+        return parseFloat(b.getAttribute("data-" + sortKey)) - parseFloat(a.getAttribute("data-" + sortKey));
+      });
+      items.forEach(function (li) {
+        li.hidden = show !== "all" && li.getAttribute("data-result") !== show;
+        list.appendChild(li);
+      });
+      Array.prototype.forEach.call(tools.querySelectorAll("button"), function (b) {
+        var on = b.getAttribute("data-sort") === sortKey || b.getAttribute("data-show") === show;
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+    tools.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) {
+        return;
+      }
+      if (b.hasAttribute("data-sort")) {
+        sortKey = b.getAttribute("data-sort");
+      } else if (b.hasAttribute("data-show")) {
+        show = b.getAttribute("data-show");
+      }
+      apply();
+    });
+  }
+
+  benchmarkTexts();
+  benchmarkCards();
+})();

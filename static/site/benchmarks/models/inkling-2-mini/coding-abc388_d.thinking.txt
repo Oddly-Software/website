@@ -1,0 +1,78 @@
+We need answer with code only inside delimiters. Need solve algorithm.
+
+Problem: N aliens, alien i becomes adult exactly i years later. At time i (after i years?) when someone becomes adult, every adult who has at least one stone gives exactly one stone to the newly adult alien. We need stones each alien after N years.
+
+Aliens become adults at times 1..N (alien 1 at year1, ..., alien N at year N). Initially all minors with A_i stones. At time t, alien t becomes adult. Adults are aliens 1..t (since alien k adult at time k). Each adult (including newly adult? Important: "every adult who has at least one stone gives exactly one stone as a congratulatory gift to the alien who has just become an adult." At the moment when someone becomes adult, does the newly adult count as adult? Sample: N=4, A=(5,0,9,3).
+After 1 year: (5,0,9,3). Alien1 becomes adult at year1. Is alien1 an adult and has 5 stones; does he give to himself? No change, so at time t, the newly adult is not included in donors? Or donors are every adult who has at least one stone, but the alien who has just become adult maybe not including self? In sample after 2 years: (4,1,9,3). Alien2 becomes adult at year2. Adults before = alien1 (has5). Gift to alien2: alien1 gives 1 -> (4,1,9,3). Good. If alien2 also counted as adult with 0 stones (no gift because no stones), no effect. After 3 years: alien3 becomes adult. Adults before = alien1 (4), alien2 (1). Both have stones, give one each to alien3: alien1->3, alien2->0, alien3 9+2=11. Sample (3,0,11,3). Good. After 4 years: alien4 adult. Adults before = alien1 (3), alien2 (0), alien3 (11). Give to alien4: alien1->2, alien3->10, alien4 3+2=5. Sample (2,0,10,5). Newly adult not donor; donors are adults other than newly? Actually alien1 and alien3 are adults and donate. Alien2 has 0 no gift. Alien4 just became adult but not counted as donor (and receives). Good.
+
+Need compute final stones for all. N up to 5e5, A up to 5e5. Need efficient algorithm.
+
+We process time t=1..N. We have current stones c[i]. At time t, newly adult alien t with stone c[t]. Donors: all adult i<t with c[i]>0 (including maybe alien t? no not yet adult? It becomes adult exactly then; but newly adult should receive only, not give. In sample, newly adult's initial stone remains plus received). Each donor gives 1 stone: c[i] -=1; c[t] += number of donors. After processing, alien t is adult from next step.
+
+Naive O(N^2) too big. Need data structure to find all adults with c[i]>0 up to t-1 and decrement each by 1. This is like 1D segment tree / priority queue. We need track stones and at each time t, all active adults (1..t-1) with positive stones decrement by 1. Then collect rounds.
+
+Observation: Each alien i once becomes adult at time i, then for times t=i+1..N, if alive (has stones at start of time t), it donates one stone each time, losing 1 per year. Its stone amount after time N can be derived. Let's analyze independently.
+
+Let a_i = A_i. Alien i: initially a_i at time 0. It becomes adult at time i (before giving at that time? It receives gifts at time i from adults 1..i-1). During times t=1..i-1 (before becoming adult), aliens 1..t-1 may donate to alien t. Alien t is minor and can receive gifts from any adult 1..t-1 (adults, i.e. time < i? Actually gifts at time t occur after t? The gift to alien t happens at time t; alien t is becoming adult then. Before t, no gifts to alien t because no one else becomes adult? At time t exactly, donors are adults (previous aliens) and recipient alien t. So alien i receives from aliens j<i at time i. Additionally, aliens j<i may have donated to aliens k=j+1..i-1 earlier, reducing their stones.
+
+Process sequentially: At time t, donors i<t with c[i]>0 each give 1 to t. Total donations D_t = #{i<t: c[i]>0}. Recipient c[t] += D_t; donors c[i] -=1 (if >0). Then status.
+
+Need final c[i] for all i after N. Since donations only move from older adults to newer adult recipient, alien i receives gifts at time i from adults <i, then loses 1 stone at each future time t=i+1..N if positive at start of t.
+
+We can compute total gifts received by alien t: D_t = number of j<t with c[j]>0 at start of time t. Then final stones for alien i:
+c[i] final = a_i + D_i - (number of times alien i is positive at start of time t for t=i+1..N). But if alien i becomes adult at time i, at start of time t>i, c[i] = a_i + D_i - (t-i) if survived? Because each future time t, if c[i]>0 at start, donor and decrement. It loses 1 as long as it is positive at start. It becomes 0 after losing from 1 to 0; then no longer positive (at start next time c=0) so stops. Need count L_i = number of future times t=i+1..N such that c[i] at start of t > 0. Starting s_i = a_i + D_i at time i (after receiving). For t=i+1,...,N, c_start = s_i - (t-i-1) (because one decrement each prior future time), positive while >0. So L_i = min(N-i, max(s_i,0))? Let's define s_i = a_i + D_i. If s_i>0, it will be positive at start of first s_i future years? For t=i+1 start amount s_i; if s_i>0, donor, after decrement s_i-1. At t=i+2 start amount s_i-1; positive if s_i-1>0. So number of positive starts until amount reaches 0 = s_i, provided enough future years. L_i = min(N-i, s_i). Then final c[i] = s_i - L_i = max(0, s_i - (N-i))? Since if s_i <= N-i, final = s_i - s_i =0? Wait if alien survives exactly s_i future years and after last donor becomes 0, final = 0. If s_i > N-i, final = s_i - (N-i). So final c[i] = max(0, s_i - (N-i))? Since L_i = min(N-i,s_i), final = s_i - min(N-i,s_i) = max(0, s_i-(N-i)). Yes.
+
+Check sample: N=4. Compute D_i.
+i1: D1=0 (no adults). s1=5. L1=min(3,5)=3 final=2. sample 2. i2: D2 = # j<2 positive at start time2. Before time2, adults j=1 with c1=5>0 => D2=1. s2=0+1=1. L2=min(2,1)=1 final=0. sample0. i3: D3 = # j<3 positive at start time3. Time1 no change, time2: alien1 donor (c1 5->4), alien2 recipient (c2=1), donors before time3: alien1 c=4>0, alien2 c=1>0 => D3=2. s3=9+2=11. L3=min(1,11)=1 final=10. sample10. i4: D4 = # j<4 positive at start time4. Before time4 after time3: alien1 c=3>0, alien2 c=0, alien3 c=11>0 => D4=2. s4=3+2=5. L4=min(0,5)=0 final=5. sample5. Good.
+
+So core is compute D_t for all t. D_t = number of j<t with positive current stones at start of time t. Current stones for adults after their birth decrease by 1 each subsequent time (if positive). Need efficient count over j<t of c[j] >0 at time t. Since each adult j starts with s_j at time j, and decreases by 1 at each future time if positive. At time t, j is positive if j<t and s_j > (t-j-1)? Let's derive: at start of time t (after time t-1 processed), for adult j (j<t), start amount = s_j - (t-1-j)?? Need precise.
+
+At time j (birth/adult), recipient receives D_j. What is s_j? We define s_j = a_j + D_j after receiving at time j. Then from time j to t (start of time t), number of prior future donor-events for j: times j+1,...,t-1? Wait adult j at time j receives gifts and also perhaps gives at same time? In sample alien1 at time1: no gifts, does not give at time1 (newly adult not donor). At time2, alien1 gives. So alien j gives at start of times t=j+1,...,N if positive at start. At start of time t, alien j's current amount = s_j - (number of times j donated in times j+1..t-1). Donations occur in times j+1..t-1 for adult j if at start of that time amount >0. For adult j, it will donate each time while positive. If s_j=k, then for time j+1 start amount k (>0), donate; after time j+1 amount k-1. At time j+2 start amount k-1; >0 iff k>1. So at start of time t, amount = s_j - (t - (j+1)) = s_j - (t-j-1) if not fallen to 0? Actually if t-j-1 < s_j, amount = s_j-(t-j-1). If t-j-1 >= s_j, amount =0 (it was decremented to 0 at time j+s_j? Let's see if s_j=1, j+1 start=1, donor -> after time j+1 amount0. At time t=j+2 start amount 0; formula s_j-(t-j-1)=1-(1)=0. If s_j=1,t=j+2, okay 0. If s_j=1,t=j+3, formula=1-2=-1, wrong; actual after start amount 0 then doesn't donate at j+2 (not positive), after time j+2 amount remains 0, formula should max(0, s_j-(t-j-1)) but for next time, when amount=0, doesn't donate, so stays 0. So current amount at start of t = max(0, s_j - (t-j-1))? Check for s=1,t=j+4: max(0,1-3)=0. Good. But is the formula for t=j+1: max(0,s-0)=s. Good.
+
+Positive at start of time t (j<t) iff s_j - (t-j-1) > 0 iff s_j > t-j-1 iff s_j + j + 1 > t? Since s_j > t-j-1 -> s_j + j + 1 > t. Let r_j = s_j + j (or s_j + j + 1). Condition r_j > t-1? Let's find convenient: positive iff s_j > t - j - 1. Rearranged (s_j + j + 1) > t. Let q_j = s_j + j + 1. Then positive at time t iff q_j > t (and j<t). Nice. Because q_j = s_j+j+1. For s=1,j=1,q=3; positive at t=2? q=3>2 yes; t=3? q=3>3 false. At alien1 after time1 s=5, q=7; positive at t2,3,4? q=7>4 yes, t5 q>5 yes (but N=4). It gives each time 2..4? Actually alien1 with s=5, future times 2,3,4 only, positive yes 3. q=7 > t up to6, fine.
+
+But careful: q_j depends on s_j = a_j + D_j, and D_j is number of prior adults positive at time j. This is recursive but can compute chronological. Need maintain set of adults j<t with q_j > t? Since q_j = s_j + j + 1, but s_j depends on D_j, which depends on prior q's. For each j, s_j = a_j + D_j. Then q_j = a_j + D_j + j + 1. At time t, D_t = # {i<t : q_i > t}? Wait positive at start of time t iff q_i > t? Let's verify condition with q_i = s_i+i+1. At time t, i<t, positive iff s_i > t-i-1 iff s_i+i+1 > t iff q_i > t. Yes independent of t-i. Nice! Wow.
+
+Then D_t = count of i<t with q_i > t. But q_i = a_i + D_i + i + 1. D_i = count of i'<i with q_{i'} > i. Because time i recipient is alien i, donors are previous adults positive at start time i. q_{i'} > i condition. This recurrence seems computable in O(N log N): process i from1 toN; maintain data structure of q_j for j<i; D_i = number of j<i with q_j > i; s_i = a_i + D_i; q_i = s_i + i +1 = a_i + D_i + i + 1. Then final c_i = max(0, s_i - (N-i))? Earlier final = max(0, s_i - (N-i)). But also can be q_i... Let's use s_i.
+
+Check with sample: i1: no prior, D1=0, s1=5, q1=5+0+1+1=7? Wait q_i = s_i + i + 1 =5+1+1=7. But formula positive iff q_i > t. At time t=2, q1=7>2 yes. At time t=7? not relevant.
+i2: prior i1 q1=7 >2 => D2=1, s2=0+1=1, q2=1+2+1=4. At time t=3, prior q1=7>3,q2=4>3 => D3=2. s3=9+2=11,q3=11+3+1=15. At time4, q1=7>4,q2=4>4? 4>4 false, q3=15>4 => D4=2. good. q2=4; positive at time3 only? At time3 q2=4>3 yes; at time4 q2=4>4 false. Exactly gives one gift at time3, then zero. Good.
+
+Need ensure for D_i: count q_j > i among j<i. q_j can be as low as? s_j >=0 (a,D≥0), q_j = s_j+j+1 ≥ j+1. Since i>j, threshold i can be greater or less than q_j. Count via sorted structure. N up to5e5, q_j range up to a_i + D_i + i+1. D_i≤i-1≤5e5, a≤5e5, q≤~1.1e6? Actually a 5e5, i 5e5, D i-1 up to5e5, q≤1.5e6ish. We can use Fenwick/BIT over q values (or threshold counts) to count q_j > t. Since q_j can be negative? no. Max ~ a_i + (i-1)+i+1 = a_i+2i ≤5e5+1e6=1.5e6 (N=5e5, a=5e5 => 1.5e6). BIT size ~2e6 okay. Simpler: maintain balanced sorted list / multiset and count > t. In Python, use bisect on sorted list of q_j; but q_j inserted and need count greater than i among previous. If maintain sorted list of all q_j (j<i), bisect_right(list, i) gives count of elements ≤ i; D = (i-1) - pos_le. Since list length=i-1. Insertion into sorted list O(N) via bisect.insort (list insertion O(N)) too slow for 5e5. Use Fenwick with coordinate q values. Or use heap? Let's design.
+
+Option: Fenwick tree of counts by x=q_j. Need D_i = total_prev - prefix_count(i) where prefix_count(i)=#{q_j ≤ i}. We insert q_j after computing. Fenwick supports prefix sum and add. Max q maybe let's compute safely: D_i ≤ i-1. s_i=a_i+D_i ≤5e5 + i-1. q_i = s_i+i+1 = a_i + (i-1) + i +1 = a_i+2i ≤5e5+2N ≤5e5+1e6=1.5e6. So size N*2 + maxA + 5 maybe 1.5e6+ small. Fenwick operations O(log M) ~21, fine. Need coordinate maybe q_j up to (max_a + 2N + 2). BIT length = max_a+2N+5 (1,500,003) ~ 1.5m, ints. Good.
+
+But wait q_i could be less than i? q_i≥i+1, always > i. Positive for next times. Good.
+
+Then final answer B_i = max(0, s_i - (N-i)). Is that all? Let's test with samples manually maybe. Sample2 N=5 A=4 6 7 2 5.
+Compute i1: D1=0 s1=4 q1=4+1+1=6.
+i2: q1=6>2 =>D2=1 s2=7 q2=7+2+1=10.
+i3: q1=6>3, q2=10>3 =>D3=2 s3=9 q3=9+3+1=13.
+i4: q1=6>4,q2=10>4,q3=13>4 =>D4=3 s4=2+3=5 q4=5+4+1=10.
+i5: q1=6>5,q2=10>5,q3=13>5,q4=10>5 =>D5=4 s5=5+4=9 q5=9+5+1=15.
+Final: B1=max(0,4-(4))=0? N-i=4, s1=4 ->0 yes sample first0. B2=max(0,7-(3))=4 sample4. B3=max(0,9-(2))=7 sample7. B4=max(0,5-(1))=4 sample4. B5=max(0,9-(0))=9 sample9. Good.
+Sample3 likely.
+
+Need ensure no new aliens after N; after N no changes. Good.
+
+Let's produce final only code block. No explanation. Use fast input. Fenwick class. Complexity O(N log M). Memory O(M). Need be careful with Fenwick prefix: define tree int size. add(x,delta): pos=x+1? Easier coordinate q (>=2) directly index=x (1-based). prefix(x): sum tree[k] k=min(x,size) down. count≤x: prefix(x). add(q,1). Need queries for D_i: prev = i-1; le=prefix(i); D=prev-le. Since threshold i (q_j > i). q_j maybe equality. Good.
+
+Fenwick implementation for q up to maxQ = max(A)+2*N+5 maybe. But if A max=0, q= i+1 up to N+1, size fine.
+
+Initialize s_i array for final, a_i. Loop i from1..N:
+left = i-1
+le = bit.sum(i) # number q_j <= i among inserted (j<i)
+D = left - le
+s = a[i-1] + D
+q = s + i + 1
+bit.add(q,1)
+s_arr.append(s)
+Then final B_i = max(0, s_arr[i-1] - (N-i)). output spaces.
+
+Let's ensure q coordinate doesn't exceed size: maxA + 2*N + 5. If N=1 maxA=500k, size=1,000,000? enough q=500k+0+2=500k+2. Fine.
+
+Let's produce code. No sample solving. Ensure input format. Use sys.stdin.buffer.read().split(). int. If data empty return.
+
+Need note exact output order separated by spaces. Good.
+
+Final answer only code block.

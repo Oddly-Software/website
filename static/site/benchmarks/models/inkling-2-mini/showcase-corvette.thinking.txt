@@ -1,0 +1,62 @@
+The user wants a complete single-file index.html with a procedural 1984 Corvette. This is a huge build. Let me write it carefully but efficiently. I'll build a reasonable C4 using extruded shapes, boxes, lathes, etc.
+
+Key components:
+- Scene, renderer, PMREM studio env (use a simple RoomEnvironment-like custom scene or PMREM from a gradient). Three r128 — use CDN cdnjs three r128 and OrbitControls from unpkg? For r128, OrbitControls from cdnjs: https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js and OrbitControls from unpkg three@0.128.0/examples/js/controls/OrbitControls.js.
+
+- TWEEN.js CDN: https://cdnjs.cloudflare.com/ajax/libs/tween.js/rTween? Actually Tween.js CDN: https://cdn.jsdelivr.net/npm/tween.js@17.0.0/dist/tween.es.js — simpler to use gsap: https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js. Use GSAP.
+
+- Build car with groups:
+  - chassisGroup (static): floor, engine bay, interior, etc.
+  - hoodPivot (clamshell) at front nose bottom.
+  - doorLeft/RightPivot at B-pillar-ish front of door.
+  - hatchPivot at roof hinge (rear glass) — hinge at roof rear edge.
+  - targaPanel group lifts.
+  - headlightPivots — headlight units on hood? In C4 pop-ups are in hood; but clamshell hood tilts... Put headlight pivots within hood group so they move with it. Good.
+
+- LCD canvas texture for dash.
+- Wheels: LatheGeometry rim + tire (TorusGeometry / LatheGeometry for tire profile). Tread lettering via canvas texture.
+
+- Engine: boxes, cylinders, finned valve covers (stacked boxes), intake, air cleaner box, pulleys (cylinders), hoses (TubeGeometry), radiator.
+
+- Environment: create gradient sky via procedural canvas or use THREE.Scene with large sphere + PMREMGenerator.fromScene. Simpler: build a small "studio" scene with emissive boxes (softboxes) and PMREM.
+
+- UI: retro 1984 panel, amber/blue, scanlines, buttons, configurator, callouts.
+
+- Audio: WebAudio synthesized V8 idle — oscillator(s) with low freq + noise. Keep simple.
+
+Camera presets with GSAP tween on camera position + controls.target.
+
+Raycaster hotspots: small glowing spheres at key locations; clicking toggles.
+
+Let me write the code. Must be complete and functional. Keep reasonably detailed but not insanely long. Aim ~1200-1600 lines.
+
+Let me plan car geometry:
+
+Coordinate: car length along X? Let's use X as length axis, forward = -X? OrbitControls fine with any. Let's say forward = +X? Use forward = -Z? I'll use length along X: front at +X, rear at -X. Width along Z, up Y.
+
+Body: ExtrudeGeometry from side profile shape? Easier: create side profile shape in XY plane (X = length, Y = height), extrude along Z (width). That gives slab sides — acceptable with bevel. C4 wedge: side profile from front low nose to tail high-ish deck.
+
+Profile points (side view, X from -2.4 rear to +2.4 front):
+Front nose: (2.4, 0.55), (2.2,0.62), (1.2,0.78) hood line rising slightly, (0.1, 1.05)? Actually cabin sits above. Let's do: hood top ~0.85 at nose, rising to 0.95 near cowl at x=0.4, roofline separate. Rear deck ~0.95 at -2.3.
+
+Let me define body as two extrusions: lower body + hood/clamshell piece. Clamshell hood: extrusion of thin wedge from x=0.5 to x=2.4 as a separate pivoting piece with pivot at front bottom (x=2.35,y=0.45). Actually clamshell tilts forward (hinge at front) — tilts down/forward? "Front-tilting clamshell hood: tilts forward as one giant clamshell piece" — hinge at front nose, opens upward? In C4, hood opens by lifting at front hinge? Actually C4 clamshell opens with hinge at rear? Real C4: front hood pivots at front (nose) — the rear of hood lifts up? No — C4 clamshell: "the entire front upper fender/hood assembly tilts forward as one giant clamshell" — hinge at front nose hinge, rear rises up/forward. So pivot at (x=2.4, y=0.5), rotating about Z axis (width axis... wait Z is width axis; rotation about Z? Width along Z, so hinge axis along Z (width). Rotating about Z axis at front: rear of hood moves up. Positive rotation.x? Axis along Z, rotation about Z: points at larger x (front) rotate toward... we want rear-up. Rotation about Z: Y' = Y cosθ - X sinθ. Point at x=0 (rear, relative -2.4): Y' = Y cosθ - (-2.4) sinθ = Y cosθ + 2.4 sinθ → rises for positive θ. Good: hoodPivot.rotation.z = positive opens.
+
+Doors: pivot at front edge of door (x≈0.35), axis along Y? Door rotates about vertical-ish axis at front of door: hinge axis vertical near x=0.35, door extends rearward (-x). rotation.y positive swings... front hinge, door opens outward: rotation about Y axis, door (extending -X) rotates so rear goes outward (toward +Z or -Z). Left door at z=+half? Let's define left side z=+0.9? Cars: left side in US = driver side. Say driver side z=+0.85 (starboard?) whatever — driver on left, driver = +Z.
+
+Left door opens: rear of door swings toward +Z (outward). Rotation about Y axis: point at relative (dx=-1.5, dz=0). Rotating about Y by angle φ: x' = dx cosφ + dz sinφ? Standard: x' = x cosφ + z sinφ, z' = -x sinφ + z cosφ (for rotation about Y). Point (dx=-1.5, z=0): z' = -(-1.5) sinφ = 1.5 sinφ → positive for φ>0 → moves toward +Z. Yes, left door (driver side, z+): rotation.y = +φ opens. Right door (z-): rear moves toward -Z: φ negative.
+
+Hatch pivot: at roof rear edge (x=-0.35, y=1.35). Rotation about Z axis: rear (x negative relative) should rise: relative point (dx=-1.5, dz=0): Y' = Y cosθ - X sinθ → Y cosθ +1.5 sinθ rises for θ>0. So hatchPivot.rotation.z positive opens. Good.
+
+Targa panel: roof panel group, lifts up: y +=.
+
+Wheels: cylinder lathe. Rim: LatheGeometry profile points. Tire: TorusGeometry with radius, plus canvas sidewall texture — simpler: LatheGeometry tire with radial segments and canvas texture wrap. I'll do tire as LatheGeometry: profile from inner rim edge outward. Tread: torus with tread texture via canvas.
+
+Wheel arch cutouts: body extrusion won't have wheel wells easily; skip cutouts, just place wheels slightly outboard and add wheel arch trim rings (torus segments). Acceptable.
+
+Material: MeshPhysicalMaterial / MeshStandardMaterial with envMap.
+
+Dash LCD canvas: 512x256, draw green bar graph tach, digital speed, fuel/oil/coolant.
+
+Audio: simple.
+
+Write the file now. Keep code organized. Ensure everything defined. Let me write.

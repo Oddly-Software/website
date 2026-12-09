@@ -1,0 +1,48 @@
+Fireworks / Particle Simulator.
+Browser (HTML/CSS/JS).
+Clickable generators (emitters), sinks (absorbers), and fireworks.
+Engaging, fun, beautiful.
+Single self-contained HTML file.
+
+    *   *Canvas API:* Best for high-performance 2D particle systems.
+    *   *Physics:* Velocity, acceleration, gravity, friction, life span.
+    *   *Visuals:* Trails (alpha clearing), colors (HSL for easy cycling), glow effects (shadowBlur or additive blending).
+    *   *UI:* A sidebar or bottom bar to select "tools" (Emitter, Sink, Firework).
+
+    *   *Particle Class:* Position, velocity, color, life, size, type.
+    *   *Emitter:* Spawns particles in a direction or area.
+    *   *Sink:* Pulls particles toward it or deletes them.
+    *   *Firework:* A special sequence (rocket goes up -> explodes into particles).
+    *   *Main Loop:* `requestAnimationFrame`, clear canvas (with trail effect), update particles, draw particles.
+
+    *   *Visual Style:* Dark background, neon colors.
+    *   *Interactivity:*
+        *   Click to place an object.
+        *   Drag to move objects (optional but nice).
+        *   Toggle modes: "Emitter" (continuous stream), "Sink" (black hole), "Firework" (one-shot explosion).
+    *   *Particle Variety:* Sparkles, smoke, fire, stars.
+
+    *   *HTML Structure:* `<canvas>`, `<div id="ui">`.
+    *   *CSS:* Fullscreen canvas, floating UI panel with buttons.
+    *   *JS Logic:*
+        *   `Particle` class: `update()` and `draw()`.
+        *   `Emitter` class: `update()` (spawns new particles).
+        *   `Sink` class: `update()` (applies force to nearby particles).
+        *   `Firework` class: `update()` (handles the rocket phase and the explosion).
+        *   `Manager`: Handles the list of all active objects and particles.
+
+    *   *Trail Effect:* Instead of `clearRect`, use `fillRect` with a low alpha (e.g., `rgba(0,0,0,0.1)`).
+    *   *Colors:* Use HSL. Randomize Hue, keep Saturation/Lightness high.
+    *   *Physics:*
+        *   Gravity: `vy += 0.1`.
+        *   Friction: `vx *= 0.98`, `vy *= 0.98`.
+    *   *Sink Logic:* Calculate distance to sink. If within radius, apply force vector towards sink.
+
+    *   *Issue:* Too many particles will lag.
+    *   *Fix:* Limit max particles (e.g., 2000). Remove dead particles from the array.
+    *   *Issue:* How to distinguish between "Clicking to place" and "Clicking to interact"?
+    *   *Solution:* A "Mode" selector. If "Emitter" is selected, clicking places a persistent emitter. If "Firework" is selected, clicking triggers an explosion at that point.
+
+    *   *Add "Auto-Fire" mode?* Maybe just keep it manual for now to satisfy the "click various types" requirement.
+    *   *Add "Gravity" toggle?* Good for variety.
+    *   *Add "Color Palette" selector?*

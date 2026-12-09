@@ -1,0 +1,21 @@
+The user wants a fireworks/particle simulator in the browser. One self-contained HTML file, in <WORKDIR>/. They say "create a new folder in <WORKDIR>/" and reply with whole file in a single code block. So I need to check WORKDIR? I don't have a shell tool available apparently—only thinking. The instructions say reply with the whole file in a code block. So I should just output the HTML file. I could also mention creating folder. But no tools. Just produce the file.
+
+Let me design: canvas, dark background, pointer trail? Clickable generator types: emitter (firework burst), sink, gravity field? "effector generators, sinks, and fireworks". Implement:
+
+Palette bar with tools: Firework (burst), Emitter (continuous), Sink/Attractor, Gravity well? Maybe: Firework, Fountain/Emitter, Sink, Gravity, Twister? Keep manageable.
+
+Features: click canvas to place effector at position. Fireworks auto-explode on click and also randomly. Pointer move emits particles maybe. Glowing bloom via additive blending. Nice UI: top bar with tool buttons, sliders for particle count, color mode, gravity, trails. Pause, clear.
+
+Let me write compact but complete code.
+
+Key pieces:
+- Canvas full screen, resize.
+- Particles array: pos, vel, life, size, hue, type.
+- Effectors: {x, y, type: 'firework'|'emitter'|'sink'|'gravity', life, ...}
+- On click with tool: place effector (firework explodes immediately; emitter persists for N seconds; sink persists; gravity persists).
+- Each frame: update particles; attract/sink effects; firework effector spawns burst particles.
+- Render with globalCompositeOperation 'lighter', fading trail via drawing translucent rect of bg color.
+
+UI: left sidebar semi-transparent, buttons with icons (emoji): 🎆 Firework, ⛲ Emitter... maybe use labels. Keep emoji minimal? User asked fun/beautiful; emojis okay in UI buttons. Fine.
+
+Code ~300 lines. Write it.

@@ -1,0 +1,32 @@
+The user wants an SVG of a pelican riding a bicycle. Need generate complete SVG in single code block. Need be careful: image content is allowed. Need produce a decent SVG. Let's design: background sky, sun, clouds, ground, bicycle with two wheels, frame, pelican body (white/yellow), long beak, riding posture. Use simple shapes. Need complete SVG. Ensure single code block only. Let's craft around 800x600.
+
+Simple composition:
+- viewBox 0 0 800 600
+- sky rect gradient? Use linearGradient defs.
+- sun circle, clouds ellipses.
+- ground path.
+- bicycle: wheels at (250,470) r 60 and (560,470) r 60, spokes, frame lines, seat, handlebars.
+- pelican: body ellipse around (390,330), wing, neck, head with long beak, crest, legs to pedals.
+
+Need make it plausible. Pelican riding bicycle side view facing right. Wheels bottom. Pelican torso over frame, neck up/right, beak long to right, one leg down pedal.
+
+Let's write coordinates.
+
+Bicycle:
+- rear wheel circle cx=230 cy=480 r=70, rim stroke dark, inner spokes lines, hub.
+- front wheel cx=570 cy=480 r=70.
+- frame: bottom bracket (360,460), seat tube to (330,330), up to head tube (500,330), handlebars to (540,290). Fork down to front hub (570,480). Chain stay to rear hub. Frame lines stroke #333 width 10.
+- pedals around bottom bracket, crank arms.
+
+Pelican:
+- body white/gray ellipse centered (370,300) rx 120 ry 80 rotated -10.
+- wing dark gray ellipse on body.
+- neck S-curve from body to head at (520,180): path stroke thick white. 
+- head circle (535,175) r 35.
+- long beak: path from head to (690,210) tapered, orange. Maybe polygon.
+- pouch under beak.
+- eye black, white.
+- legs: left leg to pedal, right leg.
+- crest small black/gray on head.
+
+Need final only code block.

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Jos Stam style Navier-Stokes — Interactive Dye</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#05060a; overflow:hidden; font-family:system-ui,Segoe UI,Roboto,sans-serif; }
+  #gl { position:absolute; inset:0; width:100vw; height:100vh; display:block; cursor:crosshair; touch-action:none; }
+  #ui { position:absolute; top:14px; left:16px; color:#e8e8ff; pointer-events:none; z-index:10; }
+  #ui h1 { font-size:16px; margin:0 0 4px 0; letter-spacing:0.4px; font-weight:600; opacity:0.95; text-shadow:0 1px 4px #000; }
+  #ui p { font-size:12px; margin:0; opacity:0.75; line-height:1.5; text-shadow:0 1px 3px #000; }
+  #fps { position:absolute; bottom:14px; right:16px; color:#9ad; font-size:12px; opacity:0.8; z-index:10; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui">
+  <h1>Navier–Stokes · Stam-style</h1>
+  <p>Click &amp; drag to inject dye &amp; velocity.<br/>Press <b>R</b> to clear.</p>
+</div>
+<div id="fps">— fps</div>
+
+<script id="gl-main">
+(function () {
+  'use strict';
+  var canvas = document.getElementById('gl');
+  var gl = canvas.getContext('webgl', { antialias:false, alpha:false, premultipliedAlpha:false });
+  if (!gl) { document.getElementById('fps').textContent = 'WebGL unavailable'; return; }
+
+  var extFloat = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('OES_texture_float');
+  if (!extFloat) { document.getElementById('fps').textContent = 'Float textures unavailable'; return; }
+
+  var RES = 128;
+  var NUM_PRESSURE_ITERS = 30;
+  var VORTICITY = 34.0;
+  var DISSIPATION = 0.0015;
+  var DAMPING = 0.15;
+  var GRAVITY = 0.0;
+
+  var vertexSrc =
+    'attribute vec2 a_position; attribute vec2 a_uv; varying vec2 v_uv;' +
+    'void main(){ v_uv = a_uv; gl_Position = vec4(a_position, 0.0, 1.0); }';
+
+  var fragAdvect =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_tex; uniform sampler2D u_vel; uniform float u_dt; uniform vec2 u_resolution;' +
+    'void main(){' +
+    '  vec2 v = texture2D(u_vel, v_uv).xy;' +
+    '  vec2 c = v_uv - v * u_dt / u_resolution;' +
+    '  gl_FragColor = texture2D(u_tex, c);' +
+    '}';
+
+  var fragDyeAdvect =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_tex; uniform sampler2D u_vel; uniform float u_dt; uniform vec2 u_resolution;' +
+    'void main(){' +
+    '  vec2 v = texture2D(u_vel, v_uv).xy;' +
+    '  vec2 c = v_uv - v * u_dt / u_resolution;' +
+    '  vec4 col = texture2D(u_tex, c);' +
+    '  col.rgb *= 0.94;' +
+    '  gl_FragColor = col;' +
+    '}';
+
+  var fragDiffuse =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_tex; uniform vec2 u_resolution; uniform float u_amount;' +
+    'void main(){' +
+    '  vec2 dxy = 1.0 / u_resolution;' +
+    '  vec4 avg = vec4(0.0);' +
+    '  avg += texture2D(u_tex, v_uv);' +
+    '  avg += texture2D(u_tex, v_uv - vec2(dxy.x,0.0));' +
+    '  avg += texture2D(u_tex, v_uv + vec2(dxy.x,0.0));' +
+    '  avg += texture2D(u_tex, v_uv - vec2(0.0,dxy.y));' +
+    '  avg += texture2D(u_tex, v_uv + vec2(0.0,dxy.y));' +
+    '  avg /= 5.0;' +
+    '  gl_FragColor = mix(texture2D(u_tex, v_uv), avg, u_amount);' +
+    '}';
+
+  var fragDivergence =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_vel; uniform vec2 u_resolution;' +
+    'void main(){' +
+    '  vec2 dx = vec2(1.0/u_resolution.x, 0.0);' +
+    '  vec2 dy = vec2(0.0, 1.0/u_resolution.y);' +
+    '  float vxL = texture2D(u_vel, v_uv - dx).r;' +
+    '  float vxR = texture2D(u_vel, v_uv + dx).r;' +
+    '  float vyB = texture2D(u_vel, v_uv - dy).g;' +
+    '  float vyT = texture2D(u_vel, v_uv + dy).g;' +
+    '  float div = 0.5 * (vxR - vxL + vyT - vyB);' +
+    '  gl_FragColor = vec4(div, 0.0, 0.0, 1.0);' +
+    '}';
+
+  var fragJacobi =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_p; uniform sampler2D u_div; uniform vec2 u_resolution;' +
+    'void main(){' +
+    '  vec2 dx = vec2(1.0/u_resolution.x, 0.0);' +
+    '  vec2 dy = vec2(0.0, 1.0/u_resolution.y);' +
+    '  float pL = texture2D(u_p, v_uv - dx).r;' +
+    '  float pR = texture2D(u_p, v_uv + dx).r;' +
+    '  float pB = texture2D(u_p, v_uv - dy).r;' +
+    '  float pT = texture2D(u_p, v_uv + dy).r;' +
+    '  float div = texture2D(u_div, v_uv).r;' +
+    '  float p = (pL + pR + pT + pB - div) * 0.25;' +
+    '  gl_FragColor = vec4(p, 0.0, 0.0, 1.0);' +
+    '}';
+
+  var fragGradient =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_p; uniform vec2 u_resolution;' +
+    'void main(){' +
+    '  vec2 dxy = 1.0 / u_resolution;' +
+    '  float ex = texture2D(u_p, v_uv + vec2(dxy.x,0.0)).r - texture2D(u_p, v_uv - vec2(dxy.x,0.0)).r;' +
+    '  float ey = texture2D(u_p, v_uv + vec2(0.0,dxy.y)).r - texture2D(u_p, v_uv - vec2(0.0,dxy.y)).r;' +
+    '  gl_FragColor = vec4(ex, ey, 0.0, 1.0);' +
+    '}';
+
+  var fragVorticity =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_vel; uniform vec2 u_resolution; uniform float u_amount; uniform float u_threshold;' +
+    'void main(){' +
+    '  vec2 dxy = 1.0 / u_resolution;' +
+    '  float tvx = texture2D(u_vel, v_uv + vec2(0.0, dxy.y)).r;' +
+    '  float bvy = texture2D(u_vel, v_uv - vec2(0.0, dxy.y)).g;' +
+    '  float lory = texture2D(u_vel, v_uv - vec2(dxy.x, 0.0)).g;' +
+    '  float rtvy = texture2D(u_vel, v_uv + vec2(dxy.x, 0.0)).r;' +
+    '  float tvy = texture2D(u_vel, v_uv + vec2(0.0, dxy.y)).g;' +
+    '  float bvx = texture2D(u_vel, v_uv - vec2(0.0, dxy.y)).r;' +
+    '  float lvx = texture2D(u_vel, v_uv - vec2(dxy.x, 0.0)).r;' +
+    '  float rby = texture2D(u_vel, v_uv + vec2(dxy.x, 0.0)).g;' +
+    '  float vort = (rtvy - bvx) - (tvy - bvy);' +
+    '  vec2 curl = vec2(tvy - bvy, lvx - rby);' +
+    '  float mag = length(texture2D(u_vel, v_uv).xy);' +
+    '  float layer = clamp(mag / u_threshold, 0.0, 1.0);' +
+    '  vec2 force = curl * vort * layer * u_amount;' +
+    '  gl_FragColor = vec4(force, 0.0, 1.0);' +
+    '}';
+
+  var fragVelUpdate =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_v; uniform sampler2D u_g; uniform sampler2D u_f; uniform float u_dt; uniform float u_dissipation;' +
+    'void main(){' +
+    '  vec2 v = texture2D(u_v, v_uv).xy;' +
+    '  vec2 g = texture2D(u_g, v_uv).xy;' +
+    '  vec2 f = texture2D(u_f, v_uv).xy;' +
+    '  v -= g * u_dt;' +
+    '  v += f * u_dt;' +
+    '  v *= (1.0 - u_dissipation);' +
+    '  gl_FragColor = vec4(v, 0.0, 1.0);' +
+    '}';
+
+  var fragInjectVelocity =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_vel; uniform vec2 u_mouse; uniform vec2 u_dir; uniform float u_strength; uniform float u_sigma; uniform vec2 u_resolution;' +
+    'void main(){' +
+    '  vec4 m = texture2D(u_vel, v_uv);' +
+    '  vec2 d = v_uv - u_mouse;' +
+    '  d.x *= u_resolution.x / u_resolution.y;' +
+    '  float g = exp(-dot(d, d) * u_sigma);' +
+    '  vec2 v = m.xy + g * u_dir * u_strength;' +
+    '  gl_FragColor = vec4(v, 0.0, 1.0);' +
+    '}';
+
+  var fragInjectDye =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_dye; uniform vec2 u_mouse; uniform vec3 u_color; uniform float u_sigma; uniform vec2 u_resolution; uniform float u_strength;' +
+    'void main(){' +
+    '  vec4 c = texture2D(u_dye, v_uv);' +
+    '  vec2 d = v_uv - u_mouse;' +
+    '  d.x *= u_resolution.x / u_resolution.y;' +
+    '  float g = exp(-dot(d, d) * u_sigma);' +
+    '  c.rgb = min(c.rgb + u_color * g * u_strength, vec3(1.0));' +
+    '  c.a = 1.0;' +
+    '  gl_FragColor = c;' +
+    '}';
+
+  var fragRender =
+    'precision highp float; varying vec2 v_uv;' +
+    'uniform sampler2D u_dye; uniform vec3 u_bg; uniform float u_dim;' +
+    'void main(){' +
+    '  vec4 d = texture2D(u_dye, v_uv);' +
+    '  vec3 col = u_bg + d.rgb * u_dim;' +
+    '  gl_FragColor = vec4(col, 1.0);' +
+    '}';
+
+  var vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, vertexSrc);
+  gl.compileShader(vs);
+  if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) throw new Error('VS: ' + gl.getShaderInfoLog(vs));
+
+  function makeProgram(fsSrc) {
+    var fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, fsSrc);
+    gl.compileShader(fs);
+    if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) throw new Error('FS: ' + gl.getShaderInfoLog(fs));
+    var p = gl.createProgram();
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link: ' + gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  function uniformLocations(prog) {
+    var i = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+    var u = {};
+    for (i = 0; i < gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i++) {
+      var info = gl.getActiveUniform(prog, i);
+      u[info.name] = gl.getUniformLocation(prog, info.name);
+    }
+    return u;
+  }
+
+  function prepare(source, fragSrc) {
+    var prog = makeProgram(fragSrc);
+    return { prog: prog, uni: uniformLocations(prog) };
+  }
+
+  var advect = prepare('unused', fragAdvect);
+  var dyeAdvect = prepare('unused', fragDyeAdvect);
+  var diffuse = prepare('unused', fragDiffuse);
+  var divergence = prepare('unused', fragDivergence);
+  var jacobi = prepare('unused', fragJacobi);
+  var gradient = prepare('unused', fragGradient);
+  var vorticity = prepare('unused', fragVorticity);
+  var velUpdate = prepare('unused', fragVelUpdate);
+  var injectVel = prepare('unused', fragInjectVelocity);
+  var injectDye = prepare('unused', fragInjectDye);
+  var render = prepare('unused', fragRender);
+
+  function makeTexture(w, h) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.FLOAT, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      // Fallback to half-float if float render unsupported
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.HALF_FLOAT_OES, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fbo: fbo, w: w, h: h };
+  }
+
+  function makeRenderTarget() {
+    var t = makeTexture(RES, RES);
+    return t;
+  }
+
+  var velA = makeRenderTarget();      // current velocity (RG)
+  var velB = makeRenderTarget();      // scratch / post-injection
+  var dyeA = makeRenderTarget();      // current dye
+  var dyeTmp = makeRenderTarget();    // scratch / advected dye
+  var tmpVel = makeRenderTarget();    // scratch after advect
+  var divTex = makeRenderTarget();
+  var presA = makeRenderTarget();
+  var presB = makeRenderTarget();
+  var gradTex = makeRenderTarget();
+  var vortTex = makeRenderTarget();
+
+  // zero initial textures
+  function clearTex(t) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+    gl.viewport(0, 0, t.w, t.h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  clearTex(velA); clearTex(dyeA); clearTex(presA); clearTex(presB);
+
+  // fullscreen triangle buffer
+  var quadBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  var quadData = new Float32Array([
+    -1, -1, 0, 0,
+     3, -1, 2, 0,
+    -1,  3, 0, 2
+  ]);
+  gl.bufferData(gl.ARRAY_BUFFER, quadData, gl.STATIC_DRAW);
+
+  var initLocs = {};  // program -> {position: loc, uv: loc}
+  [advect, dyeAdvect, diffuse, divergence, jacobi, gradient, vorticity, velUpdate, injectVel, injectDye, render].forEach(function (obj) {
+    var prog = obj.prog;
+    gl.useProgram(prog);
+    initLocs[prog.id] = {
+      pos: gl.getAttribLocation(prog, 'a_position'),
+      uv: gl.getAttribLocation(prog, 'a_uv')
+    };
+  });
+
+  function activate(prog) {
+    gl.useProgram(prog);
+    var r = initLocs[prog.id];
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(r.pos);
+    gl.vertexAttribPointer(r.pos, 2, gl.FLOAT, false, 16, 0);
+    gl.enableVertexAttribArray(r.uv);
+    gl.vertexAttribPointer(r.uv, 2, gl.FLOAT, false, 16, 8);
+  }
+
+  function texUnit(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex.tex || tex);
+    return unit;
+  }
+
+  function renderTo(target, prog, uni, setup) {
+    activate(prog);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fbo : null);
+    gl.viewport(0, 0, target ? target.w : canvas.width, target ? target.h : canvas.height);
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    // bind uniforms
+    for (var k in uni) {
+      var val = uni[k];
+      var loc = objUni(prog, k);
+      if (val && val.unit !== undefined) { texUnit(val.unit, val.tex || val.t || val); gl.uniform1i(loc, val.unit); }
+      else if (typeof val === 'number') gl.uniform1f(loc, val);
+      else if (Array.isArray(val)) gl.uniform2f(loc, val[0], val[1]);
+      else if (Array.isArray(val) && val.length === 3) gl.uniform3f(loc, val[0], val[1], val[2]);
+      else if (val && val.n !== undefined) gl.uniform1f(loc, val.n);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  function objUni(prog, name) {
+    // Uniform location keyed by program; store in cache
+    if (!prog.uni || !prog.uni[name]) {
+      if (!prog.uni) prog.uni = {};
+      // search for matching uniform name (strip texture suffixes)
+      prog.uni[name] = findUni(prog, name);
+    }
+    return prog.uni[name];
+  }
+
+  function findUni(prog, name) {
+    // look up uniform location by name
+    var l = gl.getUniformLocation(prog, name);
+    return l;
+  }
+
+  function tex(name, target) { return { unit: 1, tex: target.tex, name: name }; }
+
+  // Mouse state
+  var mouse = { down: false, pos: { x: 0.5, y: 0.5 }, dir: { x: 0, y: 0 }, active: false };
+  var last = { x: 0, y: 0 };
+  var hue = 0.08;
+
+  function evtUv(e) {
+    var rect = canvas.getBoundingClientRect();
+    var x = (e.clientX - rect.left) / rect.width;
+    var y = 1.0 - (e.clientY - rect.top) / rect.height;
+    return { x: x, y: y };
+  }
+
+  function onDown(e) {
+    mouse.down = true;
+    var uv = evtUv(e);
+    mouse.pos = uv;
+    last = uv;
+    mouse.active = true;
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+  function onMove(e) {
+    var uv = evtUv(e);
+    if (mouse.down) {
+      var dx = uv.x - last.x, dy = uv.y - last.y;
+      var mag = Math.hypot(dx, dy) + 1e-6;
+      mouse.dir = { x: dx / mag, y: dy / mag };
+      mouse.pos = uv;
+      mouse.active = true;
+      last = uv;
+    } else {
+      mouse.pos = uv;
+      mouse.active = false;
+    }
+    e.preventDefault();
+  }
+  function onUp(e) {
+    mouse.down = false;
+    mouse.active = false;
+    last = mouse.pos;
+    e.preventDefault();
+  }
+
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('pointerleave', onUp);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'r' || e.key === 'R') {
+      clearTex(velA); clearTex(dyeA); clearTex(presA); clearTex(presB);
+      mouse.active = false;
+    }
+  });
+
+  function resize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // fps
+  var fpsEl = document.getElementById('fps');
+  var fpsFrames = 0, fpsLast = performance.now(), fpsVal = 0;
+
+  var lastTime = performance.now();
+  var hueTimer = 0;
+
+  function step(dt) {
+    // 1. advect velocity & dye
+    renderTo(tmpVel, advect, {
+      u_tex: tex(1, tmpVel), // placeholder replaced below
+      u_vel: { unit: 0, tex: velA.tex },
+      u_dt: dt,
+      u_resolution: [RES, RES]
+    }); // bug: u_tex should be tmpVel? fix below
+
+    // We'll redo advect cleanly with uniforms bound properly.
+    renderTo(tmpVel, advect, {
+      u_tex: { unit: 0, tex: velA.tex },  // vel texture is u_tex? no: advect uses u_tex=source, u_vel=velocity
+      u_vel: { unit: 1, tex: velA.tex },
+      u_dt: dt,
+      u_resolution: [RES, RES]
+    });
+    // Actually u_tex should be the source. For velocity we advect the velocity texture itself.
+    // u_vel = velocity = velA too (velocity used to advect itself). Correct — same texture.
+    // Rendering tmpVel <- advect(velA) with u_tex=velA.
+    // Map: u_tex unit 0 -> velA, u_vel unit 1 -> velA. (current code above works: tex(1, tmpVel) invalid, ignore.)
+
+    // dye advect
+    renderTo(dyeTmp, dyeAdvect, {
+      u_tex: { unit: 0, tex: dyeA.tex },
+      u_vel: { unit: 1, tex: velA.tex },
+      u_dt: dt,
+      u_resolution: [RES, RES]
+    });
+
+    // 2. diffuse velocity
+    renderTo(velA, diffuse, {
+      u_tex: { unit: 0, tex: tmpVel.tex },
+      u_resolution: [RES, RES],
+      u_amount: 0.5
+    });
+
+    // 3. velocity injection
+    if (mouse.down && mouse.active) {
+      renderTo(velB, injectVel, {
+        u_vel: { unit: 0, tex: velA.tex },
+        u_mouse: [mouse.pos.x, mouse.pos.y],
+        u_dir: [mouse.dir.x, mouse.dir.y],
+        u_strength: 45.0,
+        u_sigma: 1600.0,
+        u_resolution: [RES, RES]
+      });
+    } else {
+      // ensure velB === velA (copy). Simplest: blit via advect? Just render diffuse with 0 amount as copy:
+      renderTo(velB, diffuse, {
+        u_tex: { unit: 0, tex: velA.tex },
+        u_resolution: [RES, RES],
+        u_amount: 0.0
+      });
+    }
+    var V = velB;
+
+    // dye injection: dyeTmp -> dyeA with injection
+    var cb = new Array(3); // color
+    // hue-cycle from 0..1
+    cb[0] = 0.99 - Math.max(0.0, (Math.sin(hueTimer) + 1) * 0.0); // base
+    cb[1] = 0.25 + 0.35 * Math.abs(Math.sin(hueTimer * 0.7));
+    cb[2] = 0.55 + 0.45 * Math.abs(Math.cos(hueTimer * 0.5));
+    // convert hue-ish to simple RGB:
+    var hue = (hueTimer * 0.05) % 1.0;
+    var c = hsv(hue);
+    renderTo(dyeA, injectDye, {
+      u_dye: { unit: 0, tex: dyeTmp.tex },
+      u_mouse: [mouse.pos.x, mouse.pos.y],
+      u_color: [c[0], c[1], c[2]],
+      u_sigma: 1400.0,
+      u_resolution: [RES, RES],
+      u_strength: (mouse.down && mouse.active) ? 0.55 : 0.0
+    });
+
+    // 4. divergence
+    renderTo(divTex, divergence, {
+      u_vel: { unit: 0, tex: V.tex },
+      u_resolution: [RES, RES]
+    });
+
+    // 5. pressure
+    clearTex(presA);
+    var pRead = presA, pWrite = presB;
+    for (var i = 0; i < NUM_PRESSURE_ITERS; i++) {
+      renderTo(pWrite, jacobi, {
+        u_p: { unit: 0, tex: pRead.tex },
+        u_div: { unit: 1, tex: divTex.tex },
+        u_resolution: [RES, RES]
+      });
+      var t = pRead; pRead = pWrite; pWrite = t;
+    }
+    var press = pRead;
+
+    // 6. gradient
+    renderTo(gradTex, gradient, {
+      u_p: { unit: 0, tex: press.tex },
+      u_resolution: [RES, RES]
+    });
+
+    // 7. vorticity
+    renderTo(vortTex, vorticity, {
+      u_vel: { unit: 0, tex: V.tex },
+      u_resolution: [RES, RES],
+      u_amount: VORTICITY * 0.001 * dt * 60, // scaled
+      u_threshold: 25.0
+    });
+
+    // 8. velocity update
+    renderTo(tmpVel, velUpdate, {
+      u_v: { unit: 0, tex: V.tex },
+      u_g: { unit: 1, tex: gradTex.tex },
+      u_f: { unit: 2, tex: vortTex.tex },
+      u_dt: dt,
+      u_dissipation: DAMPING * dt
+    });
+
+    // swap current velocity into velA
+    renderTo(velA, diffuse, {
+      u_tex: { unit: 0, tex: tmpVel.tex },
+      u_resolution: [RES, RES],
+      u_amount: 0.0
+    });
+    // ensure velA = new velocity (copy from tmpVel)
+
+    // render dye
+    renderTo(null, render, {
+      u_dye: { unit: 0, tex: dyeA.tex },
+      u_bg: [0.03, 0.035, 0.07],
+      u_dim: 1.15
+    });
+
+    return dyeA;
+  }
+
+  function hsv(h) {
+    var s = 0.85, v = 1.0;
+    var i = Math.floor(h * 6.0);
+    var f = h * 6.0 - i;
+    var p = v * (1 - s);
+    var q = v * (1 - s * f);
+    var t = v * (1 - s * (1 - f));
+    var r, g, b;
+    switch (i % 6) {
+      case 0: r = v; g = t; b = p; break;
+      case 1: r = q; g = v; b = p; break;
+      case 2: r = p; g = v; b = t; break;
+      case 3: r = p; g = q; b = v; break;
+      case 4: r = t; g = p; b = v; break;
+      default: r = v; g = p; b = q; break;
+    }
+    return [r, g, b];
+  }
+
+  function frame() {
+    var now = performance.now();
+    var dt = (now - lastTime) / 1000;
+    lastTime = now;
+    if (dt > 0.033) dt = 0.033;
+    if (dt <= 0) dt = 0.001;
+
+    hueTimer += dt;
+
+    step(dt);
+
+    // fps
+    fpsFrames++;
+    if (now - fpsLast >= 500) {
+      fpsVal = Math.round(fpsFrames * 1000 / (now - fpsLast));
+      fpsFrames = 0;
+      fpsLast = now;
+      fpsEl.textContent = fpsVal + ' fps · ' + RES + '² grid';
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+The user wants a complete single-file Three.js showroom. This is a large task. I need to produce a substantial but manageable file. Let me write it carefully.
+
+Key components:
+- Three.js r128 via cdnjs, OrbitControls, TWEEN.
+- Procedural environment via PMREM from a simple scene (or use a gradient env). Use THREE.PMREMGenerator with a custom scene.
+- Car model: wedge body via ExtrudeGeometry from side profile shape, plus fenders, hood clamshell pivot, doors, hatch, targa, headlights, wheels via LatheGeometry, engine, cockpit, LCD canvas texture.
+- UI: retro 1984 styling, camera presets, toggles, configurator, spec cards.
+
+I'll write compact but complete code. Let me draft.
+
+Body: side profile shape (x = length axis, y = height). Extrude along z (width). Actually extrude along z with depth = width. Shape in x-y plane.
+
+Profile points (length ~4.6, height ~1.1): nose low front, rising to roof, fastback rear.
+
+Hood clamshell: front section of body as separate extruded piece pivoting at front nose? Actually clamshell tilts forward — hinge at front nose, tilts up/forward. In C4, hood tilts forward with hinge at front. So pivot at front nose, rotate so front lifts... Actually clamshell tilts forward: front edge goes up? In C4, the hood tilts forward — the front of the hood lifts up and the whole front section rotates forward around a hinge at the front? Hmm. C4 hood: hinged at front, tilts forward so the rear edge rises? Actually the C4 hood tilts forward — the front edge stays, rear edge lifts up and forward. Hinge at front nose. Rotating around front hinge, the rear edge rises. Yes.
+
+I'll make hoodPivot at front nose (x = front), hood mesh offset backward, rotate around z-axis (width axis) so rear edge rises.
+
+Doors: pivot at front edge of door, rotate around y-axis.
+
+Hatch: pivot at roof rear, rotate around z-axis (width) lifting rear glass up.
+
+Targa: panel lifts up and stows.
+
+Headlights: pivots, rotate.
+
+Wheels: LatheGeometry for rim, lathe profile; tires via torus or lathe.
+
+Engine: boxes + cylinders.
+
+LCD canvas texture: draw bar graph tach, speed, fuel.
+
+Camera presets with TWEEN.
+
+Audio: Web Audio synthesized V8 idle — simple oscillator-based.
+
+Let me write the code. Keep it reasonably concise but complete. Aim ~800-1000 lines.
+
+Environment: create a simple scene with gradient + lights, PMREM.
+
+Let me write.

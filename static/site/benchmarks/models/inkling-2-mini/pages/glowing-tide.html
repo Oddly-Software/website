@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Glowing Tide — Bioluminescent Night Beach</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#020409; font-family: Georgia, serif; }
+  #app { position:fixed; inset:0; }
+  #hint {
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+    color:#bfe9ff; opacity:.75; font-size:12px; letter-spacing:.18em;
+    text-transform:uppercase; pointer-events:none; user-select:none;
+    text-shadow:0 0 8px rgba(80,200,255,.6); z-index:10; transition:opacity .8s;
+  }
+  #title {
+    position:fixed; top:18px; left:50%; transform:translateX(-50%);
+    color:#e8f6ff; font-size:15px; letter-spacing:.35em; text-transform:uppercase;
+    opacity:.85; pointer-events:none; user-select:none; z-index:10;
+    text-shadow:0 0 14px rgba(70,190,255,.55);
+  }
+  #title small { display:block; text-align:center; letter-spacing:.2em; font-size:9px; color:#7fb8d8; margin-top:5px; opacity:.8;}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="title">THE GLOWING TIDE<small>a bioluminescent night beach</small></div>
+<div id="hint">click for sound</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ================= RENDERER / SCENE ================= */
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x04060f, 0.010);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, 0.1, 500);
+const CAM_DIST = 62;
+camera.position.set(0, CAM_DIST*Math.sin(Math.PI/4)*0.9, CAM_DIST*Math.cos(Math.PI/4));
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2.2, 0);
+controls.enablePan = false;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.55;
+controls.minDistance = 26;
+controls.maxDistance = 95;
+controls.maxPolarAngle = Math.PI/2.15;
+controls.minPolarAngle = Math.PI/5.2;
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+
+/* ================= SKY ================= */
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite:false,
+  uniforms: { uTime:{value:0} },
+  vertexShader:`
+    varying vec3 vDir;
+    void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`
+    varying vec3 vDir;
+    uniform float uTime;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    float star(vec2 uv, float density, float size, float tw){
+      vec2 cell = floor(uv);
+      float h = hash(cell);
+      if(h < 1.0 - density) return 0.0;
+      vec2 f = fract(uv) - 0.5;
+      float d = length(f);
+      float s = smoothstep(size, 0.0, d);
+      float twk = 0.6 + 0.4*sin(uTime*(2.0+h*6.0) + h*40.0);
+      return s * twk * (0.5 + 0.5*hash(cell+7.0));
+    }
+    void main(){
+      vec3 d = normalize(vDir);
+      float horizon = clamp(d.y, -0.05, 1.0);
+      // airglow — faint teal at horizon
+      float airglow = exp(-horizon*7.0);
+      vec3 col = vec3(0.008,0.012,0.028) * (1.0 - horizon*0.8) + vec3(0.01,0.02,0.045)*horizon;
+      col += vec3(0.05,0.12,0.13)*airglow*1.4;
+      col += vec3(0.02,0.05,0.05)*exp(-abs(d.y)*18.0)*2.0;
+      // milky way band (great-circle oriented)
+      vec3 bandNormal = normalize(vec3(0.55, 0.25, -0.80));
+      float band = 1.0 - abs(dot(d, bandNormal));
+      float milky = smoothstep(0.85,0.995,band);
+      // grainy nebula
+      vec2 mUV = d.xz*8.0/(0.3+d.y);
+      float neb = 0.5 + 0.5*sin(d.x*9.0 + d.y*6.0)*sin(d.z*7.0 - d.y*5.0);
+      col += vec3(0.10,0.13,0.22)*milky*(0.35 + 0.65*neb)*0.55;
+      // stars (two layers)
+      vec2 uv1 = d.xz/(0.15+d.y)*3.5;
+      float s1 = star(uv1*6.0, 0.06, 0.10, 1.0);
+      float s2 = star(uv1*15.0, 0.05, 0.06, 1.0)*0.7;
+      float tw = 0.8 + 0.2*sin(uTime*3.0 + d.x*20.0);
+      col += vec3(0.85,0.92,1.0)*(s1+s2)*tw*smoothstep(0.0,0.15,d.y+0.05);
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 48, 32), skyMat);
+scene.add(sky);
+
+/* ================= LIGHTS ================= */
+const moonLight = new THREE.DirectionalLight(0x9db4d8, 0.35); // faint starlit fill
+moonLight.position.set(-18, 30, -14);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(1024,1024);
+moonLight.shadow.camera.left=-40; moonLight.shadow.camera.right=40;
+moonLight.shadow.camera.top=40; moonLight.shadow.camera.bottom=-40;
+scene.add(moonLight);
+scene.add(new THREE.AmbientLight(0x1a2340, 0.55));
+const glowLight = new THREE.PointLight(0x33e0ff, 0, 34, 2.0); // blooms under breaking waves
+glowLight.position.set(0, 2.4, 7);
+scene.add(glowLight);
+
+/* ================= DIORAMA BLOCK ================= */
+const BLOCK_W = 66, BLOCK_D = 46, BLOCK_H = 9;
+// cross-section side material with strata
+const strataCanvas = document.createElement('canvas');
+strataCanvas.width = 256; strataCanvas.height = 128;
+{
+  const c = strataCanvas.getContext('2d');
+  c.fillStyle = '#2a1f16'; c.fillRect(0,0,256,128);
+  for(let i=0;i<40;i++){
+    c.fillStyle = `rgba(${40+Math.random()*40|0},${28+Math.random()*26|0},${18+Math.random()*18|0},0.5)`;
+    const y = Math.random()*128; c.fillRect(0, y, 256, 2+Math.random()*10);
+  }
+  c.fillStyle = 'rgba(90,80,70,0.35)';
+  for(let i=0;i<30;i++) c.fillRect(Math.random()*256, Math.random()*128, 4, 2);
+}
+const strataTex = new THREE.CanvasTexture(strataCanvas);
+strataTex.wrapS = strataTex.wrapT = THREE.RepeatWrapping;
+
+const sideMat = new THREE.MeshStandardMaterial({ map: strataTex, color: 0x8a7a6a, roughness: 1.0 });
+const topMat  = new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.95 });
+const block = new THREE.Mesh(
+  new THREE.BoxGeometry(BLOCK_W, BLOCK_H, BLOCK_D),
+  [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
+);
+block.position.y = -BLOCK_H/2;
+block.receiveShadow = true;
+scene.add(block);
+
+// thin rim glow around the diorama edge
+const rim = new THREE.Mesh(
+  new THREE.BoxGeometry(BLOCK_W+0.4, 0.28, BLOCK_D+0.4),
+  new THREE.MeshStandardMaterial({ color: 0x0a0f1c, roughness: 0.5, metalness: 0.6 })
+);
+rim.position.y = -0.05;
+scene.add(rim);
+
+/* ================= SAND ================= */
+const SAND_Z_FRONT = 23;   // ground plane front edge
+const SAND_Z_BACK  = -2;   // sand meets water at z = -2
+const sandGeo = new THREE.PlaneGeometry(BLOCK_W, SAND_Z_FRONT - SAND_Z_BACK, 64, 24);
+const sandMat = new THREE.MeshStandardMaterial({ color: 0x3a4152, roughness: 0.78, metalness: 0.12 });
+const sand = new THREE.Mesh(sandGeo, sandMat);
+sand.rotation.x = -Math.PI/2;
+sand.position.set(0, 0.02, (SAND_Z_FRONT+SAND_Z_BACK)/2);
+// gentle dune undulation
+{
+  const p = sandGeo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x = p.getX(i), y = p.getY(i); // plane local: x along width, y across
+    const worldZ = y;
+    const h = Math.max(0, (y - 8) * 0.09) * (0.6 + 0.4*Math.sin(x*0.35 + y*0.2));
+    p.setZ(i, h);
+  }
+  sandGeo.computeVertexNormals();
+}
+sand.receiveShadow = true;
+scene.add(sand);
+
+// dark wet sheen strip just above the waterline
+const wetStripGeo = new THREE.PlaneGeometry(BLOCK_W, 5.5, 32, 4);
+const wetStripMat = new THREE.MeshStandardMaterial({
+  color: 0x0c1220, roughness: 0.12, metalness: 0.65, transparent:true, opacity: 0.85
+});
+const wetStrip = new THREE.Mesh(wetStripGeo, wetStripMat);
+wetStrip.rotation.x = -Math.PI/2;
+wetStrip.position.set(0, 0.075, SAND_Z_BACK + 2.4);
+wetStrip.receiveShadow = true;
+scene.add(wetStrip);
+
+/* ================= WATER ================= */
+const waterUniforms = { uTime:{value:0}, uGlow:{value:0.0} };
+const waterGeo = new THREE.PlaneGeometry(BLOCK_W, 20, 160, 60);
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: waterUniforms,
+  vertexShader: `
+    varying vec3 vWorld;
+    varying float vCrest;
+    uniform float uTime;
+    float wave(vec2 p, vec2 dir, float freq, float speed, float amp){
+      return amp * sin(dot(p, dir)*freq - uTime*speed);
+    }
+    void main(){
+      vec3 pos = position;
+      vec2 p = vec2(pos.x, pos.y); // local plane coords (y = across)
+      float h = 0.0;
+      h += wave(p, vec2(0.0,1.0), 0.42, 2.6, 0.42);
+      h += wave(p, vec2(0.55,0.85), 0.9, 3.6, 0.22);
+      h += wave(p, vec2(-0.4,0.9), 1.7, 5.2, 0.10);
+      h += wave(p, vec2(0.9,0.3), 3.2, 6.5, 0.05);
+      // amplitude grows toward crest line (local y negative = far/back? plane y down=back)
+      pos.z += h;
+      vCrest = h;
+      vec4 wp = modelMatrix * vec4(pos,1.0);
+      vWorld = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    varying vec3 vWorld;
+    varying float vCrest;
+    uniform float uTime;
+    uniform float uGlow;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    void main(){
+      // deep navy body
+      vec3 base = mix(vec3(0.012,0.02,0.045), vec3(0.02,0.05,0.09), smoothstep(-1.0,1.0,vCrest));
+      // sky reflection hint — dark mirror
+      base = mix(base, vec3(0.05,0.09,0.16), smoothstep(0.15,0.9, vCrest)*0.35);
+      // crest glow — thin bright cyan line at wavetops
+      float crest = smoothstep(0.32, 0.62, vCrest);
+      float shimmer = 0.75 + 0.25*sin(uTime*7.0 + vWorld.x*2.5 + vWorld.z*3.0);
+      vec3 cyan = vec3(0.35, 1.35, 1.55);
+      vec3 glow = cyan * crest * shimmer * (0.55 + uGlow*0.9);
+      // sparkle on crest
+      float sp = step(0.985, hash(floor(vWorld.xz*6.0) + floor(uTime*3.0)));
+      glow += cyan * sp * crest * 1.6;
+      vec3 col = base + glow;
+      float alpha = 0.92;
+      gl_FragColor = vec4(col, alpha);
+    }`
+});
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.rotation.x = -Math.PI/2;
+water.position.set(0, 1.15, SAND_Z_BACK - 10 + 1);
+scene.add(water);
+
+/* ================= FOAM / WASH on the sand ================= */
+const washUniforms = { uWash:{value:0}, uTime:{value:0} };
+const washGeo = new THREE.PlaneGeometry(BLOCK_W*0.96, 9.5, 80, 26);
+const washMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: washUniforms,
+  vertexShader: `
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `
+    varying vec2 vUv;
+    uniform float uWash; uniform float uTime;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    void main(){
+      float line = smoothstep(0.55, 1.0, vUv.y); // strongest at waterline (top of strip = back)
+      float grad = 1.0 - smoothstep(0.0, 0.95, vUv.y);
+      float foamNoise = 0.6 + 0.4*sin(vUv.x*40.0 + uTime*2.0)*sin(vUv.y*18.0 - uTime*3.0);
+      float wash = uWash * (0.35 + 0.65*grad) * foamNoise;
+      vec3 col = vec3(0.30,1.25,1.45) * (wash * (0.5 + 0.8*line));
+      gl_FragColor = vec4(col, wash * 0.85);
+    }`
+});
+const wash = new THREE.Mesh(washGeo, washMat);
+wash.rotation.x = -Math.PI/2;
+wash.position.set(0, 0.085, SAND_Z_BACK + 4.6);
+scene.add(wash);
+
+/* ================= SPARKLE POINTS (wash sparkle + footprint glints) ================= */
+function makePointsTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(16,16,0,16,16,16);
+  g.addColorStop(0,'rgba(255,255,255,1)');
+  g.addColorStop(0.35,'rgba(160,240,255,0.9)');
+  g.addColorStop(1,'rgba(0,180,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,32,32);
+  return new THREE.CanvasTexture(c);
+}
+const sparkTex = makePointsTexture();
+
+const SPARK_COUNT = 420;
+const sparkGeo = new THREE.BufferGeometry();
+{
+  const pos = new Float32Array(SPARK_COUNT*3);
+  const seed = new Float32Array(SPARK_COUNT);
+  for(let i=0;i<SPARK_COUNT;i++){
+    const x = (Math.random()-0.5) * (BLOCK_W*0.92);
+    const z = SAND_Z_BACK + 0.5 + Math.random()*8.5;
+    pos[i*3] = x; pos[i*3+1] = 0.16; pos[i*3+2] = z;
+    seed[i] = Math.random()*100;
+  }
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  sparkGeo.setAttribute('aSeed', new THREE.BufferAttribute(seed,1));
+}
+const sparkMat = new THREE.PointsMaterial({
+  size: 0.42, map: sparkTex, transparent: true, opacity: 0.0,
+  blending: THREE.AdditiveBlending, depthWrite: false, color: 0x9ff0ff, sizeAttenuation: true
+});
+const sparks = new THREE.Points(sparkGeo, sparkMat);
+scene.add(sparks);
+
+/* ================= FOOTPRINTS ================= */
+const footprints = new THREE.Group();
+const footMat = new THREE.MeshBasicMaterial({ color: 0x060a12, transparent: true, opacity: 0.85 });
+const footGeo = new THREE.CircleGeometry(0.32, 12);
+footGeo.scale(1, 1.55, 1);
+const wetMat2 = new THREE.MeshStandardMaterial({ color: 0x0a111c, roughness: 0.15, metalness: 0.7, transparent:true, opacity: 0.55 });
+for(let i=0;i<7;i++){
+  const foot = new THREE.Mesh(footGeo, footMat);
+  const side = i%2===0 ? 0.32 : -0.32;
+  foot.rotation.x = -Math.PI/2;
+  foot.rotation.z = (Math.random()-0.5)*0.25 + 0.12;
+  foot.position.set(2.5 + i*1.35 + side + Math.random()*0.2, 0.14, SAND_Z_BACK + 6.2 - i*0.55);
+  footprints.add(foot);
+  const rim2 = new THREE.Mesh(footGeo, wetMat2);
+  rim2.rotation.x = -Math.PI/2;
+  rim2.position.copy(foot.position); rim2.position.y = 0.135; rim2.position.z += 0.05;
+  rim2.scale.set(1.35,1.35,1);
+  footprints.add(rim2);
+}
+scene.add(footprints);
+
+/* ================= HEADLAND ROCKS ================= */
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x232830, roughness: 0.95, metalness: 0.05 });
+function makeRock(x, z, s, seed){
+  const g = new THREE.IcosahedronGeometry(s, 1);
+  const p = g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const v = new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i));
+    const n = 1 + 0.28*Math.sin(v.x*2.1+seed) * Math.sin(v.y*1.7+seed*2.0) + 0.18*Math.sin(v.z*2.6+seed*1.3);
+    v.multiplyScalar(n);
+    p.setXYZ(i, v.x, v.y*0.62, v.z);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, rockMat);
+  m.position.set(x, s*0.45, z);
+  m.rotation.y = seed;
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+const headland = new THREE.Group();
+headland.add(makeRock(-24, -12, 6.5, 1.7));
+headland.add(makeRock(-18, -15, 4.2, 4.2));
+headland.add(makeRock(-30, -9, 3.6, 7.9));
+headland.add(makeRock(-15, -6, 2.2, 2.5));
+scene.add(headland);
+
+/* ================= LEANING PALMS ================= */
+function makePalm(x, z, lean, scale, phase){
+  const palm = new THREE.Group();
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1d1610, roughness: 0.9 });
+  const segs = 6;
+  let ctrl = new THREE.Vector3(0,0,0), p = new THREE.Vector3(0,0,0);
+  for(let i=0;i<segs;i++){
+    const next = new THREE.Vector3(ctrl.x + lean*Math.pow(i,1.6)*0.10, 0.55 + i*0.98, ctrl.z + Math.sin(phase+i)*0.05);
+    const h = next.clone().sub(p);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.16*scale - i*0.012*scale, 0.19*scale - (i-1)*0.012*scale, h.length()+0.15, 7), trunkMat);
+    cyl.position.copy(p).add(next).multiplyScalar(0.5);
+    cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), h.clone().normalize());
+    cyl.castShadow = true;
+    palm.add(cyl);
+    p = next; ctrl = next;
+  }
+  // fronds
+  const frondMat = new THREE.MeshStandardMaterial({ color: 0x0c1510, roughness: 0.85, side: THREE.DoubleSide });
+  const fronds = new THREE.Group();
+  for(let i=0;i<8;i++){
+    const fg = new THREE.PlaneGeometry(0.5*scale, 3.6*scale, 1, 8);
+    const pos = fg.attributes.position;
+    for(let j=0;j<pos.count;j++){
+      const t = (pos.getY(j) + 1.8*scale) / (3.6*scale);
+      pos.setX(j, pos.getX(j) * (1.0 - t*0.85));
+      pos.setZ(j, -Math.pow(t,2.0) * 1.6 * scale);
+    }
+    fg.computeVertexNormals();
+    const f = new THREE.Mesh(fg, frondMat);
+    f.position.set(0,0,0);
+    f.rotation.y = (i/8)*Math.PI*2 + phase;
+    f.rotation.x = 0.55 + 0.25*Math.sin(phase + i);
+    const pivot = new THREE.Group();
+    pivot.position.copy(p);
+    f.position.set(0, 0, 0);
+    f.translateY(1.7*scale);
+    pivot.add(f);
+    pivot.rotation.y = -f.rotation.y; // keep frond in pivot frame
+    fronds.add(pivot);
+  }
+  palm.add(fronds);
+  palm.position.set(x, 0.1, z);
+  palm.scale.setScalar(scale);
+  palm.rotation.y = Math.random()*Math.PI*2;
+  palm.userData = { fronds, phase };
+  return palm;
+}
+const palms = [];
+palms.push(makePalm(17, -10, 1.0, 1.35, 0));
+palms.push(makePalm(24, -7.5, 1.35, 1.05, 2.1));
+palms.push(makePalm(13.5, -5.5, 0.75, 0.9, 4.4));
+palms.forEach(p => scene.add(p));
+
+/* ================= DUNE GRASS ================= */
+const grassUniforms = { uTime:{value:0} };
+const grassMat = new THREE.MeshStandardMaterial({ color: 0x101c12, roughness: 0.9, side: THREE.DoubleSide });
+const swayGroup = new THREE.Group();
+for(let i=0;i<42;i++){
+  const x = (Math.random()-0.5)*(BLOCK_W*0.86);
+  const z = -1 + Math.random()*6 + (Math.random()<0.3 ? 16 : 0);
+  const blade = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 1.9 + Math.random()*1.4, 1, 4), grassMat);
+  // taper
+  const pos = blade.geometry.attributes.position;
+  for(let j=0;j<pos.count;j++){ const t=(pos.getY(j)+0.95)/(1.9); pos.setX(j, pos.getX(j)*(1-t*0.8)); }
+  blade.geometry.computeVertexNormals();
+  blade.position.set(x, 1.0, z);
+  blade.rotation.y = Math.random()*Math.PI;
+  blade.rotation.z = (Math.random()-0.5)*0.15;
+  blade.castShadow = true;
+  blade.userData = { phase: Math.random()*10, amp: 0.08 + Math.random()*0.12 };
+  swayGroup.add(blade);
+}
+scene.add(swayGroup);
+
+/* ================= MIST ================= */
+const mistMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime:{value:0} },
+  vertexShader:`
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`
+    varying vec2 vUv; uniform float uTime;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    void main(){
+      float n = sin(vUv.x*8.0 + uTime*0.4)*0.5 + sin(vUv.x*17.0 - uTime*0.7)*0.5;
+      float fade = smoothstep(0.0,0.35,vUv.y)*smoothstep(1.0,0.55,vUv.y);
+      float a = 0.05 + 0.035*n;
+      gl_FragColor = vec4(0.55,0.75,0.9, a * fade * 0.28);
+    }`
+});
+const mists = [];
+for(let i=0;i<5;i++){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(34, 1.7), mistMat.clone());
+  m.position.set((Math.random()-0.5)*30, 1.15 + Math.random()*0.35, SAND_Z_BACK + 1 + Math.random()*5);
+  m.rotation.y = (Math.random()-0.5)*0.4;
+  m.userData = { speed: 0.25 + Math.random()*0.35, phase: Math.random()*10 };
+  mists.push(m); scene.add(m);
+}
+
+/* ================= FISH ================= */
+const fishMat = new THREE.MeshBasicMaterial({ color: 0x66f0ff });
+const fish = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.95, 8), fishMat);
+fish.visible = false;
+scene.add(fish);
+const TRAIL_LEN = 26;
+const trailGeo = new THREE.BufferGeometry().setFromPoints(new Float32Array(TRAIL_LEN*3).map(()=>new THREE.Vector3()));
+const trailMat = new THREE.LineBasicMaterial({ color: 0x55e8ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending });
+const trail = new THREE.Line(trailGeo, trailMat);
+trail.visible = false;
+scene.add(trail);
+const trailPts = [];
+
+/* ================= SHOOTING STARS ================= */
+const shootMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uHead:{value:0.0} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`
+    varying vec2 vUv; uniform float uHead;
+    void main(){
+      float tail = smoothstep(uHead, uHead-0.75, vUv.x) * smoothstep(uHead+0.10, uHead, vUv.x) * 0.5 + smoothstep(uHead, uHead-0.75, vUv.x);
+      float a = clamp(1.0 - vUv.x, 0.0, 1.0);
+      float core = smoothstep(0.0, 0.15, vUv.x);
+      gl_FragColor = vec4(0.8,0.95,1.0, a*0.9);
+    }`
+});
+const shootGroup = new THREE.Group();
+scene.add(shootGroup);
+const shootingStars = [];
+for(let i=0;i<2;i++){
+  const geo = new THREE.PlaneGeometry(14, 0.55, 1, 1);
+  // orient: long axis = x. Line shader needs uv.x gradient along length
+  const mesh = new THREE.Mesh(geo, shootMat.clone());
+  mesh.visible = false;
+  const pivot = new THREE.Group();
+  pivot.add(mesh);
+  pivot.position.set(0, 0, 0);
+  shootGroup.add(pivot);
+  shootingStars.push({ pivot, mesh, active:false, t:0, dur:3, start:new THREE.Vector3(), end:new THREE.Vector3() });
+}
+
+/* ================= POST ================= */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.65, 0.18);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// film grain overlay
+const grainCanvas = document.createElement('canvas');
+grainCanvas.width = grainCanvas.height = 128;
+const grainCtx = grainCanvas.getContext('2d');
+const grainTex = new THREE.CanvasTexture(grainCanvas);
+const grainMat = new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false,
+  uniforms:{ uTex:{value:grainTex}, uTime:{value:0} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`
+    varying vec2 vUv; uniform sampler2D uTex;
+    void main(){ float g = texture2D(uTex, vUv).r; gl_FragColor = vec4(g,g,g, 0.06); }`
+});
+const grainMesh = new THREE.Mesh(new THREE.PlaneGeometry(2,2), grainMat);
+const grainScene = new THREE.Scene(); grainScene.add(grainMesh);
+const grainCam = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+
+function updateGrain(t){
+  const img = grainCtx.createImageData(128,128);
+  const d = img.data;
+  for(let i=0;i<d.length;i+=4){
+    const v = (Math.random()*255)|0;
+    d[i]=d[i+1]=d[i+2]=v; d[i+3]=255;
+  }
+  grainCtx.putImageData(img,0,0);
+}
+
+/* ================= WAVE / SCORE LOGIC ================= */
+const waves = []; // incoming wave objects {z, speed, amp, foamAtStart}
+let waveTimer = 0, nextWave = 0.0;
+let washLevel = 0, targetWash = 0;
+let glowLevel = 0;
+
+function spawnWave(){
+  const z = SAND_Z_BACK - 16;
+  // spawn sometimes over headland, mostly center
+  waves.push({ z, speed: 5.6 + Math.random()*1.6, amp: 0.85 + Math.random()*0.5 });
+}
+
+const fishState = { active:false, t:0, dur:1.6, start:new THREE.Vector3(), end:new THREE.Vector3(), trailTimer:0 };
+function spawnFish(){
+  const x0 = -14 + Math.random()*24;
+  fishState.start = new THREE.Vector3(x0, 1.4, SAND_Z_BACK - 3.5);
+  fishState.end   = new THREE.Vector3(x0 + 9 + Math.random()*8, 1.35, SAND_Z_BACK + 2.0);
+  fishState.active = true; fishState.t = 0;
+  trailPts.length = 0;
+  trail.visible = true;
+  fish.visible = true;
+}
+
+function spawnShootingStar(){
+  const s = shootingStars.find(s => !s.active);
+  if(!s) return;
+  s.active = true; s.t = 0;
+  s.dur = 2.6 + Math.random()*1.4;
+  const start = new THREE.Vector3((Math.random()-0.5)*160, 34 + Math.random()*36, -30 - Math.random()*30);
+  s.start = start;
+  s.end = start.clone().add(new THREE.Vector3((Math.random()<0.5?-1:1)*(50+Math.random()*60), -(18+Math.random()*22), 18+Math.random()*16));
+  s.mesh.visible = true;
+  s.pivot.visible = true;
+}
+
+/* ================= AUDIO ================= */
+let audioCtx = null, surfGain = null, windGain = null;
+const hint = document.getElementById('hint');
+function initAudio(){
+  if(audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const master = audioCtx.createGain(); master.gain.value = 0.55; master.connect(audioCtx.destination);
+  // surf: looped filtered noise
+  const len = audioCtx.sampleRate * 4;
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for(let i=0;i<len;i++){
+    const w = Math.random()*2 - 1;
+    last = last*0.985 + w*0.015;
+    d[i] = (last*8.0 + w*0.03);
+  }
+  const noise = audioCtx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+  const lp = audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 420; lp.Q.value = 0.7;
+  surfGain = audioCtx.createGain(); surfGain.gain.value = 0.0;
+  noise.connect(lp).connect(surfGain).connect(master);
+  noise.start();
+  // wind: bandpass noise with slow sweep
+  const wsrc = audioCtx.createBufferSource(); wsrc.buffer = buf; wsrc.loop = true; wsrc.playbackRate.value = 0.4;
+  const bp = audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value = 620; bp.Q.value = 0.5;
+  windGain = audioCtx.createGain(); windGain.gain.value = 0.0;
+  wsrc.connect(bp).connect(windGain).connect(master);
+  wsrc.start();
+  const lfo = audioCtx.createOscillator(); lfo.frequency.value = 0.09;
+  const lfoGain = audioCtx.createGain(); lfoGain.gain.value = 0.018;
+  lfo.connect(lfoGain).connect(windGain.gain);
+  lfo.start();
+  hint.style.opacity = 0;
+}
+window.addEventListener('pointerdown', initAudio);
+
+/* ================= RESIZE ================= */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+});
+
+/* ================= MAIN LOOP ================= */
+const clock = new THREE.Clock();
+let elapsed = 0;
+let lastTime = 0;
+let shootTimer = 2.5;
+let fishTimer = 0;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+  const t = elapsed;
+
+  // sky & water & mist & grain time
+  skyMat.uniforms.uTime.value = t;
+  waterUniforms.uTime.value = t;
+  washUniforms.uTime.value = t;
+  grassMat.side = THREE.DoubleSide;
+  mists.forEach((m,i) => {
+    m.rotation.y = (Math.random()-0.5)*0.1 + Math.sin(t*0.3 + i)*0.15;
+    m.position.x = Math.sin(t*m.userData.speed + m.userData.phase) * 14;
+    m.material.uniforms.uTime.value = t;
+  });
+
+  // palm sway + dune grass sway
+  palms.forEach((p,i) => {
+    p.userData.fronds && (p.rotation.y = Math.sin(t*0.5 + i)*0.02);
+    p.userData.fronds.rotation.z = Math.sin(t*0.8 + i*1.4)*0.03;
+  });
+  swayGroup.children.forEach(b => {
+    b.rotation.z = b.rotation.z0 ?? 0; // noop guard
+    b.rotation.x = Math.sin(t*1.6 + b.userData.phase) * b.userData.amp;
+  });
+
+  // waves spawn / move
+  waveTimer += dt;
+  if(waveTimer >= nextWave){
+    spawnWave();
+    waveTimer = 0;
+    nextWave = 2.2 + Math.random()*1.6;
+  }
+  for(let i=waves.length-1;i>=0;i--){
+    const w = waves[i];
+    w.z += w.speed * dt;
+    if(w.z > SAND_Z_BACK + 1.5){
+      waves.splice(i,1);
+      targetWash = Math.min(1.0, targetWash + 0.85);
+      glowLevel = Math.min(1.4, glowLevel + 0.9);
+      // sound swell
+      if(audioCtx && surfGain){
+        surfGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        surfGain.gain.setTargetAtTime(0.30*Math.random()+0.22, audioCtx.currentTime, 0.25);
+      }
+      // fish darts through during a crash (sometimes)
+      if(Math.random() < 0.55) spawnFish();
+    }
+  }
+  // wash decay
+  targetWash = Math.max(0, targetWash - dt*0.55);
+  washLevel += (targetWash - washLevel) * Math.min(1, dt*4.5);
+  glowLevel += (0 - glowLevel) * Math.min(1, dt*1.1);
+  waterUniforms.uGlow.value = glowLevel;
+  washUniforms.uWash.value = washLevel;
+  sparkMat.opacity = washLevel * 0.85;
+
+  // glow light follows the waterline
+  glowLight.intensity = 8 + glowLevel*38;
+  glowLight.position.set(Math.sin(t*0.6)*8, 2.6, SAND_Z_BACK + 2.0);
+
+  // sparkle flicker
+  sparkMat.size = 0.36 + washLevel*0.3;
+
+  // footprint glints flicker with wash (subtle)
+  footprints.children.forEach((f,i) => {
+    if(f.material === footMat){
+      f.material.opacity = 0.85;
+    }
+  });
+
+  // fish animation
+  if(fishState.active){
+    fishState.t += dt;
+    const k = fishState.t / fishState.dur;
+    if(k >= 1){
+      fishState.active = false;
+      fish.visible = false; trail.visible = false; trailPts.length = 0;
+    } else {
+      const pos = fishState.start.clone().lerp(fishState.end, k);
+      pos.y = 1.45 + Math.sin(k*Math.PI)*0.5;
+      fish.position.copy(pos);
+      // orient along direction
+      const dir = fishState.end.clone().sub(fishState.start).normalize();
+      fish.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+      fish.rotateY(Math.PI * 0.5);
+      fish.scale.setScalar(1 - k*0.25);
+      trailPts.push(pos.clone());
+      if(trailPts.length > TRAIL_LEN) trailPts.shift();
+      const arr = trailGeo.attributes.position.array;
+      for(let i=0;i<TRAIL_LEN;i++){
+        const p = trailPts[Math.max(0, i - (TRAIL_LEN - trailPts.length))] || new THREE.Vector3(0,0,0);
+        arr[i*3] = p.x; arr[i*3+1] = p.y; arr[i*3+2] = p.z;
+      }
+      trailGeo.attributes.position.needsUpdate = true;
+      trailMat.opacity = (1 - k) * 0.8;
+      fish.visible = true;
+    }
+  }
+
+  // shooting stars
+  shootTimer -= dt;
+  if(shootTimer <= 0){
+    spawnShootingStar();
+    shootTimer = 6 + Math.random()*9;
+  }
+  shootingStars.forEach(s => {
+    if(!s.active) return;
+    s.t += dt;
+    const k = s.t / s.dur;
+    if(k >= 1){ s.active = false; s.mesh.visible = false; s.pivot.visible = false; return; }
+    const head = s.start.clone().lerp(s.end, k);
+    const dir = s.end.clone().sub(s.start).normalize();
+    s.pivot.position.copy(head);
+    s.pivot.lookAt(head.clone().add(dir));
+    s.pivot.rotateY(-Math.PI/2);
+    const len = 14 * (1 - k*0.35);
+    s.mesh.scale.set(len/14, 1, 1);
+    s.mesh.material.uniforms.uHead.value = Math.min(1, k*3);
+    s.mesh.material.opacity = Math.sin(k*Math.PI);
+  });
+
+  // oscillation: faint blue distant swells catch flashes
+  waterMat.uniforms.uGlow.value = glowLevel * 1.0 + 0.18 + 0.12*Math.sin(t*0.7);
+
+  // camera gentle nudge handled by controls
+  controls.update();
+
+  // post
+  composer.render();
+
+  // film grain pass (cheap overlay)
+  updateGrain(t);
+  grainMat.uniforms.uTex.value = grainTex;
+  grainMat.uniforms.uTime.value = t;
+  renderer.render(grainScene, grainCam);
+  // NOTE: grain rendered additively after composer renders main scene
+}
+
+animate();
+</script>
+</body>
+</html>

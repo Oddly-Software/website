@@ -1,0 +1,110 @@
+We need to solve: For each index i, consider multiset of words excluding index i. Find length of longest common prefix among any k strings selected at distinct indices from remaining. Since indices distinct but words can repeat, selecting k strings; common prefix of selected strings. Equivalent: find longest string prefix p such that there are at least k occurrences of words with prefix p? Wait common prefix among k strings selected. For a prefix P, strings with prefix P are candidates. If at least k candidates, we can select k of them, and their common prefix is at least P. But the common prefix among a specific k selection could be longer than P? The longest common prefix over all choices of k strings. We need max over groups of k strings of LCP of them. Since choosing strings with the same prefix P gives LCP >= P; but a specific set of k strings may have a longer common prefix than the maximal prefix shared by all candidates? Let's think.
+
+We need to compute max over all k-subsets of remaining indices of LCP(subset). This equals? For each possible prefix P, define count c(P) = number of remaining words that have prefix P. If c(P) >= k, then there exists a subset of k words all having prefix P, so LCP of that subset is at least |P|, but could be more. Actually the LCP of that subset is the longest prefix common to all k chosen words; among k words with prefix P, their LCP could be exactly P or longer depending on which words we choose. We can choose k words that are identical, maximizing LCP. So answer = max over prefixes P with c(P)>=k of (length of longest common prefix of some k words all having prefix P). But if c(P)>=k, choose k identical words (if there is a word with prefix P having multiplicity >=k). Hmm.
+
+Alternative: For each distinct word w with frequency f in remaining array, if f >= k, then choosing k copies of same word yields LCP = len(w). Also other combinations: choose k words with common prefix P > len? For prefix P with c(P) >= k, the maximal LCP among k words all having prefix P equals the maximum over words x having prefix P of len( common prefix of k words containing x?). Simpler approach: answer is max over all distinct words x (in remaining multiset) of: if frequency of x >= k, answer >= len(x). Also possibly prefixes longer than any single word? Common prefix of k words can be longer than each word? No, common prefix cannot exceed min length of chosen words, and must be prefix of each chosen word.
+
+Let's think of an example: words ["ab","ac","ab","ad"], k=2, no removal. Best pair? "ab","ab" => LCP 2. "ab","ad" => 1. "ab","ac" => 1. Max = 2 = max len of word with freq>=k ("ab" freq 2, len 2). Good.
+
+But consider words ["abc","abd","abc","ab"] k=2. Pair "abc","abd" => LCP 2. max len word freq>=2: "abc" len3 -> freq2 => answer 3? Pair of two "abc" gives LCP 3. Yes.
+
+Consider words where no word occurs >=k but a prefix does, and the chosen k words are distinct. E.g., k=3, words: "ax","ay","ab","az". No word freq>=3. Prefix "a" occurs in all 4. Choose 3 of them, LCP = 1. Max word-based = 0 (since freq of each word =1 <3). Answer should be 1. Prefix-based works: P="a", c=4>=3, gives LCP at least 1; and actually some selection of 3 with prefix "a" may have longer common prefix? They differ, LCP exactly "a", so 1. Good.
+
+But is answer simply max over prefixes P with c(P) >= k of |P|, among prefixes that are prefixes of some word? Wait the LCP of a chosen subset is a prefix common to all chosen words, which is exactly a prefix P that all chosen words have. So existence of k words with common prefix P iff c(P) >= k. Then max LCP over subsets = max |P| over prefixes P with c(P) >= k. Because for any subset with LCP = P', c(P') >= k since the k words all have prefix P', and |P'| counted. Conversely, if c(P) >= k, choose any k words with prefix P; their LCP is some P'' >= P, so max >= |P''| >= |P|. So max over P with c(P)>=k of |P| is the answer (maybe not tight but equal because choosing k words with prefix P gives some LCP >=P; the max over all P with c(P)>=k of |P| is achieved by some subset? Let's verify: max |P| over prefixes with c(P)>=k: Let P* be such prefix. Choose k words all having prefix P*. Their LCP is P' >= P*, so c(P') >= k and |P'| >= |P*|, so P' also in the set; taking max yields P'. Thus answer = max{|P|: c(P) >= k} where P is a prefix of any word. 
+
+So algorithm: For each index i, remaining multiset counts exclude i. Need max LCP for k subset among remaining. We can use a trie of all words with counts per node. For each i, we need tree-wide max over nodes where count (excluding i) >= k of depth. Simple: For each index i, find longest prefix P with count_remaining(P) >= k. Since sum lengths <=1e5, maybe per-index O(total length) too big (1e5 * 1e5). Need smarter.
+
+Observation: answer[i] depends on counts. With 1e5 words, sum len 1e5. Per index exclusion, could compute using frequency array over nodes of trie: total count at node minus count at node affected by word at i (incremental along its path). We need max depth node with cnt >= k - need to exclude i: counts at node = total_node_count - (1 if word i has prefix node). So for each i, we need max depth over nodes with cnt >= k after decrement for nodes along word i's path. Only nodes on the path change (len(word) nodes). So we can maintain a global structure? Many i.
+
+Alternative: For each node v, define need[v] = ??? We want max depth d such that exists node at depth d with count_excl(node) >= k. count_excl(node) = total[node] - (1 if node is prefix of word i). For fixed i, it's minimum near path; nodes not on path retain total count. So answer = max over nodes not on path with total>=k of depth, and nodes on path with total-1>=k. Equivalently, for each depth d, we need know whether there's a qualifying node not on path; and on path.
+
+Simplify: Preprocess for each depth, the best node (max depth? Actually we want global max depth node). Let best[i]... For all-nodes: compute max depth node with total >= k (ignoring exclusion) = ans_global. For each i, removing i could eliminate some qualifying nodes on path (those with total == k). Then answer may drop. Need per-i computation.
+
+Simpler approach: For each i, compute answer by traversing trie and descending, skipping? Since only nodes along word path change, for nodes not on path we can precompute the maximum global depth qualifying. Define globalMaxDepth = max depth node with total >= k. If some node not on path of i has depth = globalMaxDepth and qualifies, answer = globalMaxDepth? Wait but exclusion only subtracts 1 for path nodes; non-path nodes keep total. So the answer is max( non-path-node max depth, path-node max depth ). Precompute for each depth the deepest node with total>=k... still need to know whether there exists node at depth = global max depth not on path. There could be multiple nodes at same depth.
+
+Approach: for global max depth D, find set of nodes at depth D with total>=k. For each i, if word i's path passes through any of these nodes, those nodes' counts drop to D-? Actually total-1 >= k means still qualifying; only nodes with total == k drop below threshold. For global max D, all qualifying nodes with total>=k; after exclusion, those with total==k on path get dropped; others still qualify. If at least one qualifying depth-D node is not on path, answer = D. Else, we need next best depth.
+
+This becomes complicated but manageable. Alternative simpler: Since sum lengths ≤ 1e5, maybe O(N * avgLen) with small constant? 1e5 * maybe 50 = 5e6... but each word length up to 1e4, average <= ~1? Actually sum lengths ≤1e5, average <=1e? With N=1e5, average length <=1? Wait sum of lengths ≤1e5 and N can be up to 1e5, so average length = 1 (in worst case all length 1). Maximum length 1e4. So traversal per index O(len(word i)) plus some global lookup; total over all i = sum len(words) = 1e5. 
+
+Plan: Build trie nodes with count. For each node, depth = len(prefix). For each index i, we need max depth over nodes with count_excl(node) >= k. Since only path nodes change, and number of path nodes = len(word i). We can precompute for each depth the max-count? Let's think.
+
+Let qualifying nodes globally (total>=k). For exclusion i, answer = max over nodes v with count_excl(v)>=k of depth(v). For non-path nodes, count unchanged; for path nodes, count -=1.
+
+Compute ans_global: max depth of any node with total>=k. Now for index i, candidate answer D. Check whether exists node v at depth D with total>=k and not on path of i, OR on path with total-1>=k (i.e., total>=k+1). If yes answer D. Else find next lower answer... We could in worst case iterate depths descending 1..D, checking existence. Depth D ≤ max length 1e4, and for each i scanning depths could be O(D * something). But total over i could blow up: 1e5 i's * 1e4 depths = 1e9 too much.
+
+Alternative simpler: For each index i, iterate over all nodes on path of i (len ≤1e4) and count depths... Actually we can compute answer for i by scanning nodes of trie in global manner? Hmm.
+
+Let's think differently. Perhaps the answer[i] equals max over distinct words w in remaining with freq_excl(w) >= k of len(w), and also prefixes. But prefixes can be longer than any word? No, a prefix P of a word w has length <= len(w). If P qualifies (count>=k), does there exist a word with length >= |P| among those words? Not necessarily same word; the k words all have prefix P but may be longer individually or just exactly P? Each such word has length >= |P|, so there exists a word x in remaining with |x| >= |P| and x has prefix P. If freq(x)... but freq(x) could be 1. Hmm.
+
+But note: the answer = max over prefixes P with count>=k of |P|. This depends only on the multiset of words (excluding i). Since sum lengths is 1e5, we could for each i maintain sorted prefix counts? Perhaps easier: For each i, construct the trie of remaining? Too heavy.
+
+We need efficient. Let's consider computing answer per index via "prefix frequency" structure. Define for each node v (prefix P) total[v] = number of words (with multiplicity) having prefix P. For index i, answer = max depth of node v with total[v] - (1 if v on path of word i else 0) >= k.
+
+Define for each depth level d, the best node? We need existence among depths. Precompute for all nodes: for each depth d, the max total count (or the deepest node among those with count>=k). Actually to compute answer for i quickly, we can precompute for each node the "next" ... Hmm.
+
+Alternative: iterate over all indices i, and for each, compute answer by starting from global max and descending depths, checking existence of a node at that depth that qualifies after exclusion. Existence check: maintain for each depth the max count? If we have for each depth d the maximum total count among nodes at depth d, then after exclusion, nodes at depth d not on path keep max total (if the argmax node is on path, its count drops; but another node may have enough count). Need more info: e.g., depth d nodes list. If we keep for each depth a sorted structure... complexity.
+
+Better: For each depth d, keep a sorted list of counts of nodes at depth d? Or keep top-2 deepest? Hmm.
+
+Simplest robust: O(N * L) where L = len(words[i]) per i but with extra factor for checking global answer. Maybe we can traverse the trie and for each i only examine nodes relevant.
+
+Another idea: The answer for i depends only on counts; note removing i only affects prefixes of word i. So we can precompute a "signature". Let's define the set of qualifying nodes (total>=k). Answer(i) = max( max depth among qualifying nodes not on path i, max depth among qualifying nodes on path i with total >= k+1 ). Let S = set of qualifying nodes. For each depth d, consider max depth with any node... Let's define global max depth G. Let Q = {v in S : depth(v)=G}. For index i, if word i path contains some v in Q with total[v] >= k+1 (i.e., still qualifying after removal) or contains no v in Q... wait condition: exists v in Q not on path(i) — yes then answer G. Or all v in Q are on path(i) but some have total>=k+1 — yes then wild. Or all v in Q on path and all have total==k — then answer < G.
+
+If all nodes at depth G with total>=k are on path(i) and all have total==k, then answer is next depth. In the pathological case many i hit this. But note path length = len(word i) ≤ 1e4; depth of qualifying nodes on path limited. Hmm, hard to bound total work.
+
+Alternative: Maybe there's a simpler formula. For each i, answer[i] = max(len(w) for distinct words w != words[i] with freq_excl(w) >= k) and also prefix-based answer. Consider prefix P qualifying with count>=k after exclusion. Then those k words each have length >= |P|, and there exists among them a word x with length >= |P|? Each word in the set has length >= |P|. So there's at least one word x with length >= |P|, with x having prefix P. Its frequency might be 1. So prefix answer isn't directly covered by per-word frequency. Example k=3, all words distinct as above: answer 1 > max per-word len? per-word answer = 0 (freq1<3), prefix answer =1. So per-word frequency insufficient.
+
+Could compute using trie contributions: answer for i = max over node v: if count_excl(v)>=k. This is a max-depth query with exclusion of i limited to path nodes. Equivalent to: global max G; if removing i doesn't reduce any qualifying node at depth G below k, answer G; else find next depth.
+
+Since depths bounded by 1e4 and sum of word lengths 1e5, maybe O(N * sqrt) okay? We need reliable.
+
+Let's think of another approach: For each index i, answer(i) = max( maximum over nodes not on path i of depth(v) with total(v)>=k, maximum over path nodes v with total(v) -1 >= k of depth(v) ).
+
+For non-path nodes: We need max depth node not on path(i) with total>=k. Since path(i) has ≤ len(words[i]) nodes, the deepest qualifying node not on path(i): precompute for global max depth G the set of depth-G qualifying nodes. If some depth-G qualifying node not on path, answer G. Else need to consider depth G-1, etc. In worst case we might scan depths downward for each i. But we can precompute for each depth the number of qualifying nodes at that depth and their identities? Let's precompute array nodes_at_depth[d] = list of nodes at depth d (qualifying or not). For index i, we need max depth d such that exists node v at depth d not in path and total>=k, or v in path with total>=k+1. 
+
+Path check: path set of i as set of ids. For each depth d, quickly check nodes at depth d. If size small (usually), could scan. Worst-case: depth could have huge number of nodes at same depth, e.g., 1e5 words of same length 1? Then depth 1 has many nodes (26). At depth 1, at most 26 nodes. Depth many? Sum lengths 1e5, nodes ≤ total distinct prefixes ≤ sum lengths = 1e5. Depths ≤ 1e4.
+
+Worst case: all words are random length ~1, depth 1 has 26 nodes. For each i, scanning depth 1..max depth is cheap-ish (max depth small). Worst case sum lengths=1e5, N=10000 maybe average length 10, depth up to 10000? Could have 100 words length 1000 = 1e5. Depth 1000, for each i path length 1000, global max maybe 1000; checking existence for that depth: number of nodes at depth 1000 is at most N=100 (few). Fine.
+
+Pathological worst case: N=1e5 words all length 1? Depths small. Answer computations cheap.
+
+Worst case: N=50 words of length 2000 (sum=1e5). Qualifying node at depth 2000: maybe many distinct depth-2000 nodes (50). For each i with path 2000, checking depth 2000 nodes: 50 nodes, all on path? Could cause N*depth*width... For each i, we need to scan depths from G downward until find qualifying non-path node. If answer G (most cases), we check depth G only: iterate nodes at depth G (say up to 50). 50*50=2500 fine.
+
+Worst-case for scanning: we scan depths until success; total across i could be big if for many i answer = 0 (scan all depths?). We can break early. For each i, scanning depths from min to depth 0 until found. Let's just precompute for each depth d the sorted list of qualifying node ids? Actually to check "exists node at depth d not on path with total>=k, or node on path with total >= k+1" we can iterate over nodes at depth d. Define cnt_nodes[d] list of node ids surviving. Scanning all depths could be O(depth_sum). For each i, worst O(D). Total O(N*D) too big? With D up to 1e4, N=1e5: 1e9. No.
+
+Need faster. Think: for each depth d, we can precompute the global max-depth qualifying... Alternatively compute for each node v its qualifying status; define G0 global max depth. For each i, only nodes on path change. So candidate answer = G0 (if any depth-G0 qualifying node not on path OR on path with total>=k+1). Since depth-G0 nodes are limited, can precompute set pathwise.
+
+Let's just do a smarter approach: For each depth d, maintain sorted list of qualifying node counts? Hmm, exclusion removes exactly one node from counts along path. Equivalent to: answer(i) = max depth over nodes with adjusted count>=k. We can precompute sorted unique... Let's do: For each depth d, store a sorted list of counts of nodes at depth d (qualifying). For index i, answer = ?
+
+Maybe easier: Since N ≤1e5 and sum length ≤1e5, per-index answer computed via trie traversal over just path nodes: For index i, descend from root along word i's path, tracking...? Not enough.
+
+Alternative viewpoint: answer(i) = max( max over distinct word w (freq among remaining >=k) of len(w), max over prefixes P with remaining-count>=k of |P| ). The prefix-based answer dominates because prefixes are over all words. Hmm.
+
+Simplify further: answer(i) = max over nodes v of depth(v) with count_excl(v) >= k. Let's denote f(v) after excl.
+
+We can compute for each node v a value; we want max depth. For exclusion i, the answer = max( max over v not on path with total[v]>=k of depth(v), max over path v with total[v]-1>=k of depth(v) ).
+
+Precompute for each depth level d, the maximum depth-? Actually let global ordering by depth descending: D = depth of the globally deepest qualifying node. For non-path existence: Check if exists v with depth D, total>=k, v not in path(i). If yes, answer D. Path nodes are few (len(words[i])). For each i, we can build set of path node ids (set of ids in path). Then check the depth-D qualifying nodes: iterate list depth[D] (size = number of nodes at depth D). If any not in path set, done. Else if any on path with total >= k+1, done. Else answer = next depth E = max global answer from remaining? Then find deepest depth d with any node not path, etc.
+
+Worst case: i.e., all depth-G qualifying nodes lie on path(i) and all total==k. Then answer could be much smaller, requiring scanning other depths. But note if word i is in the set of words causing prefix G, then word i is itself a word with that prefix. There can be many i with this. Each scanning across depths.
+
+Worst-case count: Suppose k=1, all words "a"*len? Then answer = max length; removal of any index: prefix of length 1 with count = N-1 >=1 qualifies, ..., depth = maxlen, still qualifies (total >=1 after excl). Answer same.
+
+Worst case: words: one long prefix? Let's not overengineer. Use a data structure: for each depth, maintain a multiset/sorted list of counts. To check answer for i: find deepest depth d where exists node with adjusted count>=k. Use segment tree over depths: for each node v (qualifying originally, but adjusted), assign interval? We need query: max depth d such that max over nodes at depth d of adjusted count >= k, where adjusted count = total(v) - (1 if v in path i). Equivalently: For each depth d, compute M(d) = max count at depth d (ignoring exclusion). If M(d) >= k+1 and ... wait node achieving M(d) may be on path; then adjusted = M(d)-1. Other nodes at depth d may have count close to k. Need existence of a node with adjusted>=k.
+
+Segment tree beats? Let's define over nodes: query per depth range? Hmm.
+
+Alternative: process i's by depth and exclusion count. For each index i, we need max depth with exists node v at depth d, total(v) - (1 if v in path(i)) >= k.
+
+Let's precompute up to depth 1e4 the list of qualifying nodes per depth, each with count. For each i, since path length = len(w_i) = L_i, the nodes affected are only L_i nodes; the nodes at depths where no path passes retain total. For each depth d, if no path node passes through depth d... but path nodes have depth exactly d for d <= L_i. Non-path nodes at depth d: all nodes at depth d except the one on path (at most 1 per depth). Actually path has at most one node at each depth (the prefix node). So for each depth d <= L_i, path removes at most one node (the prefix of word i at depth d). For depths > L_i, no path node.
+
+Thus answer(i) = max( max depth d not > L_i or with some unaffected node, d: ..., ). Let G = deepest qualifying node globally. For depths d >= G-L_i? Hmm.
+
+Let's do: For index i, compute restricted: answer = max( best_global_depth_not_in_path, best_on_path_with_extra ). Compute per-depth analysis:
+
+- Let D = global max depth qualifying.
+- Let pathset(i) = set of nodes at each depth 1..L_i (each node along path). Actually per depth along path, at most one node.
+- For d from D down to 1:
+   - Determine if any node at depth d has adjusted count>=k.
+   - Use precomputed per-depth sorted list of counts? For each depth, we can keep list of nodes (qualifying) with their counts. We need max depth where existence. Instead iterate depths descending; at each depth check existence quickly. Existence at depth d:
+     - If no path node at depth d (i.e., d > L_i or no such node): simply any node at depth d with total>=k (global qualifying exists; but we can precompute deepest depth with any qualifying node; then everything deeper than deepest with qualifying node is fine... but we are finding max depth with qualifier, so we start at D and go down; depth D has qualifying

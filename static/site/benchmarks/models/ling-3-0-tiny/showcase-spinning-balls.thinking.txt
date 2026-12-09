@@ -1,0 +1,658 @@
+We need to produce a single HTML file that includes all the code. The problem: 20 numbered balls bouncing inside a spinning heptagon. The heptagon spins around its centre at a steady 360 degrees every 5 seconds. The balls drop from the centre when the page starts. They are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other. Each ball shows its number, and the number rotates as the ball spins. The heptagon is large enough to contain all the balls. Physics and collision handling in plain JavaScript on canvas. No libraries.
+
+So we need to create a canvas, draw a heptagon (7-sided polygon), and make it spin around its center. The heptagon should be large enough to contain the 20 balls. So we need to position the heptagon such that its vertices are far enough to contain 20 balls. Or we can make the heptagon large. The heptagon is spinning, so the walls are rotating. Balls are affected by gravity (downward). They bounce off walls (rotating). They collide with each other (elastic collisions?). We need to handle collisions between balls and between balls and walls.
+
+We need to simulate 20 balls, each with a number (1-20). They start at the center of the heptagon when the page starts. They drop under gravity, with friction. They bounce off the rotating walls. They collide with each other.
+
+We need to implement physics: gravity, friction (maybe a damping factor), elastic collisions (coefficient of restitution 1 for simplicity, but could be 0.9?). The problem says "bounce realistically", but we can use simple restitution. We'll probably use an elastic collision model: for two circles, we can compute the collision normal and apply impulse.
+
+We also need to handle collisions with the rotating walls. Since the heptagon is rotating, the walls are moving. The balls need to reflect off the walls. This is more complex: we have to detect which edge the ball is touching or passing through, and reflect the velocity accordingly. For a rotating polygon, we can treat it as a static polygon that rotates; at each frame, we apply rotation to the polygon. Then we check if the ball's center is outside the polygon and find the closest point on the polygon edge and reflect. Alternatively, we can treat the polygon as a rotating shape and compute the reflection of the velocity vector based on the wall normal at the point of contact. Since the walls are moving (rotating), we need to update the polygon vertices each frame.
+
+Let's think about the geometry: Heptagon centered at origin, rotating around center. We need to generate vertices for a regular heptagon. We can compute the vertices based on radius R. The balls will have some radius r (maybe 8-10). The heptagon radius should be large enough to contain all balls. If balls have radius r, the heptagon should be at least R such that R + r > max distance from center to ball center. Since balls drop from center and are affected by gravity, they will fall down and spread out. We can start with radius large enough to contain all balls after some time. For instance, if the heptagon has radius 500, and balls radius 10, the max distance from center is 500. But if balls are falling, their vertical position increases. At time t, they could fall down to y=gt^2/2. We need to make sure the heptagon is large enough that the balls don't hit the walls during initial drop. We can set the heptagon radius to something like 600 to be safe.
+
+But the heptagon is spinning. The walls are rotating, so the geometry of the polygon is rotating. This means the ball's position relative to the polygon is changing. For collision detection with walls, we can treat the polygon as a static shape at that instant, compute the ball's position relative to the polygon center, then find which edge the ball is closest to, and compute the reflection. Since the polygon is rotating, we just need to compute the current vertices.
+
+Collision between balls: we can use standard circle-circle collision. When two balls are within a distance of their sum of radii (they are circles), we detect collision, compute the normal, and apply an impulse.
+
+We also need to consider the physics: gravity (downward), friction. The friction is probably a coefficient that reduces the speed along the wall or something. Or we can just add a damping factor to the velocity each frame. The problem says "affected by gravity and friction", so we can apply a drag force (air resistance) proportional to velocity, or simply apply a damping factor.
+
+Let's outline the steps:
+
+1. HTML file with canvas.
+2. Constants: canvas size, number of balls (20), gravity, restitution, friction, ball radius (e.g., 12).
+3. Heptagon: vertices computed for a regular heptagon with a given radius. We'll use radius = 600.
+4. Ball class: position, velocity, radius, number, angle (rotation for the number), maybe also a "rotation" angle for the ball's visual appearance (the number rotates as the ball spins). We can give each ball a visual angle that is the same as its position angle? The problem says "the number rotates as the ball spins". That means the ball has a rotation, and we need to draw the number rotated by that angle. We can keep track of each ball's current rotation (maybe the same as the ball's angular position). We can store a "rotation" angle per ball that increments over time or we can just set it based on the ball's position angle. Actually, "the number rotates as the ball spins" could mean the ball is spinning, so the number on the ball is displayed rotated by the same angle as the ball's orientation. We can simulate that by having a per-ball rotation that we update, and draw the text with that rotation.
+5. On page load, initialize balls at the center.
+6. Physics loop:
+   - Update positions using velocities.
+   - Apply gravity: vy += gravity * dt.
+   - Apply friction: vx *= (1 - friction); vy *= (1 - friction). Or a more realistic drag.
+   - Update ball positions.
+   - For each ball, check collision with heptagon walls.
+   - For each ball, check collision with other balls.
+   - Render: draw heptagon (rotating), then draw balls with numbers rotated.
+
+We need to be careful: the heptagon is rotating at 360 degrees every 5 seconds, so angular velocity ω = 2π / 5 rad/s. We'll update the vertices each frame.
+
+Collision detection with rotating walls: The polygon is rotating. We need to find the edge the ball is colliding with. One approach: For each ball, compute the distance to the polygon edges. The ball's center is at (x,y). The polygon is a rotated polygon. We can rotate each edge's normal. But a simpler method: treat the polygon as static and rotate the ball's position? Actually, we can use the concept of "point vs polygon". The ball will hit a wall if the distance from the center to the polygon is less than the ball's radius. But the polygon is rotating, so the distance to each edge changes. For a convex polygon, the ball collides with the nearest edge.
+
+Standard method: for each edge of the polygon (as defined in local coordinates), compute the signed distance from the ball's center to the edge. If the signed distance is less than the ball radius, the ball is overlapping the edge. Then we compute the collision normal (which is the normalized outward normal of the edge) and reflect the velocity.
+
+But the polygon is rotating, so the vertices are rotated. We can compute the vertices in world space. For each edge, the endpoints are two vertices. The edge normal (pointing outward) is computed by rotating the vector from vertex2 to vertex1 by 90 degrees (counter-clockwise? depends on winding order). Actually, we can compute the edge direction as v = v1 - v0, then the outward normal (pointing away from the center) is n = (v.y, -v.x) if the polygon is defined clockwise? Let's just define the polygon with vertices in counter-clockwise order, and compute the normal pointing outward. If the polygon is centered at origin, and we have vertices, the outward normal for an edge is the normal of the edge pointing away from the center. We can compute it by taking the vector from the center to the edge midpoint, then the normal is perpendicular to the edge.
+
+Simpler: For each edge defined by two vertices (v0, v1), the outward normal is a unit vector perpendicular to the edge and pointing outward. We can compute: edge = v1 - v0. Then a normal that points outward: compute the center of the polygon (0,0). The midpoint of the edge is m = (v0+v1)/2. The vector from center to the edge is m. The outward normal is the unit vector perpendicular to edge and pointing away from the center. If the edge direction is (dx, dy), then a perpendicular vector is (-dy, dx) or (dy, -dx). We can compute which one points outward by checking the dot product with the center vector? Actually, if the polygon is convex and centered at origin, the outward normal for an edge is the one that has a positive dot product with the vector from the center to the edge. Since the edge is a line segment, the normal that points outward will have a positive dot product with the vector from the center to the edge (the midpoint). Let's define the edge vector from v0 to v1. Then the perpendicular vector n = (dy, -dx). Check dot(n, m) to see if it points outward or inward. If negative, reverse n. So we can compute the outward normal. Then the collision reflection: v' = v - 2 * (v · n) * n. But this is only when the ball hits the edge. Since the polygon is rotating, the edge orientation changes, and the reflection must be applied in world space.
+
+Alternatively, we can compute the ball's position relative to the polygon, then find the nearest edge. For a rotating polygon, we can apply the same rotation to the ball's velocity, but the edges are rotating. It might be easier to just update the polygon vertices each frame, then for each ball, compute the distance to each edge, find the closest edge, and reflect if needed. This is O(n) per ball, and we have 20 balls, so total O(20*n) = O(20*7) = O(140) per frame, which is fine.
+
+But we have to also handle the fact that the polygon is rotating, so the "normal" we compute for each frame is the outward normal for the current orientation.
+
+Let's plan the heptagon. We need to compute vertices of a regular heptagon with radius R. Let the center be (0,0). For a regular heptagon, the vertices are at angles: θ_i = (2π / 7) * i, for i=0..6. But we can choose a rotation for the heptagon (maybe initial rotation of 0). We'll store the current rotation angle ωt. The vertices in world space are: (R * cos(θ_i + ωt), R * sin(θ_i + ωt)).
+
+Now, for collision detection with the rotating polygon, we need to treat the polygon as a static shape at that frame. The ball's center is at (x, y). The polygon is rotating. For each edge, we can compute the signed distance from the ball's center to the edge line, using the outward normal. If the signed distance is less than the ball's radius, the ball is overlapping the edge. We then reflect the velocity.
+
+But wait: the polygon is rotating, so the "edge line" is moving. In a typical physics simulation, the polygon is fixed and the ball reflects off it. Here, the polygon is rotating, but we can treat it as a moving wall. The collision response should reflect the velocity relative to the wall's normal. If the wall is moving (rotating), we can use the relative velocity between the ball and the wall point.
+
+However, the problem says "bounce realistically off the rotating walls". It might be acceptable to reflect the velocity in world space using the edge normal at the point of contact. Since the edge is moving (the wall), the reflection should be with respect to the wall's normal, but the wall's velocity is the velocity of the edge point. The edge point has a velocity due to the rotation. The reflection formula for a moving wall is: v' = v - 2 * (v · n) * n + v_wall, where v_wall is the velocity of the wall point at the contact point? Actually, the standard elastic collision with a moving wall: we consider the normal relative velocity. If the wall is a line segment moving with velocity v_wall (the velocity of the point of contact), then the normal relative velocity is (v - v_wall) · n. The reflection is: v' = v - 2 * ((v - v_wall) · n) * n. This gives the correct bounce when the wall is moving.
+
+But what is the velocity of the point of contact on the polygon? Since the polygon is rotating, every point on the edge has a linear velocity due to rotation: v_point = ω × (point - center). For a polygon rotating around the origin, the angular velocity is constant. So a point on the polygon at position p (relative to center) has velocity ω × p (where ω is the angular velocity vector, pointing along the z-axis). In 2D, v_point = ω * (-p.y, p.x) if ω is positive counterclockwise.
+
+But since we are simulating in the canvas, we can just compute the current vertex positions and velocities. The edge points are on the polygon. We can compute the velocity of the midpoint of the edge or of a point at distance along the edge. But actually, for a circle (the ball), we can just use the edge normal and the relative velocity. Since the polygon is rigidly rotating, we can compute the velocity of any point on the edge: v = ω * (-y, x) for a point (x,y) relative to center.
+
+However, there is a simpler method: Instead of treating the edge as a moving wall, we can treat the polygon as rotating and just do the collision detection with the rotating polygon by updating the edge normals and then reflecting the ball's velocity. If the polygon is rotating, the edge normal changes over time. But for the ball to bounce off the wall, it must be in contact with the wall. The wall is moving. In a realistic physics simulation, the ball would interact with the wall.
+
+But perhaps we can approximate this: we can compute the "point of collision" as the intersection of the ball's center line with the polygon's edge. Since the polygon is rotating, the edge is a line segment that is moving. We can find the point of contact and then compute the reflection based on the wall's velocity.
+
+This is getting a bit complex. Maybe the intended solution is simpler: the heptagon is spinning, but the balls are small and the spinning is steady, so the walls are effectively like a rotating boundary. We can just treat the polygon as a static polygon that rotates, and for collision detection, we can compute the distance from the ball to each edge. If the ball is overlapping the edge, we reflect its velocity with respect to the edge normal, ignoring the wall's velocity. This might not be perfectly "realistic" but it might be acceptable. However, the problem says "bounce realistically". It might be okay to just reflect the velocity with respect to the edge normal, because the polygon is a wall.
+
+Let's see: "The heptagon spins around its centre at a steady 360 degrees every 5 seconds. The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other." So the ball must bounce off the rotating walls. The rotating wall means that the wall is moving, so the ball's bounce should account for the wall's motion.
+
+We need to implement this properly. Let's think of the polygon as a set of rigid edges. The ball collides with an edge when it is within a small distance of the edge. The collision normal is the outward normal of the edge. The velocity of the edge point at the contact point is v_edge = ω × p, where p is the position of the point relative to the center.
+
+If the edge is a line segment, the contact point is somewhere on the segment. The velocity of the edge point is the same as the velocity of any point on the edge because the polygon is rigid. So v_edge = ω × p.
+
+The collision response for a moving wall (elastic collision with restitution e=1, but maybe friction?) is:
+
+Let v_ball be the ball's velocity. Let n be the unit outward normal of the edge. Let v_wall be the velocity of the point on the edge at the contact.
+
+The relative velocity along the normal is v_rel = (v_ball - v_wall) · n.
+If v_rel is negative (ball moving into the wall), we reverse the normal component.
+
+For a perfectly elastic collision:
+v_ball' = v_ball - 2 * (v_rel) * n.
+
+If the wall is also moving, the ball's relative velocity is v_ball - v_wall. This gives the correct bounce.
+
+So we need to compute:
+- For each edge, find the contact point (the closest point on the edge to the ball's center).
+- Compute the normal n (outward).
+- Compute the velocity of that contact point on the polygon: v_edge = ω * (-p.y, p.x) where p is the position of the point relative to center.
+- Compute v_rel = (v_ball - v_edge) · n.
+- If v_rel < 0, reflect: v_ball' = v_ball - 2 * v_rel * n.
+
+This is a standard method.
+
+Now, we need to compute the contact point. The ball is a circle of radius r. The polygon is a convex polygon. For a circle inside a convex polygon, the collision point is the closest point on the polygon boundary to the circle's center, offset by the ball's radius. Actually, if the ball is inside, the distance from the ball's center to the edge line is the distance to the line. The ball collides when the distance from the center to the line is equal to r. The point of contact on the line is the foot of the perpendicular from the center to the line (or if the line segment is not long enough, the nearest endpoint). So we can find the closest point on the edge to the ball's center. For the ball's center, the distance to the edge line is computed, and if it's <= r, we can find the contact point and normal.
+
+But because the ball is a circle, the collision normal for the ball is the unit vector from the contact point to the ball's center, pointing outward. If the ball is inside the polygon, the contact point is on the edge, and the outward normal of the edge points away from the polygon. The ball's center is inside the polygon, so the vector from the edge to the ball's center points inward. The collision normal n_outward is the unit normal of the edge (pointing outward). The ball's velocity relative to the wall is v_ball - v_edge. The reflection should be with respect to the wall's normal.
+
+We need to be careful about which side of the edge the ball is on. Since the polygon is convex and we have the outward normal, the ball should be on the inside. The distance from the ball's center to the edge line (with the outward normal) should be negative if the ball is inside. Actually, let's define the edge line equation: n · (x - v0) = 0, where n is the outward normal. The interior of the polygon is where n · (x - v0) <= 0 (if the polygon is defined with outward normals). The ball's center is inside, so n · (x - v0) <= 0. The signed distance from the ball's center to the edge line is d = n · (x - v0). If the ball's center is inside, d is negative (since n points outward). The ball is colliding when d >= -r? Actually, if the ball's center is at x, the edge line is at distance d. The ball of radius r will be touching the edge when the distance from x to the edge line is r? Let's think: the edge is a line. The ball is inside the polygon, so the ball's center is at a distance d from the edge. The ball will intersect the edge when d + r >= 0? Let's do it carefully: The polygon boundary is defined by the edges. The outward normal n points to the exterior. The edge line is a line. The polygon interior is where n · (p - v0) <= 0. The ball's center is at x. The distance from x to the line (with sign) is d = n · (x - v0). The ball is touching the edge when the distance from x to the edge is equal to the ball's radius, but on the interior side. The ball's center is at distance |d| from the edge line. For the ball to be colliding, the ball must be in contact with the edge, meaning the distance from the center to the edge is r. Since the ball is inside the polygon, the distance from center to the edge is |d|. For the ball to be colliding, we need |d| = r and d <= 0 (ball inside). Actually, the condition for the ball to intersect the edge is: d >= -r? No, the ball's boundary is at x + r * n (if n points outward). The ball's center is at x. The edge is the line. The ball's center is at a signed distance d from the edge. The ball's boundary is at distance |d| from the edge. If the ball is inside, the boundary is at -|d| from the edge. So the ball touches the edge when the distance from the center to the edge is exactly r: d = -r? Wait, if n points outward, then for any point inside, d < 0. The ball's center is at distance |d| from the edge. The ball's radius is r. The ball's boundary in the direction of n is at x + r * n. The edge is at the line. The ball touches the edge when x + r * n is exactly on the line, meaning the distance from x to the line is r, but since n points outward, the line is at distance -r from x? Actually, the signed distance from x to the edge is d. The edge line is at the point where the normal vector from the edge meets the line. The signed distance from x to the edge is d = n · (x - v0). The ball's center is inside, so d is negative. The ball's boundary in the direction of n is at x + r * n. The edge is at a point on the line. The distance from the edge line to the ball's center is |d|. If d is negative (x is inside), the distance is -d. The ball touches the edge when -d = r, so d = -r. That means when the ball's center is at distance r from the edge, the ball is in contact.
+
+But wait: for the ball to be inside the polygon, we need d <= 0. The ball is a circle, so if d is the signed distance from the center to the edge line (with the normal pointing outward), then the ball is touching the edge when the distance from the center to the edge is exactly r. But the distance from the center to the edge line (the minimum distance) is |d|. So the condition is |d| = r and d <= 0. Since d is negative, |d| = -d, so -d = r => d = -r. That seems right: when the ball's center is at signed distance -r from the edge, the ball is just touching the edge.
+
+So the condition for collision is: d <= -r (or d >= -r? Actually, if d is more negative than -r, the ball is inside and the distance to the edge is > r, so no collision. The ball is colliding when d >= -r? Let's think: if d = -0.5 (ball center is 0.5 inside), then the ball is not touching (distance 0.5 < r). If d = -r (ball center is r inside), then the ball touches. If d = -1.5 (ball center is 1.5 inside), then the ball is not touching (distance 1.5 > r). So the ball is touching when d >= -r? But d is negative. Let's set the signed distance: d = n · (x - v0). For interior points, d < 0. The ball touches when the distance from the center to the edge is r, meaning |d| = r. Since d is negative, |d| = -d. So -d = r => d = -r. If d < -r, the ball center is further from the edge than the radius, so the ball is completely inside. If d > -r, the ball center is closer to the edge than the radius, so the ball overlaps the edge. So the collision condition is d >= -r.
+
+But what if the edge is a line segment, not an infinite line? Then the contact point is the closest point on the edge segment to the ball's center. The signed distance to the line is d. If the foot of the perpendicular lies within the segment, then the collision is with that line. If it's outside, then the collision is with the nearest endpoint.
+
+We need to compute the collision point on the edge. Let's define for each edge (v0, v1). The edge vector is e = v1 - v0. The normal n is the outward normal, unit vector perpendicular to e.
+
+Compute the vector from v0 to ball's center: p = x - v0. The signed distance to the line is d = n · p. If d > r, no collision (since d is positive, meaning the ball's center is outside the polygon, which shouldn't happen if the ball is inside, but we still check).
+
+Wait, the ball might be partially outside the polygon? The problem says balls are bouncing inside the heptagon. So they should always be inside. We can ensure they are inside by reflecting them if they go outside, but the wall is the boundary. The ball's center could be outside the polygon if it's overlapping. We want to detect collision and push them back inside. So the ball is inside when d <= 0. The distance from the ball's center to the edge line is |d|. For the ball to be inside and touching, we need |d| = r and d <= 0. But actually, the ball's center could be outside if d > 0. In that case, the ball is on the outside of the edge, and the collision normal would be n (pointing outward). But if the ball is outside, it should be pushed back inside. In that case, we can treat the collision similarly: the signed distance d is positive, and the ball is outside. Then the collision normal is still n. The reflection formula is the same: v_ball' = v_ball - 2 * (v_ball · n) * n (if we ignore wall velocity). But for a moving wall, we need to use the relative velocity.
+
+Alternatively, we can just compute the closest point on the edge segment to the ball's center, and the distance. Then reflect based on that. But it's simpler to use the line approach and then clamp the position so the ball is inside.
+
+Actually, the simplest approach that works for both inside and outside is:
+- Find the closest point on the edge segment to the ball's center.
+- If the distance is less than the ball's radius, collision occurs.
+- Compute the collision normal as the unit vector from the closest point to the ball's center, but pointing outward. Actually, if the closest point is on the edge, and the ball is outside, the vector from closest point to ball center is outward (pointing away from polygon). If the ball is inside, the vector is inward. We want the normal pointing outward from the polygon, so for inside, we use the normal of the edge; for outside, we use the same normal (which points outward). But if the ball is inside, the normal is pointing outward, and the ball is on the inside. If the ball is outside, the normal also points outward, but the ball is on the outside. In both cases, the normal n is the outward normal of the edge. The reflection is based on the relative velocity along n.
+
+Let's adopt this method:
+For each edge (v0, v1):
+- Compute e = v1 - v0.
+- Compute n = normalize(cross(2D e))? In 2D, cross(e) = e.x * e.y - e.y * e.x? Actually, the normal is perpendicular to e. A perpendicular vector is (-e.y, e.x) or (e.y, -e.x). We need to choose the one that points outward.
+- We can compute a candidate normal n1 = (-e.y, e.x). Normalize it.
+- We can also compute the midpoint m = (v0+v1)/2.
+- Compute dot(n1, m). If dot > 0, then n1 points outward; otherwise n1 points inward, so reverse it.
+- For each ball, compute the closest point on the edge segment.
+
+Let's compute closest point on segment. Let v = p - v0, where p = ball center. e = v1 - v0. t = clamp(v · e, 0, 1). closest = v0 + t * e.
+Distance from closest to p: dist = |p - closest|.
+If dist < r, collision.
+
+The collision normal n = normalized outward normal of the edge (the one pointing away from the polygon interior). Since the polygon is convex and we have outward normal, the normal points outward. So the vector from the contact point to the ball's center: v_center = p - closest. If the ball is outside, v_center points outward (away from polygon). If the ball is inside, v_center points inward. But for the reflection, we need the normal relative to the ball's velocity. The standard elastic collision with a moving wall: v' = v - 2 * (v · n) * n, where n is the normal. This works regardless of whether the ball is inside or outside, as long as we use the correct outward normal.
+
+But we must also account for the wall's velocity. Since the wall is rotating, the contact point on the edge moves with velocity v_edge = ω × (contact_point - center). Actually, the contact point is on the polygon edge, which rotates. The velocity of any point on the polygon is ω × r (where r is the position vector from the center). So the velocity of the contact point is v_edge = ω * (-y, x) where (x, y) is the contact point's position vector (relative to center). Because ω is constant and perpendicular to the plane.
+
+Then the relative velocity of the ball with respect to the wall is v_rel = v_ball - v_edge. We project onto the normal n (outward). The normal component is v_rel · n. If this is negative, we apply reflection:
+v_ball = v_ball - 2 * (v_rel · n) * n.
+
+This will correctly simulate the bounce off a moving wall.
+
+But we need to handle the case where the ball is inside and the wall is moving. The contact point is on the edge, but the ball is inside. The outward normal points outward, the ball is on the interior. The relative velocity along the normal is (v_ball - v_edge) · n. If the wall is moving outward, the ball might be moving slower than the wall. But the reflection formula handles this.
+
+So we need to compute the contact point and v_edge each frame.
+
+Now, let's design the ball physics:
+- Each ball has a position (x, y) and velocity (vx, vy).
+- Gravity: vy += g * dt.
+- Friction: maybe a damping factor on velocity. For example, vx *= (1 - friction) and vy *= (1 - friction). Or a force F_friction = -drag * v, where drag = 0.01.
+- The ball is a circle with radius r (e.g., 12).
+- The heptagon is a regular heptagon with radius R. Let's choose R = 550 to be safe.
+- The balls start at the center (0,0) and are dropped.
+
+Collision between balls:
+- For each pair of balls i and j:
+- Compute distance between centers: d = distance(balls[i], balls[j]).
+- If d < r_i + r_j, they collide.
+- Compute the normal n = normalize((p_i - p_j) / d). This is the vector from j to i (or i to j). For collision response, we need the relative velocity along n. The normal is the unit vector from the center of one ball to the other. Since both are circles, the collision normal is along the line connecting their centers. We can use n = (p_i - p_j) / d. This points from j to i.
+- Compute relative velocity: v_rel = v_i - v_j.
+- The component along n is v_rel_n = v_rel · n.
+- For an elastic collision, we can apply:
+  v_i = v_i - (1 + e) * v_rel_n * n
+  v_j = v_j - (1 + e) * v_rel_n * n (for the other ball)
+where e = coefficient of restitution (1 for perfectly elastic). We'll set e = 1.
+But we also need to consider the friction or the wall. Since the walls are rotating, we should handle the wall collisions first? Actually, the order of collisions might matter. We can do:
+  1. Move each ball by velocity * dt.
+  2. Apply gravity and friction to velocity.
+  3. For each ball, check collision with walls and resolve.
+  4. For each pair of balls, check collision and resolve.
+
+But if we do wall collisions first, then ball-ball collisions, the ball might move away from the wall due to the ball-ball collision, then it might collide again. To avoid this, we can handle collisions in a single pass: for each ball, after moving it and applying gravity/friction, we check if it is inside the polygon (using the edge lines) and if it has collided. We can also handle the ball-ball collision in a similar way.
+
+Alternatively, we can use a more robust method: for each ball, compute the new position, then check collisions and resolve them. Since the ball is small, we can use the approach:
+  For each ball:
+    Apply gravity and friction.
+    Update position: x += vx * dt, y += vy * dt.
+    For each edge of the polygon:
+        Compute closest point on edge to ball center.
+        If distance < r, resolve collision: find the collision normal and the wall velocity.
+    For each pair of balls:
+        Check distance < 2r.
+        Resolve collision.
+
+The order might matter, but since we are iterating over edges and pairs, we can just resolve each collision in order.
+
+We also need to handle the "number rotates as the ball spins". This means the ball's text should rotate with the ball's orientation. The ball's orientation can be defined as the angle of the ball's center relative to the polygon center? Or the angle of the ball's velocity? Or the angle of the ball's rotation. The problem says "the number rotates as the ball spins". So each ball should be spinning. We can set the rotation of the ball to be the angle of its position vector from the center? Or the angle of its velocity? Or we can set the rotation to be the same as the ball's angular position (like the angle of the ball's center from the center of the heptagon). Since the heptagon is spinning, the ball is inside, and we can have the number rotate with the ball's orientation. A simple way: the ball has a visual angle, say angle, which increments over time (or we can set it to be the same as the ball's angle from the center). Then draw the number text with a transform that rotates by that angle.
+
+But how does the ball spin? It could be that the ball is spinning about its own center, and the number on the ball rotates with it. In that case, the ball's "rotation" angle could be the same as the angle of its velocity vector? Or we could just set the ball's rotation to be the same as its angular position (from center). Actually, the problem might mean that the ball is spinning (like a rotating circle) and the number is fixed on the ball's surface. The number rotates as the ball spins. To do this, we can apply a rotation to the canvas when drawing each ball. We can set the ball's rotation angle to be the angle of the ball's position vector from the center? That would make the ball's number always pointing to the center? Or we could set it to be the angle of the ball's velocity? The problem is a bit vague. Usually, for a bouncing ball, the number on the ball rotates at the same speed as the ball's rotation. So we can set a per-ball rotation, and in the drawing step, we rotate the text by that angle. We can make the ball spin by incrementing an angle over time, or we can make the ball's rotation be the same as the angle of its center relative to the polygon center. But since the polygon is spinning, the ball might be at the center at the start, so its position angle is 0. That's a good choice. Then as the ball moves, its angle changes. The ball's number rotates with the ball's angular position.
+
+We can do: each ball has an angle `a` (0 initially). Then we update the ball's position by its velocity. The ball's angle can be updated as the angle of the position vector from the center to the ball's center: a = atan2(y, x). Then we draw the ball's number with that angle. But we can also just rotate the ball's center by `a`. That is a bit more complex but can be done by using `ctx.save()` and `ctx.translate()` and `ctx.rotate()`.
+
+Actually, the problem says "the number rotates as the ball spins". This is a simple requirement: when drawing the ball, draw the number rotated by the ball's rotation angle. The ball's rotation angle could be a separate variable that increments over time, or it could be the angle of the ball's position. I think it's fine to use the ball's angular position from the center, which will cause the number to always point towards the center? Or rotate with the ball's orientation? Let's interpret: The ball is a circle with a number. As it moves, the ball spins (i.e., rotates around its own center). The number on the ball is fixed to the ball and rotates with it. So if the ball's center moves, the number rotates at the same rate as the ball's orientation. In our simulation, the ball's "orientation" is not defined. We could define the ball's rotation angle as the angle of its velocity vector relative to the x-axis? No, that doesn't make sense. The ball's orientation is just a visual property. We can add a rotation angle to each ball that we update each frame. For example, we can set the ball's rotation to be the angle of the position vector from the center to the ball's center (or some other angle). The simplest: each ball's number is drawn with a rotation equal to its position angle from the center. That way, as the ball moves, the number rotates to track its position. But that might cause the number to point in the direction of the ball's position from the center. If the ball is at (x, y), the angle is atan2(y, x). Then the number will be rotated to point in that direction. This seems like a natural "spinning" effect.
+
+Let's think: if the ball is bouncing, the ball's position rotates. The number on the ball rotates with it. So if we draw the ball's number with a transform that rotates by `atan2(y, x)`, that is the same as the ball's position angle. But then the ball's number will always point towards the center? No, the number is on the ball. If the ball is at position (x, y), the angle from the center to the ball's center is atan2(y, x). If we rotate the text by this angle, then the text will be oriented so that the top of the text is pointing towards the center. That means the ball is always "facing" the center? That's not quite spinning; it's more like the ball is always facing the center. The problem says "the number rotates as the ball spins". This is a bit ambiguous. It could mean the ball is spinning in place, and the number rotates around the ball's center. In that case, the number rotates at a constant rate, independent of the ball's position. But since the ball is moving, the rotation of the number should match the ball's orientation. In many physics simulations, the ball's rotation is simply the angle of the velocity vector, or the angle of the ball's position.
+
+Maybe the simplest: We can give each ball a "rotation" angle that we increment by a small amount each frame. Then draw the number with that rotation. That would make the ball spin. But what rate? The ball's rotation might be tied to its velocity direction. Or we could set the ball's rotation to be the angle of the ball's position relative to the center, and draw the number rotated by that angle. That way, the number rotates as the ball moves around the center.
+
+Actually, the phrase "the number rotates as the ball spins" could be interpreted as: The ball is a rotating sphere (like a globe) and the number is on it. When the ball moves, its rotation is the same as its angular velocity. In 2D, a ball's "spin" could be the angular velocity of the ball's position vector (the angle at which it's moving). Or it could be the angular velocity of the ball's rotation about its own center. For a ball in 2D, spinning means it rotates around its center, so the number's orientation changes as the ball moves. A simple way to simulate this is to set the ball's rotation angle to the angle of the ball's position vector from the center, and then draw the number rotated by that angle. This gives the number a direction that changes as the ball moves. But that might not be exactly "spinning", it's more like the ball's face always points to the center. But if the ball is moving in a circle, the number would always point towards the center, which is not spinning. Hmm.
+
+Another interpretation: the ball is spinning, so the number rotates around the ball's center at the same speed as the ball's movement. This is a bit weird. In many physics simulators, the number rotates at the same rate as the ball's angular velocity. Since the ball is not necessarily spinning at a constant rate, we can define the ball's rotation angle as the angle of the ball's velocity vector. For example, if the ball moves up, the number rotates counterclockwise. That is a nice effect. But it's not clear.
+
+Given the ambiguity, I'll adopt the simplest: each ball has a visual angle `rot` that increments by the ball's velocity direction relative to the x-axis, or more simply, we can just rotate the number by the ball's current angular position from the center. This makes the number rotate as the ball moves, which is visually interesting.
+
+Let's define: each ball's "rotation" for drawing is the angle of its position vector from the center. Then we draw the text with `ctx.translate(x, y); ctx.rotate(angle); ctx.fillText(text, 0, 0);`. This will rotate the number so that it's facing the center? Actually, `ctx.rotate(angle)` rotates the entire canvas context. If we first translate to (x, y), then rotate, the text will be drawn with the text rotated by `angle` around its center. The text will be oriented so that its top is pointing at the center (since the angle is the angle of the center from origin). This is fine. But does that make the ball "spin"? It rotates as the ball moves. I think it's acceptable.
+
+Alternatively, we can rotate the ball's number by the angle of its velocity vector. If the ball's velocity is v = (vx, vy), then angle = atan2(vy, vx). Then we draw the text rotated by that angle. That makes the number always point in the direction of motion.
+
+I'll go with the position angle. It's simpler and more natural. But we can also make the ball spin by giving it a constant rotation rate, say 360 degrees per second. Since the ball's center might move, the number rotates around the ball's center. To do this, we can store a `rotation` variable per ball that is incremented each frame by `angular_speed * dt`. And draw the number rotated by that `rotation` variable. This is a very clear "spinning" effect. But the problem says "the number rotates as the ball spins", not necessarily at a constant rate. A constant rate might look too artificial.
+
+Let's think of the ball as a circle with a number. The number should rotate in the same direction as the ball moves. In many bouncing ball simulations, the number rotates so that it always points to the center. But that's not really "spinning". Let's read the problem again: "Each ball shows its number, and the number rotates as the ball spins." The ball spins as it bounces. So the ball is spinning. In 2D, the ball's spin is its angular velocity. We can define the ball's spin angle as the angle of its position vector from the center? No, that's the ball's angular position. But if the ball is moving in a circle, the ball's angular position changes, so the number rotates accordingly. If the ball is moving in a straight line, its angular position doesn't change (the angle from center to ball center is constant), so the number would not rotate. That's not "spinning". If the ball moves in a straight line, its orientation (spin) doesn't change. So maybe the ball's spin is the angle of the ball's velocity vector? Or maybe the ball's spin is the angle of the ball's own rotation, which we can set to be the same as the angle of the ball's center relative to the center of the heptagon? But then if the ball is moving in a straight line, the angle from the center changes, and the number rotates. That could work.
+
+I'll do this: each ball has a `rotation` attribute that is initialized to its angular position from the center (atan2(y, x)). Then, in each frame, we update the ball's position. We do not change the rotation. We just draw the text with the current rotation. This will make the number rotate as the ball moves. But as I noted, if the ball is moving in a straight line, its angle from the center changes slightly, so the number rotates. That is a natural effect. Actually, we can also just increment the rotation by a small amount per frame, like `rotation += speed * dt`? But that is a constant rotation rate. I think the simplest way to "spin" is to set the rotation to the ball's angular position from the center. I'll go with that.
+
+But wait, if the ball is bouncing off walls, its position changes, so its angle from the center changes. The number rotates to match. That is a "spinning" effect. It is plausible.
+
+Let's proceed with the plan.
+
+Now, let's write the code. We'll create a canvas, set its size, and draw the heptagon. We'll need to handle the rotation of the heptagon.
+
+The heptagon will be a regular polygon with 7 vertices. We can compute the radius `R` of the heptagon. To contain the balls, we need to make sure that the maximum distance from the center to any ball is less than the distance from the center to the polygon's vertices minus the ball's radius. Let's compute: we'll have 20 balls. The maximum distance they can reach depends on their initial position (center) and the time they've been falling. Gravity will cause them to fall. The maximum distance in y-direction is `0.5 * g * t^2`. We need the heptagon to be large enough to contain all balls for the duration of the simulation (maybe a few seconds). Let's set the heptagon radius to 600. The balls will start at (0,0). Their radius will be 12. So the max distance from the center to a ball center is at least 12 (when they are at the center). But they will fall and spread out. If we want to contain them for about 5 seconds, the max y-distance from the center is 0.5 * 9.8 * 5^2 = 0.5 * 9.8 * 25 = 122.5. So the balls can be at y = 122.5, which is much less than 600. So the heptagon radius of 600 is more than enough. Actually, if the heptagon is spinning, the walls are rotating, so the ball might hit the wall if it goes outside. But we can set the heptagon radius to 600. But we might need to check if the ball's center ever goes outside the heptagon. With gravity, the ball will move downwards, and if it hits the wall, it bounces. So the maximum distance from the center is probably less than 600. Let's set R = 600. The radius of the balls r = 12. We'll also need a larger radius to contain the ball's radius when the ball is near the edge. Since the heptagon radius is the distance from center to vertex, and the ball is a circle of radius 12, we need R > r. The maximum distance from the center to the edge is R * cos(π/7) for a heptagon? Actually, the distance from center to the edge is the apothem. The apothem of a regular polygon with n sides and circumradius R is R * cos(π/n). For a heptagon, n=7, π/n ≈ 0.4488 rad, cos(0.4488) ≈ 0.901. So the apothem is about 0.901 * 600 = 540. The ball's center is a distance from the edge. The ball has radius 12. So the center of the ball can be at most 540 + 12 = 552 from the center in the direction normal to the edge. That is well within 600. So we are fine.
+
+But we must also consider that the heptagon is rotating. The ball is a circle of radius r. The edge is a line segment. The ball is inside. So we need to ensure that the ball never gets "outside" the polygon. That is, the distance from the center to the edge line is less than R * cos(π/7). Since R=600, apothem = 540. If the ball's center is at distance > apothem - r from the center, it would be inside the polygon. Let's set R = 700 to be safe? Actually, we can set R = 800. Let's make it 800 to be safe. Then the apothem is 800 * cos(π/7) ≈ 800 * 0.9009 = 720.7. That gives more margin.
+
+Now, the ball's radius is 12. So the maximum distance from the center to the ball center is 720.7 + 12 = 732.7. So R = 800 is plenty.
+
+But we also need to consider that the heptagon is rotating. The rotating heptagon might have a different shape if we just rotate the vertices. But the edges are line segments; the distance from the center to an edge is always R * cos(π/7). So as the polygon rotates, the edges move, but the distance from the center to any point on an edge is constant. So the condition for the ball to be inside is that the distance from the center to the nearest edge is > 12.
+
+Therefore, we can use a constant R.
+
+Let's choose R = 800. That gives a large heptagon.
+
+Now, we need to draw the heptagon. The heptagon will be filled with a color (maybe dark or light). We need to make it visible. Since it's a spinning heptagon, maybe it's a dark border with a lighter fill? The problem doesn't specify the style. We can draw it with a solid color, like a dark red or black. Or we can make it a polygon with a thick border.
+
+We should also draw the balls. They are circles with numbers.
+
+Let's code it step by step.
+
+We'll set up:
+- Canvas size: 1000x1000.
+- Center of heptagon: (500, 500).
+- Ball radius: 12.
+- Heptagon radius: 800.
+
+Wait, if the heptagon is centered at (500,500), the vertices will be (500 + R*cos(θ), 500 + R*sin(θ)). That's fine.
+
+The balls start at (500,500). Then they are affected by gravity. Gravity is down. We can set gravity = 200 (pixels per second squared). That is a strong gravity.
+
+We need to implement the physics in a simple way. Use requestAnimationFrame.
+
+The loop:
+
+```javascript
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+const NUM_BALLS = 20;
+const BALL_R = 12;
+const GRAVITY = 200; // pixels/s^2
+const FRICTION = 0.02;
+const CORRECTION = 1.0; // restitution
+const RHEX = 800;
+
+// Heptagon vertices (pre-rotate)
+const N = 7;
+function heptagonVertices(rot) {
+    const verts = [];
+    for (let i = 0; i < N; i++) {
+        const angle = (2 * Math.PI / N) * i + rot;
+        verts.push({ x: 500 + RHEX * Math.cos(angle), y: 500 + RHEX * Math.sin(angle) });
+    }
+    return verts;
+}
+
+// Ball class
+class Ball {
+    constructor(num) {
+        this.num = num;
+        this.x = 500;
+        this.y = 500;
+        this.vx = 0;
+        this.vy = 0;
+        this.rotation = 0; // will be set to angle from center
+        // maybe other properties
+    }
+    update(dt) {
+        this.vy += GRAVITY * dt;
+        this.vx *= (1 - FRICTION);
+        this.vy *= (1 - FRICTION);
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.rotation = Math.atan2(this.y - 500, this.x - 500); // angle from center
+    }
+}
+```
+
+But we need to handle the collisions.
+
+We have to update the heptagon rotation: `const rot = (360 / 5) * dt;` where 360 degrees per 5 seconds. So `rot = (2 * Math.PI / 5) * dt`.
+
+Collision with heptagon walls:
+We need to find the closest point on each edge to the ball, then check if the distance is less than BALL_R.
+
+Let's define an edge as a segment between two vertices. The vertices are given in the current frame.
+
+For each ball, we need to:
+1. Move the ball.
+2. Apply gravity and friction.
+3. For each edge, check collision.
+4. Resolve collision.
+
+But we need to handle the fact that the polygon is rotating. The vertices are already in world space.
+
+Let's compute the edge vectors and outward normals.
+
+For an edge from v0 to v1:
+e = v1 - v0.
+n_candidate = (-e.y, e.x). This is a perpendicular vector. We need the outward normal.
+We can compute the midpoint m = (v0 + v1) / 2.
+dot = n_candidate · m. If dot > 0, then the outward normal is n_candidate. Otherwise, it's -n_candidate.
+
+Wait, let's verify. For a regular heptagon centered at (0,0) in local coordinates, the outward normal is perpendicular to the edge and points outward. If we have a vertex at angle 0: (R,0). The next vertex is at angle 2π/7. The edge connects (R,0) to (R*cos(2π/7), R*sin(2π/7)). The outward normal for this edge should point away from the center. The center is at (0,0). The midpoint is (R*(1+cos(2π/7))/2, R*sin(2π/7)/2). The vector from the center to the edge is along the normal. The normal should have a positive dot product with the midpoint. So we can compute n = (-e.y, e.x) and check if n · m > 0. If yes, n is outward. Otherwise, n = -n.
+
+This is robust.
+
+Then for a ball at (bx, by), we find the closest point on the segment to the ball center.
+We can compute the vector from v0 to ball: d = (bx - v0.x, by - v0.y).
+e = v1 - v0.
+We can find the parameter t along the segment:
+Let dot = d · e, len2 = e · e.
+If len2 == 0, skip.
+t = dot / len2.
+If t < 0, closest = v0.
+If t > 1, closest = v1.
+Else, closest = v0 + t * e.
+
+Then the distance from the ball center to the closest point is dist = distance(ball, closest).
+If dist < BALL_R, collision.
+
+Now, for the collision normal, we use the outward normal n.
+
+Now, the collision response with a moving wall. The wall's velocity is the velocity of the point on the edge. Since the polygon is rotating, the velocity of any point on the edge is the velocity of the polygon: v_wall = ω × p, where ω is the angular velocity vector (0,0,ω) in the plane. In 2D, the velocity of a point at (px, py) is v_wall = ω * (-py, px). We can compute ω = 2π / 5 rad/s.
+
+So for each edge, we can compute the contact point (closest point). Then v_wall = (0, 0, ω) cross with (px, py). That gives vx_wall = ω * (-py), vy_wall = ω * (px).
+
+Then the relative velocity along the normal: v_rel = (v_ball - v_wall) · n.
+If v_rel < 0 (ball moving into the wall), we reflect:
+v_ball.x -= 2 * v_rel * n.x;
+v_ball.y -= 2 * v_rel * n.y;
+
+But we also need to prevent the ball from going through the wall. We can compute the new position after the bounce. However, since we are updating the ball's position before checking collisions, the ball might have already passed through the wall. We should move the ball to the new position after collision? Or we can detect the collision before moving, and then move the ball back.
+
+In a simple physics simulation, we can update the ball's position first, then detect collisions and adjust. But the ball is a circle, and the wall is a line. If the ball is a circle of radius r, the condition for collision is that the distance from the ball's center to the edge is <= r. The ball's center has already moved, and the ball might have crossed the edge. We should resolve the collision by pushing the ball back inside.
+
+One way: after updating the ball's position, we check for collisions. If a collision is detected, we compute the reflection and then move the ball back to the point where it just touched the edge. But if we already moved the ball, the ball's center is now on the other side of the edge. We need to compute the new position of the ball after the collision.
+
+A standard method:
+- After moving the ball by v * dt, check if it has collided with the wall.
+- If a collision is detected, compute the new velocity, then set the ball's new position to be on the edge (at distance r from the edge). But it's easier to compute the new position as:
+  Let the collision normal be n. The ball's center is at x. After collision, the ball's center should be at x - r * n (if it was outside, but inside? Actually, if the ball was moving into the wall, the ball's center might have gone through the wall. The collision point is the edge. The ball's center was at x, and the edge is at distance r from the ball's center along the normal. After collision, the ball's center should be on the inside, at a distance r from the edge, but on the opposite side of the normal? Actually, if the ball is inside, the edge is at distance r from the center along the normal direction. The ball's center was at x, and the edge is at x - r * n (if n points outward). But if the ball's center is now outside, we need to push it back.
+
+Let's be precise: We have the edge line with outward normal n. The interior of the polygon is where n · (x - v0) <= 0 (if n is outward). The ball is inside when the signed distance d = n · (x - v0) is <= 0. The ball collides when d = -r (just touching). If the ball goes through, the center is at x such that n · (x - v0) < -r (inside). Actually, if the ball is inside, the center is at distance > r from the edge line. The edge line is at d = 0. The ball's center is at d < 0. The ball is touching when d = -r. If the ball goes through the wall, the center is at d < -r. We need to push the ball back so that its center is at d = -r. But the ball is a circle of radius r, and the edge is at d = -r. After a collision, the ball's center should be at the point where it just touches the edge. But we also need to reflect the velocity.
+
+If we want the ball's center to be exactly at d = -r (i.e., exactly touching the edge), then after collision, we can set the new position to x' = x - r * n. But this is only if the ball's center was outside before the collision? Actually, if the ball was moving into the wall, the ball's center was inside, but the collision normal is n. The ball's center is at distance d from the edge. After the collision, we want the ball to be at the edge. The ball's new position is x' = x - r * n? Let's see: If the ball's center is at x, the edge is at the line x - r * n (the point on the edge closest to the ball center). If the ball's center is inside, the signed distance is d = n·(x - v0). The distance from the center to the edge is |d|. For the ball to be touching the edge, we need |d| = r. If d = -r, then x is at the edge line. But if the ball was inside and then hit the wall, the ball's center is now at d < -r (it has passed through the wall). The contact point is the closest point on the edge to the ball's center, which is at x - r * n (if we assume the ball is on the outside of the edge, but after passing, the ball's center is inside the polygon, so we want to move it back to the edge). So the correct post-collision position is x' = x - r * n? That would move the ball's center to the edge. But wait, if the ball was inside, the edge is at distance r from the center. The center is at x. The edge point closest to x is x - r * n? Let's check: Suppose the edge is at x = 0, n = (1,0) (outward to the right). The interior is x <= 0. The ball center is at x = -2. The distance from the edge is 2. The ball radius is r. The ball is touching the edge if x = -r. If the ball has gone through (x = -2, r=1), then after collision, the ball's center should be at x = -1. The point on the edge closest to the ball is (0,0) or (-1,0)? The closest point on the edge to the ball center x = -2 is (-1,0)? Actually, the edge is at x=0. The distance from (-2) to 0 is 2. The closest point on the edge is (-1)? No, the edge is a vertical line at x=0? Wait, if n = (1,0), the edge is a vertical line. The edge's line is at x=0. The ball's center is at x = -2. The distance is 2. The point on the line closest to the ball center is (-2 + 2 * 1, -2 * 0) = (0, 0). The distance from (-2) to (0) is 2. The ball radius is 1. To touch the ball, the center should be at x = -1. So we need to move the ball's center to x' = -1. This is x' = x - (dist - r) * n? The distance from center to edge is 2. We want to move it back so that the distance becomes r = 1. That is x' = x + (r - dist) * n. But dist is the signed distance? The signed distance from x to the edge line is d = n · (x - v0). If v0 = 0, then d = n · x. Here, x = -2, n = (1,0), d = -2. The distance is |d| = 2. The ball is inside, so d = -2. We want d = -1 (the center to be at distance r from the edge). The new position is x' = x + (d - (-r)) * n = x + (d + r) * n = (-2) + (-2 + 1) * 1 = -1. Yes. So we can compute:
+d = n · (x - v0) (signed distance, negative inside)
+new_x = x + (d + r) * n.
+But since n is the outward normal, and we want the ball's center to be on the inside at distance r from the edge, the new position is x' = x + (d + r) * n. Actually, since d is negative, d + r is negative. This works: for d = -2, r = 1, d + r = -1. x' = x + (-1) * n = -2 - 1 = -3? That's not right. Let's derive properly.
+
+The signed distance from point x to the edge line (with outward normal n) is d = n · (x - v0).
+The distance to the edge line is |d|.
+The ball's center is at x, the ball's radius is r.
+The ball touches the edge when |d| = r and d <= 0.
+If d < -r (the ball's center is inside the polygon and further away than the ball's radius), the ball has passed through the edge? No, if the ball is inside, the distance to the edge is greater than r. The ball is inside if |d| > r? Wait: the ball's center is inside the polygon when the signed distance to the edge is negative (since interior is where the outward normal points out). For the ball to be inside the polygon, the distance from the ball's center to the edge is greater than r? No. The ball's center is inside when the ball does not intersect the edge. That means the distance from the ball's center to the edge line is at least r? Actually, if the ball is inside and not touching the edge, the distance from the ball's center to the edge line is > r (because the ball's radius must be fully inside the polygon). Wait: The polygon boundary is the edge. The ball is inside. The ball's center is at a distance from the edge line that is at least r (if the ball is entirely inside). The distance from the ball's center to the edge line is |d|. For the ball to be entirely inside, |d| >= r. The ball is touching the edge when |d| = r. The ball is outside the polygon when |d| < r? Actually, if the ball is outside the polygon, it means it is on the exterior side of the edge. The edge has an outward normal. The exterior is the side where n points. The ball is outside when it is on the exterior side. The distance from the ball's center to the edge line is |d|. If the ball is outside, the center is on the exterior side, meaning d > 0? Let's clarify:
+Edge line: n · (x - v0) = 0. The interior of the polygon is where n · (x - v0) <= 0 (if n is outward). The exterior is where n · (x - v0) > 0.
+If the ball's center is at x, then d = n · (x - v0).
+If d <= 0, the center is on the interior side (or on the line).
+If d > 0, the center is on the exterior side.
+The ball's radius is r. The ball touches the edge when the distance from the center to the line is exactly r. Since the center is inside (d <= 0), the distance to the line is |d| = -d. So -d = r => d = -r. The ball touches the edge.
+If d < -r, then the ball's center is further inside than the edge's radius. So the ball is inside the polygon and not touching the edge.
+If d > 0, the center is on the exterior side. The distance to the line is d. The ball touches the edge when d = r (the ball is on the exterior side). The ball is outside the polygon when d > r.
+So the collision condition is: d >= -r? Actually, if the ball is inside the polygon, d can be from -infinity to 0. The ball is inside and touching when d = -r. If d < -r, the ball is inside. If d is between -r and 0, the ball is inside and touching. If d > 0, the ball is outside. But we want the ball to bounce off the wall, so it should never be outside. Actually, after collision, the ball should be inside, so we want to push it back inside.
+
+If the ball is inside and the edge is a wall, the ball's center is at d = -r (touching). If the ball has crossed the wall (moved to d < -r), we need to push it back so that d = -r. But that would move the ball's center back along the normal, but the ball's center should stay on the interior side? Wait, after a collision, the ball should be inside, not outside. But the wall is moving, and the ball is bouncing off. If we push the ball back along the normal, the ball's center will be at d = -r, which is exactly touching. That is correct.
+
+But if we simply move the ball back so that d = -r, then after the collision, the ball's center is at x' = x + (d + r) * n = x + (-r + r) * n = x. That means the ball stays at the same position? That can't be right. Let's re-evaluate.
+
+Suppose the ball is moving towards the edge. At the moment of collision, its center is at d = -r. The ball is about to be pushed back. The collision normal is n. The ball's velocity relative to the wall is v_rel = (v_ball - v_wall) · n.
+If v_rel > 0 (ball moving away), no collision. If v_rel < 0 (ball moving into the wall), we reverse the normal component: v_ball' = v_ball - 2 * v_rel * n.
+And the ball's new position is: the ball's center is at x (which is at d = -r, but the ball has moved to d > -r or d < -r? Let's think about a ball that has moved through the wall. The ball's center is at x, with d = -r (touching) before the collision. After the collision, the ball is pushed back. The new position after the collision should be the point on the wall, but the ball is a circle of radius r. The ball's center should be at a distance r from the wall. Since the ball is inside, the center should be at a distance r from the edge on the interior side. The distance from the center to the edge is -d. The ball's center is at the distance r from the edge. The ball's center is at x - r * n? Or x + r * n?
+Let's do a concrete example: Edge is vertical line at x=0. Interior is x <= 0. Outward normal is n = (1,0). The ball's center is at x = -1.5. The distance to the edge is 1.5. The ball radius is r=1. The ball is inside and not touching the edge. If the ball moves towards the edge, at the moment of collision, the center is at x = -1. The distance to edge is 1. The ball is touching. Then the ball moves right into the wall (v_ball = (1,0)). The wall is moving with some velocity v_wall. After the collision, the ball's velocity is reflected. The ball's center after collision is still at x = -1 (the contact point). Actually, after reflection, the ball moves left, back into the interior. The new position of the ball's center is x = -1 (the same) because it hasn't moved further yet. But if we just apply the reflection, the ball's new velocity is v_ball = (-1,0) (if no wall velocity). Then the ball will move left. The new position will be x' = x + v_ball * dt. The ball will be at a position where the distance to the edge is > 1 (i.e., x' < -1). So the ball is inside. That's fine.
+
+Now, if the ball has gone through the wall: suppose the ball's center was at x = -0.5 (inside) and the wall was moving fast, so the ball moved to x = 1.5 (outside) because the wall pushed it. Then we need to push it back. The signed distance d = n · (x - v0) = 1.5. Since the ball is outside, d = 1.5 > r = 1. The ball is colliding with the edge. The collision normal is n. After reflection, the ball should be inside. The ball's center should be at a distance r from the edge on the interior side: x' = x - (d - r) * n = 1.5 - (1.5 - 1) * 1 = 1.5 - 0.5 = 1.0. So the new center is at x = 1.0. But that is still outside the polygon! Wait, if the edge is at x=0, the interior is x <= 0. The ball radius is 1. The ball is inside when its center is at x <= -1. The ball is touching the edge when x = -1. The ball is outside when x > -1. The ball's center at x = 1.0 is outside. That's not correct.
+
+Let's re-think: The ball is a circle of radius r. The polygon's edge is a line at x=0, with outward normal n = (1,0). The interior is the region x <= 0. The ball is inside if its center x satisfies x <= -r? Actually, if the ball is inside, the entire circle must be inside. The circle's leftmost point is at x - r. For the circle to be inside, we need x - r <= 0 => x <= r. But the wall is at x=0. The interior is x <= 0. So if the ball is inside, the leftmost point of the ball must be at x=0, which means x = r. Wait, if the ball is inside, its center x is such that the ball does not intersect the wall. The wall is at x=0. The ball is a circle of radius r. The ball's boundary touches the wall if its center is at x = r (because the rightmost point of the circle is x + r; for it to touch x=0, x + r = 0 => x = -r). Actually, I'm confusing the coordinate system.
+
+Let's set up the coordinate system with the edge at x = 0, outward normal n = (1,0). The interior is x < 0. The ball's center is at x. The ball has radius r. The ball is inside the polygon if the distance from the ball's center to the edge line is >= r and the ball is on the interior side. The signed distance from the center to the edge line is d = n · (x - v0) = x (if v0 = 0). The interior is d <= 0. The distance from the center to the edge line is |d|. The ball is inside when |d| >= r and d <= 0. Since d <= 0, |d| = -d. So inside condition: -d >= r => d <= -r. The ball is touching when -d = r => d = -r. The ball is outside when d > 0 (center on exterior side) or when d is negative but |d| < r (center is too close to the edge, i.e., inside but too close).
+
+If d is negative but |d| < r (i.e., -r < d < 0), the ball is inside but overlapping the edge. This is the collision condition.
+
+If d > 0, the ball is outside the polygon (center on the exterior side). The collision condition is when the ball's center is at a distance r from the edge line on the exterior side: d = r. The ball is touching when d = r. The ball is outside when d > r.
+
+So the collision condition for a moving wall is:
+If the ball is inside (d <= 0): d >= -r? Actually, if d is negative and the ball is inside, the distance to the edge is |d|. If |d| < r, the ball overlaps the edge (collision). If |d| = r, the ball is touching. If |d| > r, the ball is inside (no collision).
+If the ball is outside (d > 0): d <= r is the collision condition? Wait: if the ball is outside, the ball's center is at distance d from the edge. The ball radius is r. If the ball is touching the wall, the distance from the center to the edge is exactly r. If d > 0, the distance is d. So the ball touches the edge when d = r. The ball is outside when d > r. The ball is inside when d < 0. So the collision condition for the outside case is d <= r and d > 0? Actually, if the ball is outside, the center is on the exterior side. The ball is colliding when d = r (touching) and the ball is moving further out (d > r). If the ball is moving into the wall, the center is crossing from interior to exterior. But if the ball is inside, the center is at d < 0. The ball's distance to the edge is |d|. The collision occurs when the ball's center crosses the edge. That is, the ball is on the interior side (d < 0) and its center has moved to the exterior side (d > 0). But that's not a collision; the collision is when the ball overlaps the edge line. The edge is a line. The ball's boundary is the circle. The ball's center is at x. The edge line is at x=0. The ball is a circle of radius r. The ball's circle intersects the line if the distance from the center to the line is <= r. That means if |d| <= r. So the ball overlaps the line when |d| <= r. The ball is on the interior side when d < 0. The ball is on the exterior side when d > 0.
+
+When the ball is on the interior side (d < 0) and |d| = r, the ball touches the edge. When the ball moves further, d becomes less negative (e.g., -0.5). The ball is still inside. When d = 0, the ball's center is on the edge line. That means the ball is half inside, half outside? No, d=0 means the center is on the line, so the ball is intersecting the line. The ball's radius is r, so the ball's boundary goes from -r to r. If the ball's center is on the line, the ball is symmetrically overlapping the edge. That means the ball is inside the polygon? The interior is d < 0. The ball is intersecting the edge, so it's colliding.
+
+So the collision condition is: d is between -r and 0 (for interior collision) or d is between 0 and r (for exterior collision). But in our simulation, we want the ball to be inside the polygon. After the ball moves, we can detect if the ball is on the wrong side of the edge and push it back. But we want the ball to bounce. The standard way is: after the ball moves, we detect if it has crossed the edge. If the ball's center is now on the exterior side (d > 0), we push it back to the edge line and reflect the velocity.
+
+But we need to handle both cases. Let's do this: for each edge, after the ball moves, we compute the signed distance d = n · (ball_centered - v0).
+If d > r (ball outside the polygon), we push the ball back to the edge line: new_centered = ball_centered - (d - r) * n. But then we need to reflect the velocity: the new velocity should be v' = v - 2 * (v · n) * n (the ball's velocity relative to the wall). But the wall velocity is not necessarily the same as the normal component.
+
+Actually, if the ball is outside, the wall is at distance r from the ball's center. The ball's center is at x = -d? Let's use the signed distance: the signed distance from the center to the edge line is d. The outward normal is n. The ball is outside if d > 0. The distance from the center to the edge is d. For the ball to be exactly touching the edge, d = r. If d > r, the ball is outside by a distance d - r. To push the ball back into the polygon, we set the ball's center to be at distance r from the edge: new_x = x - (d - r) * n. That is, the ball's center is moved back by (d - r) in the direction of n (the outward normal). After this, the ball's center is on the interior side? Actually, the interior is d < 0. The new center is at x' = x - (d - r) * n. The new signed distance d' = n · (x' - v0) = n · x - n · v0 - (d - r) = d - (d - r) = r. Wait, if x is the new center, then d' = n · x' - n · v0 = n · (x - (d - r)n) - n · v0 = d - (d - r) = r. So the new signed distance is r. But r is positive, meaning the center is on the exterior side. That's still outside. We want the ball to be inside, so the center should be at distance r on the interior side. So new signed distance should be -r. Let's fix: The ball should be pushed back so that the distance from the center to the edge is r, and the ball is inside (d' = -r). So new_x = x + (r - d) * n. Because if d = 1.5, r = 1, then r - d = -0.5. x + (-0.5) * n = x - 0.5 n. This reduces d by 0.5 to 1.0? Wait, let's compute: new d = n · (x + (r - d) n) - n · v0 = d + (r - d) = r. Still r! That's not correct.
+
+Let's compute the distance to the edge line for the center. The edge line is at n · (x - v0) = 0. The distance from the center to the edge line is |n · (x - v0)|. We want the ball to be at the edge line, but on the interior side. So we want |n · (x' - v0)| = r, and n · (x' - v0) <= 0. The signed distance should be -r. So we want to set the signed distance d' = -r. The current signed distance is d. We want to find the displacement of the center to achieve d' = -r. The displacement is (d' - d) * n. So new center = x + (d' - d) * n = x + (-r - d) * n.
+For example: d = 1.5 (outside), r = 1. New center = x + (-1 - 1.5) * n = x - 2.5 n. That moves the center back by 2.5 n. Let's see: originally x = 1.5 (if v0 = 0). New center = 1.5 - 2.5 = -1.0. The signed distance is -1.0. The ball's center is at x = -1.0. The distance to the edge line is |-1.0| = 1.0. The ball's radius is r=1. So the ball is touching the edge! The ball's center is at the distance r from the edge, on the interior side. Perfect. So the new center is x + (-r - d) * n = x - (d + r) * n.
+Wait: new d = n · (x - (d + r) n) - n · v0 = d - (d + r) = -r. Yes! So the correct push-back is x' = x - (d + r) * n.
+For example: d = 1.5, r = 1 => x' = x - 2.5 n = 1.5 - 2.5 = -1.0. The signed distance is -1.0, so the ball is inside, touching the edge. That's exactly what we want.
+
+So the push-back formula is: new_x = x - (d + r) * n, where d is the signed distance of the ball's center from the edge line (with the outward normal n).
+But note: if d is already <= 0 (ball is inside), then d + r is positive. Then new_x = x - (d + r) * n. If d = -0.5, r = 1, then d + r = 0.5. new_x = x - 0.5 n. The signed distance of the new center is d' = -0.5 - 0.5 = -1.0. So the ball is touching the edge. Good.
+If d = -2, r = 1, then d + r = -1. new_x = x - (-1) n = x + n. The signed distance of the new center is d' = -2 - (-1) = -1.0. The ball is still touching the edge. That's fine.
+If d = -10 (far inside), then d + r = -9. new_x = x - (-9) n = x + 9 n. The ball's center moves far into the interior. That's also fine.
+
+So the push-back formula is: x' = x - (d + r) * n, where d is the signed distance.
+
+But we also need to handle the reflection of the velocity. The collision normal is n. The relative velocity with respect to the wall is v_rel = (v_ball - v_wall) · n. The new velocity after reflection is v_ball' = v_ball - 2 * v_rel * n.
+
+Wait, is v_wall the velocity of the point on the edge? If the polygon is rotating, the wall's velocity is v_wall = ω × p (cross product). The edge is a line segment, so the velocity of the contact point is the same for the entire edge? Actually, the polygon is a rigid body rotating around the origin. The velocity of any point on the polygon is v = ω × p. This is the same for the entire polygon. So the wall's velocity at the contact point is v_wall = (0,0,ω) cross with p (in 2D, the velocity of the point at (x, y) is (-ω y, ω x)). The normal is n. The relative velocity along the normal is (v_ball - v_wall) · n.
+
+If the wall is moving, the bounce should be computed with respect to the wall's normal. The new velocity is v_ball' = v_ball - 2 * ((v_ball - v_wall) · n) * n.
+
+Now, the push-back formula for the position: if the ball is on the exterior side of the edge (d > 0), we push it back to the edge line. But what if the ball is on the interior side and d < -r (the ball is inside, not touching)? That means there is no collision. We should not push it back. So we only apply push-back and reflection when d is between -r and 0 (collision with interior) or d is between 0 and r (collision with exterior). But for d > 0, the ball is outside, so we push it back. For d <= -r, the ball is inside and no collision. So we only apply the collision response when |d| <= r and the ball is overlapping the edge.
+
+But we need to be careful with the sign of d. Let's define d = n · (ball - v0). The edge line is at n · (x - v0) = 0. The ball is touching the edge when |d| = r. The ball is inside when d <= 0. The ball is outside when d > 0.
+
+So collision occurs when |d| <= r. But if the ball is outside (d > 0), we push back. If the ball is inside (d <= 0), we also push back when |d| < r (overlap). Actually, if the ball is inside, the ball is overlapping the edge when d > -r? Wait, d <= 0. If d = -0.5 and r = 1, the ball is inside but overlapping the edge. The overlap is when |d| < r (since d is negative, |d| = -d). So the condition for overlap is -d < r, i.e., d > -r. The ball is touching when -d = r, i.e., d = -r. The ball is outside when d > 0.
+
+So the collision condition is d > -r and d < r? Actually, if d = 0.5 and r = 1, the ball is outside, but its center is at d = 0.5, which is less than r. The ball is overlapping the edge (since the distance from the center to the edge is 0.5, which is < r). So the ball is overlapping the edge line. This is a collision. The ball is on the exterior side (d > 0) and d < r. We need to push it back and reflect.
+
+So the general collision condition is: -r < d < r. For d >= 0, the ball is outside, and for -r < d <= 0, the ball is inside. In both cases, we push the ball back to d = -r (since after the push, the ball's center will be at d = -r, which is the edge). And we reflect the velocity.
+
+But what about the push-back for the case where the ball was inside and d was already at or less than -r? In that case, there is no collision, and we do nothing.
+
+So the algorithm for each edge:
+1. Compute d = n · (ball - v0).
+2. If -r < d < r, then:
+   a. Push the ball back: ball.x -= (d + r) * n? Let's re-derive. We want to set the signed distance d' = -r.
+   d' = n · (x' - v0) = -r.
+   So x' = x - (d - (-r)) * n = x - (d + r) * n. Yes.
+   b. Reflect velocity: v_ball = v_ball - 2 * ((v_ball - v_wall) · n) * n.
+3. If d >= r, the ball is completely outside, and we push it back to the edge line? Actually, if the ball is outside and d >= r, the ball is not intersecting the edge; the ball's center is further away than the edge line. We should not push the ball back? Actually, the ball is not touching the edge, but it is outside. But the wall is a polygon, and the ball is a circle. The ball's center is outside the polygon, so the ball is colliding with the polygon. But we need to be careful: the ball's center is outside, but the ball's circle is intersecting the edge line. The distance from the center to the line is d. If d >= r, the ball is not intersecting the edge line. Wait: the distance from the center to the line is d. If d >= r, the circle is entirely outside the polygon (not touching the edge). If d > r, the ball is completely outside and there's no collision? But if the ball is outside the polygon and moving towards the edge, it should be pushed back. The condition for the ball to be on the exterior side and intersecting the edge is 0 < d < r. If d >= r, the ball is completely outside.
+
+So the correct collision condition for the edge is: 0 < d < r (ball outside) and -r < d < 0 (ball inside, overlapping). But if d > r, the ball is far outside and we need to push it back. Wait, if d > r, the ball's center is at distance d from the edge, and the edge is a line. The ball's radius is r. The ball is not touching the edge. If the ball is outside the polygon and moving, it might just be far away. But in our case, the polygon is a convex shape, and the ball is a circle. The ball is inside the polygon if its center is at distance from the edge that is <= r and d <= 0? No, the ball is inside if the ball's circle does not intersect the edge. The ball's circle does not intersect the edge line if the distance from the center to the edge line is >= r. But the ball's circle also must be entirely inside the polygon. Since the polygon is convex, the condition for a circle to be entirely inside is that the distance from the center to every edge is >= r. But the distance to an edge is the distance to the line containing the edge. For a convex polygon, the ball is inside if and only if for every edge, the distance from the center to the line is >= r, and the ball is on the interior side. But our collision detection is just for the nearest edge. So if the ball is inside and its center is at a distance > r from the nearest edge, it's fine. If it's at distance <= r, it's colliding.
+
+The condition for the ball to be colliding with the edge is: d >= -r and d <= r. If d > r, the ball's center is outside the polygon (on the exterior side) and the ball does not touch the edge. Actually, wait: If d > r and d > 0, the center is outside the polygon and the distance to the edge is d. The ball's boundary extends from the center by r, so the closest point of the ball to the edge is at distance d - r. If d > r, then the ball does not intersect the edge line. But the ball might be outside the polygon and still close to the edge. The ball is a circle; the edge is a line. The ball is colliding with the edge if the ball's boundary touches the edge. That's when the distance from the center to the edge line is exactly r. If the distance is greater than r, the ball is not touching the edge line. If the distance is less than r, the ball's boundary crosses the edge line.
+
+So the condition for a collision is exactly that the distance from the center to the edge line is <= r. That is |d| <= r. And the ball is inside the polygon if d <= 0 (since the interior is on the side of the outward normal). So the collision condition is -r < d < r. But if d > 0, the ball is on the exterior side and we want to push it back to d = -r. If d < 0, the ball is on the interior side and we want to push it back to d = -r as well? Actually, if the ball is inside, the distance to the edge is |d| = -d. If -d < r (i.e., d > -r), the ball overlaps the edge. The ball is inside the polygon when d < 0. If d is between -r and 0, the ball overlaps the edge. After collision, we want the ball to be on the edge. The edge is at d = 0. But the ball is a circle. To make the ball inside the polygon, the ball's center should be at a distance r from the edge, on the interior side. So the new signed distance is -r. So we set the ball's center to x' = x - (d + r) * n? Let's re-evaluate.
+
+If d = -0.5 (center is inside, distance to edge is 0.5), and r = 1, the ball overlaps the edge (0.5 < 1). We want the ball to be at the edge, with the ball's center at a distance r from the edge. Since the ball is inside, the center should be at distance r from the edge on the interior side. So the new center should be at d = -r = -1. So we need to move the center from x (d = -0.5) to x' (d = -1). The displacement is (d' - d) * n = (-1 - (-0.5)) * n = (-0.5) * n. So x' = x + (-0.5) * n. In terms of d, this is x' = x - (d - (-r)) * n = x - (d + r) * n. That matches our earlier formula.
+
+So for d = -0.5, x' = x - (-0.5 + 1) * n = x - 0.5 * n. This moves the center to the edge.
+For d = 0.5, x' = x - (0.5 + 1) * n = x - 1.5 n. This moves the center to the edge (since d' = n · (x - 1.5n - v0) = d - 1.5 = 0.5 - 1.5 = -1.0. The new center is at d = -1.0, which is on the interior side. But is the ball inside? The ball's center is at distance 1 from the edge, and the ball's radius is 1. So the ball's boundary touches the edge. The ball's center is on the interior side. So the ball is inside, touching the edge.
+
+So the formula x' = x - (d + r) * n works for both d > 0 and d < 0. However, if d > r, the ball is far away and not colliding. We should only apply collision when |d| < r. So the condition is d > -r and d < r.
+
+Now, what about the velocity reflection? The relative velocity along the normal: v_rel = (v_ball - v_wall) · n. The new velocity is v_ball' = v_ball - 2 * v_rel * n.
+
+But what about the wall velocity? In our simulation, the wall is rotating. The contact point on the polygon has velocity v_wall = ω × p. But the wall's velocity is constant. The reflection is correct.
+
+Now, there is a subtlety: the wall's velocity depends on the position of the contact point. However, if the edge is a line segment and the ball is colliding with the edge, the contact point is the closest point on the edge to the ball's center. That point's velocity is the velocity of the polygon at that point. Since the polygon is rigid, the velocity of any point on the polygon is the same for a given rotation. So v_wall is just the velocity of the polygon at that location. We can compute it as v_wall = ω * (-p.y, p.x).
+
+But what if the ball collides with a vertex? The contact point is a vertex. The velocity of a vertex is the same as the velocity of the polygon. So it's fine.
+
+Thus, we can implement:
+- For each edge, compute the outward normal n.
+- Compute the closest point on the edge to the ball's center.
+- Compute the signed distance d = n · (ball_center - v0) (where v0 is the first vertex of the edge).
+- If |d| < BALL_R, then collision.
+- Compute the contact point: the closest point on the edge.
+- Compute the velocity of the contact point: v_wall = (0, 0, ω) cross with (contact_point).
+- Compute v_rel = (v_ball - v_wall) · n.
+- If v_rel < 0:
+  - Apply reflection: v_ball = v_ball - 2 * v_rel * n.
+  - Apply position correction: ball_center = ball_center - (d + BALL_R) * n.
+
+Wait, if the ball was inside and d = -0.5 (overlapping), after collision we want the ball's center to be at d = -1.0. We computed the push-back formula x' = x - (d + r) * n. Let's verify with the example: ball center at x = 0.5 (d=0.5, outside), r=1. Then x' = 0.5 - (0.5+1)*1 = -1.0. The signed distance of -1.0 is -1.0, which is correct.
+But if we want to push the ball to the edge, we should set the ball's center to the point that is distance r from the edge, on the interior side. The point on the edge is v0 + t * e. But the ball's center after collision should be on the edge? Actually, for a circle, the collision normal points from the contact point to the center. If the ball is on the interior side, the contact point is on the edge, and the center is at a distance r from the edge, on the interior side. The position of the ball's center relative to the contact point is r * n. So the center is at the contact point minus r * n? Wait, the contact point is the point on the edge. The ball's center is at a distance r from the edge. If the ball is inside the polygon, the center is on the interior side. The outward normal points from the edge to the exterior. So the interior side is the opposite direction. So if n is the outward normal, then the center of the ball is at the contact point - r * n? Or the ball's center is at the contact point + r * n? Let's check: edge at x=0, outward normal n=(1,0). Interior is x<0. The ball is inside. The ball's center is at x = -r. The contact point on the edge is at x=0. The vector from contact point to ball center is (-r) - 0 = -r. So the center is at contact_point - r * n. That is x' = x - r * n. Wait, but the ball is a circle of radius r, so the ball's center is at a distance r from the edge. If the ball's center is at x = -1.5, the distance to the edge is 1.5. The contact point is at the foot of the perpendicular: (x - d * n)? The contact point on the edge is at x = 0, and the center is at x = -1.5. The vector from the contact point to the center is -1.5 n. That is -r * n if r = 1.5. But in our case, we want the ball's center to be at a distance r from the edge, so it's at x = -r. The contact point is at x = 0. So the center is at contact_point - r * n. So the center is at x' = x - r * n, where x is the current center before collision? But we want to push it to x' = x - (d + r) * n? Let's check with d = -0.5, x = -0.5, r = 1. Then x' = -0.5 - ( -0.5 + 1 ) * 1 = -0.5 - 0.5 = -1.0. That matches the formula x' = x - (d + r) * n? Because (d + r) = (-0.5 + 1) = 0.5. So x' = -0.5 - 0.5 = -1.0. Good.
+
+Now, what about the velocity reflection? The ball is inside, so d is negative. The wall is moving. The relative velocity along n: v_rel = (v_ball - v_wall) · n. We want to reflect the velocity. The new velocity v_ball' = v_ball - 2 * v_rel * n. This is standard.
+
+But we must be careful: after we push the ball back to the edge, the ball's center is now at x' (on the edge). But we also need to compute the contact point for the purpose of the wall's velocity? Actually, the wall's velocity at the contact point is the velocity of the polygon at the point of collision. Since the polygon is a rigid body, the velocity of any point on it is the same for a given rotation. The contact point is the point on the edge where the ball collided. We can compute the contact point as the closest point on the edge to the ball's center. But after the push-back, the ball's center is at x' = x - (d + r) * n. The contact point is the same point (the foot of the perpendicular) because the edge is the same. Actually, the contact point is the point on the edge where the ball's center was before the push-back. After the push-back, the ball's center is now on the edge? Wait, the push-back formula x' = x - (d + r) * n. Let's check: The ball's center was at x. The signed distance to the edge is d. The push-back moves the center by (d + r) * n to achieve d' = -r. The point on the edge is the foot of the perpendicular from the original center to the edge line. The distance from the ball's center to the edge line is |d|. The foot is the closest point on the edge line. After the push-back, the ball's center is at distance r from the edge line. The contact point is still the foot of the perpendicular from the original center to the edge line. Actually, the contact point is the same as the foot of the perpendicular from the original center to the edge line. So the contact point is the same point for the edge. Therefore, the velocity of the contact point is the velocity of the polygon at that point. That's fine.
+
+Now, there's another subtlety: after the collision, the ball might have moved in a direction that is not perpendicular to the edge. The reflection formula is based on the normal, but the ball's velocity after collision is a combination of the normal and the tangential components. The tangential components remain unchanged (unless there's friction, which is a separate issue). We will ignore friction for now (the problem mentions friction). We can apply a friction force that reduces the speed, but we can handle friction by a damping factor.
+
+But the problem says "the balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other." We need to handle friction. Friction can be a force opposing the motion. We can apply a force F_friction = -friction * v (a velocity-dependent friction). Or we can apply a damping factor. The simplest: vx *= (1 - friction); vy *= (1 - friction) after each step.
+
+Now, let's write the code.
+
+We need to draw the heptagon. The heptagon is rotating. We'll rotate the vertices by the current rotation angle. We can precompute the vertices at a given angle.
+
+We also need to draw the balls with numbers. The number should rotate as the ball spins. We will set the ball's rotation to be the angle of the ball's position vector from the center, or we can have a separate rotation angle. Since the ball is spinning, let's use the ball's angular position from the center (atan2(y-500, x-500)). We will draw the text with that rotation.
+
+But if the ball is at the center, the angle is 0. That's fine.
+
+We also need to draw the heptagon. The heptagon should have a border and maybe a fill. Let's draw it with a thick stroke and a fill. Since it's rotating, we should draw it at the current rotation.
+
+The polygon's vertices in world coordinates are (500 + R * cos(angle), 500 + R * sin(angle)).
+
+The polygon rotation: the whole heptagon rotates. We can set the canvas transform for rotation before drawing.
+
+Now, the code structure:
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { margin: 0; background: #000; }
+        canvas { display: block; margin: auto; background: #111; }
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 1000;
+        canvas.height = 1000;
+
+        const NUM_BALLS = 20;
+        const BALL_R = 12;
+        const GRAVITY = 200;
+        const FRICTION = 0.02;
+        const CORRECTION = 1.0;
+        const RHEX = 800;
+        const CX = 500, CY = 500;
+        const R = RHEX;
+
+        // Heptagon
+        const N = 7;
+        function heptagonVerts(rot) {
+            const verts = [];
+            for (let i = 0; i < N; i++) {
+                const angle = (2 * Math.PI / N) * i + rot;
+                verts.push([CX + R * Math.cos(angle), CY + R * Math.sin(angle)]);
+            }
+            return verts;
+        }
+
+        // Ball class
+        class Ball {
+            constructor(num) {
+                this.num = num;
+                this.x = CX;
+                this.y = CY;
+                this.vx = 0;
+                this.vy = 0;
+                this.rot = 0; // visual rotation
+                this.mass = 1; // not used, just for physics
+            }
+        }
+
+        const balls = [];
+        for (let i = 0; i < NUM_BALLS; i++) {
+            balls.push(new Ball(i + 1));
+        }
+
+        // Physics
+        const dt = 1 / 60; // time step
+        let lastTime = performance.now();
+        let rotAngle = 0; // rotation of the heptagon
+
+        function update(dt) {
+            // Update heptagon rotation
+            rotAngle += (2 * Math.PI / 5) * dt;
+            // Update balls
+            for (let i = 0; i < balls.length; i++) {
+                const b = balls[i];
+                b.vy += GRAVITY * dt;
+                b.vx *= (1 - FRICTION);
+                b.vy *= (1 - FRICTION);
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                // Visual rotation: the ball spins
+                // The ball's rotation angle is the angle from the center
+                b.rot = Math.atan2(b.y - CY, b.x - CX);
+            }
+
+            // Collision with heptagon walls
+            for (let i = 0; i < balls.length; i++) {
+                const b = balls[i];
+                const verts = heptagonVerts(rotAngle);
+                const edges = [];
+                for (let j = 0; j < N; j++) {
+                    const v0 = verts[j];
+                    const v1 = verts[(j + 1) % N];
+                    edges.push([v0, v1]);
+                }
+                for (const [v0, v1] of edges) {
+                    const ex = v1[0] - v0[0];
+                    const ey = v1[1] - v0[1];
+                    // Outward normal: perpendicular to edge.
+                    // n = (-ey, ex). Then check if it points outward.
+                    const nx = -ey;
+                    const ny = ex;
+                    // Check midpoint
+                    const mx = (v0[0] + v1[0]) / 2;
+                    const my = (v0[1] + v1[1]) / 2;
+                    if (nx * mx + ny * my < 0) {
+                        // This normal points inward, reverse it
+                        const neg_nx = -nx;
+                        const neg_ny = -ny;
+                        // We'll use neg_nx, neg_ny as n.
+                        // But we need the closest point, so we compute with the reversed normal.
+                        // Actually, the outward normal is the one pointing away from the center.
+                        // The center is (CX, CY). The midpoint is (mx, my).
+                        // The vector from center to midpoint is (mx - CX, my - CY).
+                        // The normal that points outward should have a positive dot product with (mx - CX, my - CY).
+                        // But easier: use the center to compute the outward normal.
+                        // The outward normal is the one pointing away from the center.
+                        // The vector from the edge to the center is ( - (v0 - center) )?
+                        // Actually, the polygon is centered at (CX, CY). The edge is a line segment. The outward normal is the one that points away from the center.
+                        // The center of the polygon is (CX, CY).
+                        // The outward normal for the edge should have a positive dot product with (midpoint - center).
+                        // Let's recompute using the center.
+                        // We have the edge v0, v1. The outward normal is the normal that points away from the center.
+                        // We can compute a candidate normal n1 = (-ey, ex).
+                        // The vector from the edge's midpoint to the center is (CX - mx, CY - my).
+                        // The dot product of n1 with (center - midpoint) is n1 · (center - midpoint).
+                        // If this dot is positive, n1 points outward? Actually, the outward normal points away from the interior. The interior is on the side where the center is.
+                        // Let's define n1 = (-ey, ex). The line equation: n1 · (x - v0) = 0.
+                        // The center (CX, CY) is inside if n1 · (CX - v0) <= 0.
+                        // Actually, if the center is at the origin in local coordinates, and the polygon is a regular polygon centered at origin, then the outward normal should be the one that points away from the origin.
+                        // In local coordinates (v0, v1) are points on the polygon. The outward normal should satisfy: n1 · (0) = 0? That doesn't help.
+                        // Let's compute the outward normal directly from the center.
+                        // The center is (CX, CY). The edge vector is (ex, ey). The outward normal is the unit vector perpendicular to (ex, ey) that points away from the center.
+                        // The vector from the center to the edge is the point on the edge that is closest to the center. That point is the foot of the perpendicular.
+                        // Actually, the outward normal is the normal that points from the edge toward the center? No, the outward normal points away from the center. So it should have a positive dot product with the vector from the edge to the center? No, the vector from the edge to the center is the inward direction. The outward normal points away from the center. So the outward normal should have a negative dot product with the vector from the center to the edge.
+                        // Let's define n1 = (-ey, ex). Then the center's signed distance is n1 · (center - v0).
+                        // If n1 · (center - v0) > 0, then the center is on the positive side of the normal. That means the normal points away from the center.
+                        // Let's check: for a square, edge at x = R, outward normal is (1,0) (pointing right). The center is at (0,0). v0 is (R, y). The edge vector is (0, dy) or something? Let's do a concrete example: center (0,0). Vertices: (1,0), (0,1), (-1,0), (0,-1). The edge between (1,0) and (0,1) has vector (-1,1). n1 = (-1, -1) or (1,1)? The edge vector is (-1, 1). A perpendicular vector is (-1, -1) (or (1,1)). The outward normal for this edge is (1,1) normalized. The center (0,0) relative to the edge: the edge line is x + y = 1. The signed distance of the center to this line is -1/√2. The outward normal (1,1) / √2. The dot product of the outward normal with the center is negative. So if we use n1 = (-1, -1) / √2, the dot product is positive. So n1 is inward.
+                        // So the correct outward normal is the opposite: (-n1). Let's compute: the outward normal for edge (1,0) to (0,1) is (1,1) normalized. The vector perpendicular to edge is ( -1, -1 ) or (1,1). The one pointing away from the center (0,0) is (1,1) (since the center is on the negative side). So the outward normal is (1,1). The edge vector is (-1,1). Perpendicular is (1,1). So the outward normal is (1,1). The dot product with the center is (1,1) · (0,0) = 0? Wait, the signed distance of the center from the edge line x+y=1 is -1/√2. The outward normal (1,1)/√2 points from the edge toward the center? Actually, the outward normal points away from the interior. The interior is the region x+y <= 1. The outward normal points to the region x+y >= 1. So it points away from the center. The center is at (0,0), which is in the interior. The outward normal points away from the interior, so it points to x+y > 1. That means the vector from the edge to the outward is away from the center. The normal vector (1,1) / √2 points from the edge into the region x+y > 1, which is away from the center. So it is the outward normal.
+                        // So the outward normal is the one that points away from the center. We can compute it as the vector perpendicular to the edge that has a positive dot product with the vector from the edge to the center? Actually, the outward normal is the one that points away from the center. Let's use the midpoint of the edge. The midpoint is at (0.5,0.5) in this example. The vector from the midpoint to the center is (-0.5, -0.5). The outward normal should be a vector pointing away from the center, so it should have a positive dot product with the vector from the center to the midpoint? Actually, the outward normal is pointing from the edge outward. So if we go from the midpoint along the outward normal, we go away from the center. That means the outward normal should have a positive dot product with (midpoint - center). In the example, midpoint - center = (0.5,0.5). The outward normal is (1,1)/√2. The dot product is 1/√2 > 0. So yes, the outward normal is the one that has a positive dot product with the vector from the center to the midpoint.
+                        // So we can compute n1 = (-ey, ex). Then compute dot = n1 · (midpoint - center). If dot < 0, then n1 points inward, so we use -n1 as the outward normal.
+                        // Let's check: n1 = (-1, -1). (midpoint - center) = (0.5, 0.5). dot = -0.5 - 0.5 = -1.0 < 0. So n1 points inward. So we should reverse it to (1,1).
+                        // So the algorithm: compute n1 = (-ey, ex). Compute dot = n1 · (midpoint - center). If dot < 0, reverse n1 to get the outward normal.
+                        // But wait: in our coordinate system, the polygon is centered at (CX, CY). So midpoint - center = (mx - CX, my - CY).
+                        // So we can compute n1 = (-ey, ex). Then compute the signed distance from the center to the edge line? The signed distance from the center to the edge line using n1 is d = n1 · (center - v0)? Or the signed distance of the center from the edge line is n1 · (center - v0) if we use the line equation.
+                        // Actually, the line equation is n1 · (x - v0) = 0. For the center, d_center = n1 · (center - v0).
+                        // The outward normal is the one pointing away from the center. So if d_center is negative, the center is on the side where the normal points. So we want the outward normal to point to the side where d_center > 0? If d_center < 0, the center is on the negative side. The outward normal should be on the positive side, so we reverse it. That's the same as the midpoint rule.
+                        // But to be safe, let's compute the outward normal using the center:
+                        // Let n1 = (-ey, ex). Let v_center = (CX, CY). The vector from v0 to v_center is (CX - v0.x, CY - v0.y).
+                        // The signed distance from the edge line to the center is d_center = n1 · (v_center - v0).
+                        // If d_center < 0, then n1 points toward the center, so the outward normal is -n1.
+                        // If d_center > 0, n1 points away from the center, so it's outward.
+                        // Let's check with the square example: v0=(1,0), v1=(0,1). Edge vector = (-1,1). n1 = (-1, -1). v_center = (0,0). d_center = (-1, -1) · (-1,0) = 1. Wait, v_center - v0 = (0-1, 0-0) = (-1,0). d_center = (-1,-1)·(-1,0) = 1. So d_center > 0. That means n1 points away from the center. So n1 is outward.
+                        // So in the square

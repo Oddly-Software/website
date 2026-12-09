@@ -1,0 +1,343 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Falling Sand Physics Simulation</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        background: #121218;
+        color: #e8e8ee;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+    .app {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+        background: #1a1a22;
+        border: 1px solid #2a2a35;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .canvas-wrap {
+        position: relative;
+    }
+    canvas {
+        width: 400px;
+        height: 400px;
+        image-rendering: pixelated;
+        border-radius: 10px;
+        border: 2px solid #2a2a35;
+        cursor: crosshair;
+        background: #1e1e24;
+    }
+    .panel {
+        width: 220px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .panel h1 {
+        font-size: 18px;
+        letter-spacing: 0.5px;
+        color: #f0f0f5;
+    }
+    .panel h1 span { color: #e9c46a; }
+    .section-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #8a8a95;
+        margin-bottom: 6px;
+    }
+    .material-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .mat-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid #2a2a35;
+        background: #22222c;
+        color: #d8d8e0;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .mat-btn:hover { background: #2a2a36; }
+    .mat-btn.active {
+        border-color: #e9c46a;
+        background: #2c2a22;
+        color: #fff;
+        box-shadow: 0 0 0 1px #e9c46a inset;
+    }
+    .swatch {
+        width: 14px; height: 14px;
+        border-radius: 4px;
+        flex-shrink: 0;
+    }
+    .btn {
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #3a3a48;
+        background: #26262f;
+        color: #e8e8ee;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .btn:hover { background: #30303c; }
+    .btn.danger { border-color: #5a2a2a; color: #ff9a9a; }
+    .btn.danger:hover { background: #3a2222; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .slider-row input[type="range"] {
+        flex: 1;
+        accent-color: #e9c46a;
+    }
+    .slider-row .val {
+        font-size: 13px;
+        color: #e9c46a;
+        min-width: 24px;
+        text-align: right;
+    }
+    .hint {
+        font-size: 11px;
+        color: #6a6a75;
+        line-height: 1.5;
+    }
+</style>
+</head>
+<body>
+<div class="app">
+    <div class="canvas-wrap">
+        <canvas id="canvas" width="400" height="400"></canvas>
+    </div>
+    <div class="panel">
+        <h1>Falling <span>Sand</span></h1>
+        <div>
+            <div class="section-label">Material</div>
+            <div class="material-grid">
+                <button class="mat-btn active" data-mat="1"><span class="swatch" style="background:#e9c46a"></span>Sand</button>
+                <button class="mat-btn" data-mat="2"><span class="swatch" style="background:#457b9d"></span>Water</button>
+                <button class="mat-btn" data-mat="3"><span class="swatch" style="background:#6c757d"></span>Wall</button>
+                <button class="mat-btn" data-mat="4"><span class="swatch" style="background:#55ff33"></span>Acid</button>
+            </div>
+        </div>
+        <div>
+            <div class="section-label">Brush Size</div>
+            <div class="slider-row">
+                <input type="range" id="brush" min="1" max="10" value="3">
+                <span class="val" id="brushVal">3</span>
+            </div>
+        </div>
+        <button class="btn danger" id="clearBtn">Clear Canvas</button>
+        <div class="hint">Click & drag on the canvas to paint. Sand sinks through water/acid; acid dissolves sand & walls on contact.</div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const W = 100, H = 100;
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const CELL = 4; // 400 / 100
+
+    const EMPTY = 0, SAND = 1, WATER = 2, WALL = 3, ACID = 4;
+    const COLORS = {
+        0: '#1e1e24',
+        1: '#e9c46a',
+        2: '#457b9d',
+        3: '#6c757d',
+        4: '#55ff33'
+    };
+
+    let grid = new Uint8Array(W * H);
+    let selected = SAND;
+    let brush = 3;
+    let painting = false;
+
+    const idx = (x, y) => y * W + x;
+    const inBounds = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
+
+    function clearGrid() { grid.fill(0); }
+
+    function paint(gx, gy) {
+        const r = brush;
+        for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+                if (dx * dx + dy * dy <= r * r) {
+                    const x = gx + dx, y = gy + dy;
+                    if (inBounds(x, y)) grid[idx(x, y)] = selected;
+                }
+            }
+        }
+    }
+
+    function canvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.floor((e.clientX - rect.left) / rect.width * W);
+        const y = Math.floor((e.clientY - rect.top) / rect.height * H);
+        return { x, y };
+    }
+
+    canvas.addEventListener('mousedown', e => {
+        painting = true;
+        const p = canvasPos(e);
+        if (inBounds(p.x, p.y)) paint(p.x, p.y);
+    });
+    canvas.addEventListener('mousemove', e => {
+        if (!painting) return;
+        const p = canvasPos(e);
+        if (inBounds(p.x, p.y)) paint(p.x, p.y);
+    });
+    window.addEventListener('mouseup', () => painting = false);
+    canvas.addEventListener('mouseleave', () => painting = false);
+    canvas.addEventListener('touchstart', e => {
+        e.preventDefault();
+        painting = true;
+        const t = e.touches[0];
+        const p = canvasPos(t);
+        if (inBounds(p.x, p.y)) paint(p.x, p.y);
+    }, { passive: false });
+    canvas.addEventListener('touchmove', e => {
+        e.preventDefault();
+        if (!painting) return;
+        const t = e.touches[0];
+        const p = canvasPos(t);
+        if (inBounds(p.x, p.y)) paint(p.x, p.y);
+    }, { passive: false });
+    canvas.addEventListener('touchend', () => painting = false);
+
+    function randomDirs() {
+        return Math.random() < 0.5 ? [-1, 1] : [1, -1];
+    }
+
+    function step() {
+        // Bottom-to-top processing to prevent teleporting
+        for (let y = H - 1; y >= 0; y--) {
+            for (let x = 0; x < W; x++) {
+                const i = idx(x, y);
+                const cell = grid[i];
+                if (cell === EMPTY || cell === WALL) continue;
+
+                if (cell === SAND) {
+                    const below = y + 1 < H ? grid[idx(x, y + 1)] : EMPTY;
+                    if (below === EMPTY) {
+                        grid[idx(x, y + 1)] = SAND; grid[i] = EMPTY; continue;
+                    }
+                    // Sink through water/acid: displace it upward
+                    if (below === WATER || below === ACID) {
+                        if (y - 1 >= 0 && grid[idx(x, y - 1)] === EMPTY) {
+                            grid[idx(x, y - 1)] = below;
+                            grid[idx(x, y + 1)] = SAND;
+                            grid[i] = EMPTY;
+                            continue;
+                        }
+                    }
+                    // Diagonal slide if blocked below
+                    if (below === SAND || below === WALL || below === WATER || below === ACID) {
+                        for (const d of randomDirs()) {
+                            const nx = x + d, ny = y + 1;
+                            if (inBounds(nx, ny) && grid[idx(nx, ny)] === EMPTY) {
+                                grid[idx(nx, ny)] = SAND; grid[i] = EMPTY;
+                                break;
+                            }
+                        }
+                    }
+                } else if (cell === WATER || cell === ACID) {
+                    const below = y + 1 < H ? grid[idx(x, y + 1)] : EMPTY;
+                    if (below === EMPTY) {
+                        grid[idx(x, y + 1)] = cell; grid[i] = EMPTY; continue;
+                    }
+                    // Diagonal
+                    let moved = false;
+                    for (const d of randomDirs()) {
+                        const nx = x + d, ny = y + 1;
+                        if (inBounds(nx, ny) && grid[idx(nx, ny)] === EMPTY) {
+                            grid[idx(nx, ny)] = cell; grid[i] = EMPTY;
+                            moved = true; break;
+                        }
+                    }
+                    if (moved) continue;
+                    // Horizontal spread
+                    for (const d of randomDirs()) {
+                        const nx = x + d;
+                        if (inBounds(nx, y) && grid[idx(nx, y)] === EMPTY) {
+                            grid[idx(nx, y)] = cell; grid[i] = EMPTY;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Acid dissolve pass
+        for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+                if (grid[idx(x, y)] !== ACID) continue;
+                const neighbors = [
+                    [x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]
+                ];
+                for (const [nx, ny] of neighbors) {
+                    if (!inBounds(nx, ny)) continue;
+                    const n = grid[idx(nx, ny)];
+                    if (n === SAND || n === WALL) {
+                        grid[idx(x, y)] = EMPTY;
+                        grid[idx(nx, ny)] = EMPTY;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    function render() {
+        for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+                ctx.fillStyle = COLORS[grid[idx(x, y)]];
+                ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+            }
+        }
+    }
+
+    function loop() {
+        step();
+        render();
+        requestAnimationFrame(loop);
+    }
+
+    // UI wiring
+    document.querySelectorAll('.mat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.mat-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selected = parseInt(btn.dataset.mat, 10);
+        });
+    });
+    const brushInput = document.getElementById('brush');
+    const brushVal = document.getElementById('brushVal');
+    brushInput.addEventListener('input', () => {
+        brush = parseInt(brushInput.value, 10);
+        brushVal.textContent = brush;
+    });
+    document.getElementById('clearBtn').addEventListener('click', clearGrid);
+
+    render();
+    requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+```

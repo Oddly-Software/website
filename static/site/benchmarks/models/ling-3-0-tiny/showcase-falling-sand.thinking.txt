@@ -1,0 +1,883 @@
+We need to write a complete HTML file for a Falling Sand Physics Simulation. Requirements:
+
+- Single file, vanilla HTML, CSS, JS.
+- Canvas 400x400 pixels, image-rendering: pixelated.
+- Grid resolution: 100x100 (or 150x150). 400x400 canvas -> grid 100x100 (each cell 4x4 pixels) or 150x150 (each cell ~2.666 pixels, not integer). So 100x100 grid is perfect: each cell 4 pixels. Let's use 100x100.
+- Visuals: Colors for Empty (#1e1e24), Sand (#e9c46a), Water (#457b9d), Wall (#6c757d), Acid (#55ff33).
+- UI: Control panel on side or top. Material select buttons (Sand, Water, Wall, Acid), Clear Canvas button, Brush size slider.
+- Simulation: Discrete 2D grid, update frame by frame via requestAnimationFrame.
+- Physics rules:
+  - Wall: static.
+  - Sand: falls straight down. If below blocked, try diagonal down-left or down-right at random if empty. If lands in Water or Acid, sinks through (displaces it upward).
+  - Water: falls straight down. If blocked, flows diagonally down-left or down-right. If those blocked, spreads horizontally left or right into empty space until hits wall or another element.
+  - Acid: falls down and flows horizontally like Water, but dissolves top/bottom/side contact with Sand or Wall: dissolves both itself and one pixel of that material, turning both back into Empty Space.
+- Implementation: Bottom-to-top iteration to prevent teleportation. Horizontal shuffling: randomize whether to check left or right first when doing diagonal/horizontal moves.
+- Mouse dragging: paint selected material onto grid.
+- Must be self-contained, no external libraries.
+
+We need to write a single HTML file with inline CSS and JS. The file should be complete.
+
+Let's design the code structure.
+
+HTML structure:
+- A container div.
+- A header maybe.
+- A control panel (left or top). Let's do a sidebar on the left.
+- A canvas element.
+- Some info.
+
+CSS: dark theme, centered canvas, polished buttons, etc.
+
+JS:
+- Grid: 2D array of cells. Each cell is a string enum: 'empty', 'sand', 'water', 'wall', 'acid'.
+- Grid size: 100x100.
+- Canvas: 400x400, context 2D.
+- Draw function: map grid to canvas pixels.
+- Update function: iterate over grid from bottom row to top. For each cell, determine its type and apply rules.
+- But need to handle multiple cell types in one frame. Since we are processing from bottom to top, we must be careful about modifications. For sand, it can fall down, but if we process bottom to top, when we process a cell, the cell below may have been already processed in this frame (but we haven't updated it yet, so it's in previous frame state). That's okay. However, water and acid spreading horizontally might need to be careful about overwriting. The rule for water: "If blocked below, it flows diagonally down-left or down-right. If those are blocked, it must spread out horizontally left or right into empty space until it hits a wall or another element." This is a spreading process. We need to be careful: water can spread left or right, but if it hits another water or acid, does it stop? The rule says "spread out horizontally left or right into empty space until it hits a wall or another element." So if it hits water, it stops. Actually, water spreading horizontally: "If those are blocked, it must spread out horizontally left or right into empty space until it hits a wall or another element." So water spreads into adjacent empty cells horizontally, but only one step at a time? The description "spread out horizontally left or right into empty space until it hits a wall or another element" implies it's a flood fill in horizontal direction. But we need to avoid double-counting or infinite loops. Typically in falling sand simulations, water spreads horizontally one step at a time: when a water cell is at (x,y), it checks left and right. If left or right is empty, it fills it and then continues from there. But to avoid modifying while iterating, we can do a BFS or iterative propagation. Since we are iterating bottom to top, we need to handle horizontal spread carefully. Let's think about typical implementations.
+
+Standard implementation for falling sand:
+For each cell, we check the rule. For water, it's a bit more complex because it spreads horizontally. Usually, the simulation works like this:
+- For each cell, determine what it should become.
+- But because we process bottom to top, we need to ensure that water doesn't spread to a cell that we've already processed in the same frame. If we process left to right, a cell might fill a neighbor that we have already processed. That's okay if we don't re-process it, but water might also fill cells that we already processed in this frame, leading to the same cell being filled multiple times (which is fine as long as it's consistent). However, the problem with "spreading horizontally until it hits a wall or another element" could cause issues if we process from left to right and a cell is already filled, it would stop. But if we process from right to left, it would also stop.
+
+But the requirement says: "When processing diagonal or horizontal movement, randomize whether the engine checks left or right first." So we need to randomize the order for diagonal moves, and for horizontal spread, we need to randomize the direction (left or right first). So we can do:
+For water:
+- First check down: if empty, fill it.
+- Then check down-left and down-right. If empty, fill it.
+- If those are blocked, then spread horizontally left or right. But how? We need to simulate water spreading horizontally until blocked. This can be done by checking left and right cells, and if empty, fill them. But if we fill them and then continue from there, it's a BFS-like spread. Since we are iterating bottom to top, we need to be careful not to overwrite a cell that has already been filled this frame, or that will be filled later in the same frame. Typically, we can do a single pass horizontally: for each row, from left to right, we check if current cell is water, and if left or right is empty, we fill it? But that might cause water to spread in both directions.
+
+Actually, the classic algorithm for water spreading horizontally: For each cell, if it is water, check left and right. If left is empty, set it to water. If right is empty, set it to water. But then if you do this in a single pass (left to right), you might fill a cell that later will be processed, and then when you get to that cell, you might fill its right again. But the issue is that if you process left to right, you might miss filling the right side because you only check right once. But if you fill right, then later when you process that right cell, you might also check left again (which is already filled). So the typical algorithm is: for each cell, if it's water, look at the cells to the left and right. If either is empty, fill it with water, then continue. But this can be done by checking left and right, and if found, fill and then "propagate" to the next cell in that direction (like a flood fill). To keep it simple and avoid complexity, a common approach is to use a "water spread" loop: For each water cell, check left and right. If left empty, set it to water, then check left again? That's recursive. Instead, we can just do a simple propagation: For each water cell, check left and right. If empty, fill it. Then, after filling, we might need to re-evaluate that cell because its new neighbor might also be empty. But we can handle it by doing multiple passes over the entire grid.
+
+But the requirement says "When processing diagonal or horizontal movement, randomize whether the engine checks left or right first." This suggests that for horizontal spreading, the engine should check left or right first, then the other. It doesn't say to do a full BFS. It says "spread out horizontally left or right into empty space until it hits a wall or another element." So maybe it means: if water is at (x,y), check left: if empty, move left. If left is empty, set that to water, and then from there, check its left again? Or just fill one cell? The wording "until it hits a wall or another element" implies it should fill all reachable empty cells in the horizontal direction, like a flood fill. But to avoid infinite loops and ensure deterministic behavior (with randomization), we can implement it as a simple flood fill with a queue or just a while loop for each cell. However, since we are processing the grid bottom to top, we might need to handle the horizontal spreading carefully.
+
+Let's think of the typical falling sand simulation. Many implementations do this: For each cell, they check the rules. For water, the rules are:
+- If down is empty, water falls down.
+- If down-left and down-right are blocked, water spreads horizontally left or right.
+- It spreads horizontally by checking left and right. If empty, it fills that cell and then continues from that new cell (i.e., flood fill).
+But this can cause double-filling of cells that were already processed in the same frame, but that's okay. However, if we process from bottom to top and left to right, a water cell might fill a cell that has already been processed in this frame, leading to incorrect behavior. For example, if we have a water cell at (x,y), we fill (x-1, y) to water. Then later when we get to (x-1, y), we might also fill (x-2, y). But if (x-1, y) was already processed in this frame, filling it again doesn't change anything. The problem is if we process from left to right and fill (x-1, y) at some point, then later when we process (x, y) (which is also water) we might fill (x+1, y). That's fine.
+
+The real issue is that water might "jump" over walls or other elements. To prevent water from passing through a wall, the check is "until it hits a wall or another element." So if water at (x,y) is blocked by a wall to the left, it shouldn't move left. The flood fill should stop when hitting a wall.
+
+The standard way to implement water horizontal spreading without a queue is:
+For each cell, if it is water, check its left and right neighbors. If a neighbor is empty, fill it with water. Then, if that neighbor is now water, we need to check its neighbors. This can be done by a simple BFS-like iteration. But since we are iterating bottom to top, a simple approach is to process the grid row by row, and within each row, check cells and propagate horizontally. But if we process left to right, a water cell can fill the left cell. Then when we reach the left cell, we can also fill its left cell. So a simple loop:
+For each row y from 0 to height-1:
+  For each column x from 0 to width-1:
+    if grid[y][x] is water:
+      if left is empty, set grid[y][x-1] = water
+      if right is empty, set grid[y][x+1] = water
+But this only fills one cell. To fill all the way, we need to continue. But we can't just do this in a single pass because a cell might be filled multiple times or we might miss cells. Actually, the classic simulation does: For each cell, check the cells below and to the sides. If any of those are empty, fill them. For water, it also spreads horizontally: after falling, it spreads left or right. But in a simulation that runs step-by-step, you can just do a "spread" pass:
+For each water cell, check left and right. If empty, fill it. Then, because we process left to right, when we reach that cell, its left cell is already processed. So we need to re-evaluate the left cell. That's why many implementations use a queue or do multiple passes.
+
+Let's recall typical "falling sand" simulation code. Many implementations use a 2D grid and for each cell, they check the "down" and "left" and "right" and "up". For water, they use a queue to process all cells that become water in this step. But for the sake of simplicity and performance, they often do a single pass:
+For each cell (x,y):
+  if cell is water:
+    if down empty: water falls
+    elif down-left empty: water goes left
+    elif down-right empty: water goes right
+    elif left empty: water spreads left
+    elif right empty: water spreads right
+But that is a sequential decision. To fill all reachable empty cells in the horizontal direction, we can do:
+For each water cell at (x,y):
+  if (x > 0 and grid[y][x-1] == empty) {
+    grid[y][x-1] = water;
+    // then continue left from (x-1,y)
+  }
+  if (x < width-1 and grid[y][x+1] == empty) {
+    grid[y][x+1] = water;
+    // then continue right from (x+1,y)
+  }
+But this is messy and can be infinite.
+
+A better approach: Use a separate queue. Since the simulation is not super performance-critical (100x100 grid), we can do a BFS for each cell: for each water cell we check down, left, right. If down is empty, water falls (we can mark it as water and then process it later). If left/right are empty, we mark them as water and then continue processing from there. But if we do that in the same frame, we need to make sure we don't process the same cell twice. We can keep a set of "processed" cells for the current frame. This is typical.
+
+But the problem states: "When processing diagonal or horizontal movement, randomize whether the engine checks left or right first." This implies the engine should have a decision order. For example, when deciding to move water down, we check down. If blocked, then we check left or right. The randomization means we randomly choose left or right as the first direction to try. If that direction is empty, water goes there. Otherwise, it tries the other direction. So we can do:
+For water, if down is empty, water falls. Else, we have a "spread" step. In this step, we randomly choose left or right. If left is empty, water goes left. Else, if right is empty, water goes right. But does it continue to spread further? The description says "spread out horizontally left or right into empty space until it hits a wall or another element." That suggests the water keeps spreading in that direction until blocked. So it's not just one cell; it's a flood fill. But the phrase "randomize whether the engine checks left or right first" means we decide the order of checking left vs right. Then "spread out horizontally left or right into empty space until it hits a wall or another element." This implies that once it chooses a direction, it continues filling that direction until it hits a wall. But how to implement this? It could be: pick a random direction (left or right). Then from the current cell, while the neighbor in that direction is empty, set it to water and move to that cell. Then stop when hitting a wall or another element.
+
+But the problem is that if we process water cells in a row-by-row fashion, and a cell fills a neighbor to the right, then when we process that neighbor cell later in the same row, we might again try to spread horizontally and fill the next cell, etc. This is fine as long as we don't re-process cells already filled. But if we process left to right, we might fill a cell that was already processed, and then we need to continue from that cell. To handle this, we can do a "flood fill" after we've placed the water. But since we are in a single frame, we can do a simple propagation: after we decide to move water left, we can continue to the left cell, check its left, and so on. This is essentially a while loop:
+
+```
+if (water at (x,y)) {
+  // check down
+  if (grid[y+1][x] == empty) {
+    grid[y+1][x] = water;
+  } else if (grid[y+1][x] != empty && grid[y+1][x] != water) {
+    // check left and right
+    if (x > 0 && grid[y][x-1] == empty) {
+      grid[y][x-1] = water;
+      // continue spreading left
+      let cx = x-1;
+      while (cx > 0 && grid[y][cx-1] == empty) {
+        grid[y][cx-1] = water;
+        cx--;
+      }
+    } else if (x < width-1 && grid[y][x+1] == empty) {
+      grid[y][x+1] = water;
+      let cx = x+1;
+      while (cx < width-1 && grid[y][cx+1] == empty) {
+        grid[y][cx+1] = water;
+        cx++;
+      }
+    }
+  }
+}
+```
+But this is not quite right because if the cell below is not empty but left or right is, we need to move to the left or right cell, and then check down from there, because water from the left cell might fall down. Also, if we just move to left cell, we should also check if it falls down. And if water is at (x,y) and left is empty, we set left to water. Then from left cell, we should check down, left, right, etc. So a proper simulation is to process all water cells by a BFS/queue.
+
+However, given the requirement, the simulation is relatively simple. Let's look at the "Critical Implementation Rules":
+- Multi-Pass / Directional Processing: iterate through grid from bottom row up to top row.
+- Horizontal Shuffling: randomize whether to check left or right first for diagonal/horizontal movement.
+
+This implies the "horizontal" movement is a simple check. For example, when checking if water can fall down, if blocked, it tries left or right. If that direction is empty, it moves there. It does not say it continues spreading further. Actually, "spread out horizontally left or right into empty space until it hits a wall or another element" clearly implies continuous spreading. But "randomize whether the engine checks left or right first" might refer to the initial choice, and then it continues in that direction until blocked.
+
+Let's think of a typical simulation: In many "falling sand" simulators, water spreads horizontally by checking left and right, and if one is empty, it moves into it, and then from that new cell it continues to check left and right again (or just continues in the same direction). Actually, many implementations use a "water" type that, when it encounters an empty cell, moves there, and then from that cell it checks down, left, right. But they often process all cells in a single pass: For each cell, if it is water, check down, left, right. If down empty, fall. Else if left empty, move left. Else if right empty, move right. This is a simple sequential move, but it doesn't allow water to spread further than one cell. That would be inaccurate. The correct simulation for water is: if water is blocked below, it spreads left or right. It spreads left or right into the first empty cell. But does it spread further? In a typical falling sand simulator, water will fill all empty cells in the same row that are to the left or right until blocked, like a flood fill. But if you process left to right and you have water at position 10, you check left: position 9 is empty, so water moves to 9. Then when you get to position 9, you check its left: position 8 is empty, so it moves to 8, etc. This works. So a left-to-right pass where you check left and right for each water cell and then continue if possible is actually a standard way: you process a cell, if you can move left, you move left and then continue moving left (so you don't stop at the first empty cell, you keep going until blocked). But then you need to also check right.
+
+However, if you process left to right, a cell that fills a neighbor to the right will be processed later, and when you get to that cell, you might try to spread right again, filling more cells to the right. That's fine. The issue is if you process left to right and you fill a cell to the left, but you haven't processed that left cell yet (because you are processing left to right, you would have already processed the cell you just came from). Actually, if you are at cell 10, you fill cell 9. Then when you later reach cell 9, you might check left (8) and right (10). You will fill cell 8. Then you continue. That's correct. So a simple left-to-right pass that checks left and right and continues in the chosen direction (like a while loop) works.
+
+But what about the randomization? The requirement says "randomize whether the engine checks left or right first." So we need to have a random choice for which direction to try first. This can be done by:
+```
+if (random()) {
+  // check left first
+  if (left empty) { move left; continue; }
+} else {
+  // check right first
+  if (right empty) { move right; continue; }
+}
+```
+But this is for the initial decision of which direction to try. If we choose left first and it's empty, we move left. Then we continue in that direction until blocked. If left is not empty, we try right. If right is empty, we move right and continue. If both are not empty, we stop.
+
+So the algorithm for water when blocked below:
+1. Try left: if left empty, move to left, then from there check down, left, right? Actually, once we move to left, we should then check if it can fall down. So the movement is: water at (x,y) -> if blocked below, try left. If left empty, move to (x-1,y). Then from (x-1,y), check down, left, right. This is like a flood fill from the current water cell.
+But if we just move one step left and then stop (or just move into the empty cell), we would have a single water cell. To have a continuous spread, we need to continue moving left in the same direction until blocked. However, if we do that, we might be moving water that was already processed in the same frame. Actually, in the typical simulation, you process all cells once per frame. You can use a "move" function:
+```
+for each cell (x,y):
+  if cell is water:
+    if down empty:
+      cell = water -> cell becomes water (fall down)
+    else:
+      // horizontal spread
+      // randomize left or right first
+      if random() then
+        if left empty:
+          move left
+          // continue from the new position? 
+          // but we are in the loop, so we need to continue from that cell.
+          // Actually, we can do:
+          // while left empty:
+          //   move left
+          //   then continue checking left again
+          // but we also need to check if it can fall down from there.
+          // Let's do a BFS: 
+          // queue = [(x,y)]
+          // while queue not empty:
+          //   pop cell, check down, left, right.
+```
+Given the constraints, we can implement a simple propagation with a queue. The grid is only 100x100, so BFS is fine.
+
+For sand:
+- Sand falls straight down. If blocked, try diagonal down-left or down-right at random if those spaces are empty.
+- If it falls into Water or Acid, it sinks through (displaces it upward).
+So for sand:
+```
+if sand at (x,y) and down empty: fall down.
+else if down-left empty: move down-left.
+else if down-right empty: move down-right.
+else if down is water or acid:
+  // sand sinks through
+  // replace sand with empty, and replace the water/acid with empty? "turn both cells back into Empty Space."
+  // So if sand is in contact with water/acid, it dissolves both.
+  grid[y][x] = empty;
+  grid[y+1][x] = empty;
+  continue;
+```
+Wait, the rule says: "If it falls into Water or Acid, it should sink through it (displace it upward)." This means the sand moves up, and the water/acid moves down? Or does the sand displace the water/acid upward, leaving the water/acid cell empty? "displace it upward" suggests the water/acid cell becomes empty. But what about the sand? If sand falls into water, the sand sinks through the water, meaning the sand goes into the water cell, and the water is displaced upward. In a discrete simulation, you could swap them, or you could just remove the water cell and leave the sand cell. But the requirement says "turn both cells back into Empty Space" for acid. For water, it says "displace it upward". So if water is at (x+1,y) and sand falls into it, the water moves up to (x,y)? Or does the sand replace the water, and the water moves up? The description: "If it falls into Water or Acid, it should sink through it (displace it upward)." This implies the sand moves upward through the water/acid. In discrete physics, this means the sand cell (x,y) and the water cell (x+1,y) swap? Or sand takes the water cell, and water moves to the cell above? Actually, in many falling sand sims, "sink through" means the sand passes through the fluid and the fluid is displaced upward. But in a grid, we can't have "through" easily unless we allow the sand to occupy the same cell and the fluid to move to the cell above. But in a discrete grid, "displace" means the fluid cell becomes empty and the sand cell is now where the fluid was. Wait, if sand falls into water and sinks through it, the sand ends up in the water cell. The water is displaced upward. That means the water cell's content moves to the cell above. So if sand is at (x,y) and water is at (x+1,y), sand falls into water. The sand moves to (x+1,y). The water moves to (x,y). That's a swap. But the rule says "displace it upward", which could mean the water cell becomes empty (if the sand takes it), and the sand occupies that spot. However, "displace it upward" suggests the water moves up, i.e., the water cell that was at (x+1,y) moves to (x,y). But then what happens to the sand? It replaces the water at (x+1,y). That's a swap. That's the standard "sand falls through water" behavior in many sims. So:
+```
+if sand at (x,y) and down is water:
+  swap (x,y) and (x+1,y)
+```
+But the requirement says "displace it upward" not "swap". Let's re-read: "If it falls into Water or Acid, it should sink through it (displace it upward)." I think "displace it upward" means the sand goes into the water cell, and the water is pushed up. In a discrete grid, the water cell's content (water) moves up to the cell above. So sand takes the water cell's position, water takes the cell above. That's a swap. This is the standard behavior. So I'll implement it as a swap.
+
+Wait, what about acid? "if it comes into direct contact with Sand or Wall (top, bottom, or sides), it 'dissolves' both itself and one pixel of that material, turning both cells back into Empty Space." So if acid contacts sand or wall, it dissolves both. The acid cell becomes empty, and one pixel of sand or wall becomes empty. The acid "sinks through" the sand or wall? It says "dissolves both itself and one pixel of that material". So if acid is above sand, it dissolves both: acid becomes empty, sand cell becomes empty. This is different from sand falling through water: in that case, sand goes to the water cell and water goes up. Here, acid dissolves sand: the acid cell is replaced by empty, and the adjacent sand cell is also replaced by empty. So it's not a swap. The acid simply disappears, and the material it contacts disappears.
+
+For water: "If blocked below, it flows diagonally down-left or down-right." If those are blocked, "it must spread out horizontally left or right into empty space until it hits a wall or another element." This implies water doesn't just move to a diagonal cell; it spreads horizontally until blocked. If a water cell is blocked below, it spreads horizontally to the left or right. If left is empty, it fills left, then continues horizontally. But the description says "spread out horizontally left or right into empty space until it hits a wall or another element." That's a flood fill. But wait, does water spread left/right and then fall down? Actually, water falls down first. If blocked below, it spreads horizontally. So the sequence: water falls down. If blocked, check left and right. If left empty, water goes left (and then continues in that direction). If right empty, water goes right. But if left is empty, water goes left, and then from left, water checks left again (and also down, etc). So it's a flood fill in the horizontal direction.
+
+For acid: "falls down and flows horizontally exactly like Water, but with a unique property: if it comes into direct contact with Sand or Wall (top, bottom, or sides), it 'dissolves' both itself and one pixel of that material, turning both cells back into Empty Space."
+This means acid has the same horizontal spreading rules as water. But if it encounters sand or wall, it dissolves both. So the acid spreads horizontally like water, but when it contacts sand or wall, it dissolves both. Wait, acid "falls down and flows horizontally". If acid is blocked below, it spreads horizontally like water. But if it comes into contact with sand or wall, it dissolves both. Does that mean if acid is above sand and tries to spread down-left, and the left cell is sand, it dissolves? Or does it only dissolve if it contacts them top, bottom, or sides? "if it comes into direct contact with Sand or Wall (top, bottom, or sides)" So if acid is on the top of sand, or sand is to the side, it dissolves. So acid can be on sand, and when it tries to spread into that sand, it dissolves.
+
+So acid is essentially a fluid that spreads like water but is destroyed on contact with sand or wall. The acid "dissolves" both cells.
+
+Also, sand sinks through water/acid. So sand falls into water or acid: sand replaces water/acid, and the water/acid is displaced upward (swap). But if sand is in contact with wall? The rule says sand falls down. If blocked, it tries diagonal. If the cell below is wall or sand, it tries diagonal. If it falls into water/acid, it sinks through. If it falls into wall, it stops (wall is impassable). If it falls into sand, it stops (sand is impassable). So sand's fall only goes into empty or water/acid. Wait, the rule says: "If it falls into Water or Acid, it should sink through it (displace it upward)." This implies sand falls into water/acid and passes through. But sand does not pass through wall or sand.
+
+So sand's fall algorithm:
+- Check down: if empty, fall.
+- Check down-left: if empty, fall.
+- Check down-right: if empty, fall.
+- If none of the above, check if the cell below is water or acid? The description says "If it falls into Water or Acid, it should sink through it (displace it upward)." This implies that sand falls into water/acid, not that sand tries to move into water/acid. So the "fall into" condition means the cell below is water or acid. But what about the diagonal? If down is blocked by wall or sand, sand does not try to go diagonal. Only if the space directly below is empty, it tries to fall. If blocked, it tries diagonal. But what if down is water? Then sand would fall into it. But if down is sand, sand doesn't move. If down is wall, sand doesn't move. If down is acid, sand falls through. If down is empty, sand falls.
+But what if down is water and we check diagonal? The rule says "If the space directly below is blocked by Sand or Wall, it must attempt to slide diagonally down-left or down-right at random if those spaces are empty." So if down is water, sand falls straight down into water (sinks through). If down is sand, sand doesn't move. If down is wall, sand doesn't move. If down is empty, sand falls. If down is empty, sand falls. If down is acid, sand falls into it.
+But what if the down cell is not empty, not sand, not wall, but is something else? There are only five types. So down is either empty, sand, wall, water, or acid. So if down is water or acid, sand falls through.
+
+Wait, the description says "If the space directly below is blocked by Sand or Wall, it must attempt to slide diagonally". This implies that if the cell below is sand or wall, it does not fall straight down; instead it attempts to slide diagonally. This is a key difference: sand does not fall if the cell directly below is sand or wall. So if down is sand, it tries diagonal. If down is wall, it tries diagonal. If down is water or acid, it falls straight down.
+
+So the order for sand is:
+- If down is empty: fall.
+- If down is sand or wall: try diagonal (random left/right). If diagonal empty, fall there.
+- If down is water or acid: sand falls through (sinks through).
+- If down is acid or water but we try diagonal? Actually, we must check the down cell first. If it's water/acid, we fall. If it's sand/wall, we try diagonal. This is clear.
+
+But what about "If it falls into Water or Acid, it should sink through it"? This is just a different case.
+
+Now, what about the "down" check for water? Water falls straight down. If blocked, it flows diagonally down-left or down-right. If those are blocked, it spreads horizontally.
+But water can also fall into empty cells. If water is blocked by wall or sand, it flows diagonally. If blocked by water or acid, does it flow diagonally? The rule says "If blocked below, it flows diagonally down-left or down-right." It doesn't distinguish between water, acid, sand, or wall. So if water is blocked by water (i.e., the cell below is also water), it should still flow diagonally? Let's read: "Water: Falls straight down. If blocked below, it flows diagonally down-left or down-right. If those are blocked, it must spread out horizontally left or right into empty space until it hits a wall or another element." So water flows diagonally into any cell below, whether it's empty, water, or acid. If it hits a wall or another element, it stops.
+
+Similarly for acid: "falls down and flows horizontally exactly like Water, but with a unique property: if it comes into direct contact with Sand or Wall (top, bottom, or sides), it 'dissolves' both itself and one pixel of that material, turning both cells back into Empty Space."
+
+So acid also tries diagonal if down is blocked? The description says "falls down and flows horizontally". It implies the same movement logic: if down is blocked, flow diagonally. But if it comes into contact with sand or wall, it dissolves.
+
+The key is that "if it comes into direct contact with Sand or Wall (top, bottom, or sides)". So for acid, when it tries to move, if it lands on sand or wall, it dissolves both. This is like sand: sand sinks through water/acid. So acid also sinks through water. But does acid sink through wall? "if it comes into direct contact with Sand or Wall...". So if acid contacts a wall, it dissolves. So acid cannot pass through wall. It can pass through water.
+
+What about water? If water falls into water, does it pass through? The description says: "Water: Falls straight down. If blocked below, it flows diagonally down-left or down-right. If those are blocked, it must spread out horizontally left or right into empty space until it hits a wall or another element." Water does not dissolve walls. So water can flow diagonally into water or acid, or horizontally. But if water hits wall, it stops.
+
+So the simulation needs to handle these interactions. Let's think about the implementation details.
+
+We need a grid of size 100x100.
+Each cell is a string: 'empty', 'sand', 'water', 'wall', 'acid'.
+
+We need:
+- A canvas with image-rendering: pixelated.
+- A 2D array `grid[y][x]` or `grid[x][y]`. We'll do `grid[y][x]`.
+
+Drawing:
+For each cell, draw a filled rectangle of 4x4 pixels (since 400/100 = 4). The color is determined by the cell type.
+
+We need to handle mouse dragging:
+- On mousedown, start painting.
+- On mousemove, if mouse is down, paint the selected material at the mouse position.
+- We need to map mouse coordinates to grid cells.
+
+We need control panel:
+- Material select buttons (Sand, Water, Wall, Acid).
+- Clear Canvas button.
+- Brush size slider.
+
+Brush size: The user can click and drag. We need to paint a "brush" of a certain size. For example, a brush of size 1 means one cell. A brush of size 10 means a 10x10 area? Or a "stream" of cells? The slider could be a "brush size" that controls the width of the painted stream. For example, when painting, it paints a line of cells in the direction of the movement. But the user might click and drag to paint a stream. The typical falling sand sim has a "brush" that paints a single cell or a small area. The slider could control the "size" of the brush, which is the width of the stream.
+
+But the problem says "a slider to adjust brush/drop size." Usually, in falling sand, the brush size defines the number of cells that can be painted in one stroke. For example, a brush of size 1 paints one cell. A brush of size 4 paints a 4x4 area (or a 4-cell-wide line). However, the interaction rules are defined for single particles. The user paints by clicking and dragging, which should simulate a "drop" or a "stream". We can implement it as follows:
+- The user selects a material.
+- On mouse down, we start a drag.
+- On mouse move, we paint a "stream" of cells from the current mouse position to the previous one. The "stream" is a line of cells of a certain width. The width is determined by the brush size. For example, if brush size is 1, it paints one cell. If brush size is 3, it paints a 3-cell-wide line. But how to align? If the user drags from (x0,y0) to (x1,y1), the brush paints a line from the start to end. The brush size could be the "radius" or "diameter" of the brush. For a 1D brush (a line), we can paint a line of length `brushSize` in the direction of the drag. If the drag is vertical, we paint a vertical line. If the drag is horizontal, we paint a horizontal line. If the drag is diagonal, we paint a diagonal line? The problem says "smooth mouse dragging on the canvas so the user can 'paint' streams of elements into the sandbox in real-time." So it's a stream. The brush size likely determines the width of the stream. If brush size is 1, it's a single cell. If brush size is 3, it paints 3 cells wide (maybe 3 cells horizontally or vertically). We can implement it as: when the mouse moves, we draw a rectangle of size `brushSize x brushSize` (or `brushSize x 1` or `1 x brushSize`) centered on the mouse position, but only for the selected material. Actually, a typical falling sand brush paints a "stream" of width equal to the brush size. The width is the brush size. So if brush size is 3, it paints a 3-cell-wide line. But what is the direction of the line? When the user drags, they can drag in any direction, and the brush paints a line parallel to the drag direction? Or a line perpendicular? Let's check typical falling sand UI: usually the brush is a brush of a certain size that paints a circular area or a line. The problem says "brush/drop size". It might mean the brush is a single cell (size 1) and you can click and drag to paint a stream of the material. The brush size slider might be the diameter of the brush. When you click and drag, you paint a line of cells with diameter `brushSize`. But this is ambiguous. Let's interpret it as: the brush size determines the radius of the brush (or diameter). The brush is a circle or a line? In many falling sand sims, the brush size is the "diameter" of the brush. For a 100x100 grid, a brush of size 1 is one cell. A brush of size 5 is 5 cells. But what shape? Usually, the brush is a small square or circle. But for simplicity, we can treat the brush as a "line" of width `brushSize` that follows the mouse drag direction. For example, if you drag from top-left to bottom-right, you paint a diagonal line of `brushSize` cells. Or you paint a horizontal/vertical line. The typical UI: you click and drag, and it paints a stream of the selected material. The stream follows the mouse movement. The width of the stream is the brush size. If you click and drag, the stream is a line of `brushSize` cells perpendicular to the drag direction? Or parallel? In most sims, you paint a line that follows the mouse drag. If you move the mouse up, you paint a vertical line of width `brushSize`. So if you click at (x,y) and drag to (x+5, y), the brush paints a 5-cell-wide vertical line from (x,y) to (x+5,y)? Or does it paint a 5-cell-wide horizontal line? Actually, if you drag, the brush is a "drop". The "drop size" is the radius of the brush. A drop of size 3 would be a 3x3 area? But the problem says "brush/drop size". Could be that the brush size determines the number of cells painted. Let's assume the brush size is the diameter of the brush shape. The shape is a circle of radius `brushSize / 2`. But the simplest is: when painting, we paint a line of `brushSize` cells along the direction of the drag. But we need to handle that. Alternatively, we can paint a rectangular area of width `brushSize` and height 1 (if vertical drag) or width 1 and height `brushSize` (if horizontal drag). Or we can paint a rectangular area of size `brushSize x brushSize` centered on the mouse. Since the grid is 100x100, a brush size of 10 paints a 10x10 area. The user can paint a region. Let's do this: brush size is a radius/2. The brush paints a circle of that size. But the problem says "brush/drop size". Many falling sand sims use a "drop" which is a single cell, and you can click and drag to paint a stream of the selected material. The stream is a line of cells. The "drop size" could be the width of the line. When you drag, you paint a line of `dropSize` cells, centered on the mouse. The direction of the line is the direction of the drag. This seems reasonable. For example, if you drag down, you paint a vertical line of `dropSize` cells. If you drag up, you paint a vertical line going up. But wait, if you drag left, you paint a horizontal line. So the brush size is the width of the line. Let's implement: when dragging, we paint a line of `brushSize` cells. For a vertical drag (dx=0), we paint a vertical line. For a horizontal drag (dy=0), we paint a horizontal line. For a diagonal drag, we paint a diagonal line. We need to handle the case where the user drags from a point A to B. The line from A to B is a straight line. The brush is a line of `brushSize` cells centered on this line. But that is complex. Alternatively, we can paint a rectangular region of size `brushSize x brushSize` (or maybe `brushSize` by `1`). The simplest: paint a single cell if brush size is 1. If brush size is >1, paint a rectangular area of width `brushSize` and height `brushSize` (or maybe width `brushSize` and height `brushSize`). But the problem says "brush/drop size". Let's just implement it as: when the user clicks and drags, we paint a line of cells of length `brushSize` in the direction of the drag. But the "drop" concept: a "drop" of size N is a single cell? No. In many sims, "brush size" is the number of cells that can be painted. For example, a brush of size 1 paints one cell. A brush of size 10 paints a 10x10 area. That's what I'll do: the brush is a square of size `brushSize` centered on the mouse position. But the user drags to paint a stream. The stream is a line of `brushSize` cells. If you click at (10,10) and drag to (15,10), the brush paints a horizontal line of `brushSize` cells from (10,10) to (10+brushSize-1,10). This is a typical "brush" in falling sand.
+
+I'll implement it as: the user selects a material. They click and drag. The brush draws a line of that material of length `brushSize` in the direction of the drag. If the user moves the mouse quickly, the line is drawn between the start and end points. For simplicity, we can draw a line of `brushSize` cells from the starting point to the ending point. But the brush size is just a number of cells. Actually, we can interpret "brush size" as the diameter of the brush. When you click and drag, the brush paints a rectangular area of size `brushSize` x `brushSize` (or maybe `brushSize` x `brushSize`?). If brush size is 3, it paints a 3x3 area. This is the most common implementation. Let's go with: the brush paints a square of `brushSize` cells. So when the user drags, we fill a square of size `brushSize` centered at the current mouse position (or at the start point). The brush size is the diameter (or radius). For a brush size of 1, it paints a 1x1 square. For a brush size of 10, it paints a 10x10 square. The "drop" might be a single cell, so the brush size of 1 is just a single cell. The slider adjusts the brush size.
+
+The problem says "a slider to adjust brush/drop size." It's likely that the brush size defines the width of the stroke. In many sims, the brush size is the "radius" of the brush. The brush is a circle. But we can just do a rectangular area. Let's do a rectangular brush of size `brushSize` by `brushSize`. When dragging, we fill that area with the selected material. We need to be careful not to overwrite already processed cells in the same frame? No, the brush painting is a direct action on the grid. It's fine.
+
+Now, the simulation update logic.
+
+We need to process the grid from bottom row to top row (y from height-1 down to 0). For each cell, we determine what should happen to it in this frame.
+
+For each cell (x,y), we look at the cell's type.
+
+Let's define the state types:
+- 'empty'
+- 'sand'
+- 'water'
+- 'wall'
+- 'acid'
+
+Rules:
+
+Wall:
+- Static. No action.
+
+Sand:
+1. If down is empty: move down.
+2. If down is wall or sand: try diagonal down-left or down-right (random). If empty, move there.
+3. If down is water or acid: sand sinks through (swap with water/acid, or sand replaces water/acid and water/acid is displaced upward). Let's implement as: if down is water, swap. If down is acid, swap. If down is empty, fall.
+
+Water:
+1. If down is empty: move down.
+2. If down is wall or sand or water or acid: try diagonal down-left or down-right (random). If empty, move there.
+3. If down is blocked (wall, sand, etc), it spreads horizontally left or right until blocked by wall or another element.
+
+Acid:
+1. If down is empty: move down.
+2. If down is wall or sand or acid or water: try diagonal down-left or down-right (random). If empty, move there.
+3. If down is blocked, it spreads horizontally left or right until blocked by wall or another element. But with acid, if it contacts sand or wall, it dissolves both. So if acid tries to move left/right into sand or wall, it dissolves both.
+
+Wait, does acid spread horizontally into water? Yes, because water is another element. So acid can flow into water. But acid dissolves sand or wall. What about water? Acid can flow into water. So when acid tries to spread horizontally, it can fill an empty cell or a water cell (since water is empty). But if it hits sand or wall, it dissolves.
+
+Actually, the acid horizontal spreading should be: if down is blocked, acid flows horizontally left or right. It fills empty cells. When it hits a wall or sand, it dissolves both. If it hits water, does it stop or pass through? The rule says: "spreads out horizontally left or right into empty space until it hits a wall or another element." If it hits water, is water "another element"? Yes, water is an element. So if acid is in a cell and it tries to spread left, and the left cell is water, it should stop because water is another element. But water is also a fluid, and acid flows like water. So acid flowing horizontally should stop at water? Let's read: "spread out horizontally left or right into empty space until it hits a wall or another element." So water is another element. So acid will not spread into water. It will stop at water. So acid fills only empty cells horizontally.
+
+But what about acid's "falling" behavior? It falls down. If blocked, it tries to flow diagonally. So acid's movement:
+- If down is empty: fall.
+- If down is wall, sand, water, acid: try diagonal.
+- If diagonal empty, move there.
+- If diagonal blocked, try horizontal spread left or right.
+- But wait, acid's diagonal movement: if down is wall and diagonal is empty, it moves diagonally. If diagonal is empty, it moves there. But does it then continue to move? The description says "flows horizontally exactly like Water". This means after moving diagonally, acid is now in a new cell, and then it will check for horizontal spread from there. So acid's movement is: fall down -> if blocked, try diagonal -> if diagonal empty, move there. Then from that new cell, it checks down again? Or does it immediately start horizontal spreading?
+The typical algorithm: for a cell, we check down. If empty, fall. Else, if diagonal is empty, move there. Else, we check horizontal spread from the current cell? No, the current cell is now the cell it moved to. But when it moves to a new cell, we haven't processed that cell yet in this frame. If we process bottom-to-top, and we are at (x,y), we might move acid to (x-1,y+1) (diagonal down-left). Then when we get to (x-1,y+1) later in the same frame (because we're going bottom to top), we will process that cell. But if we process from bottom to top, moving to (x-1,y+1) (which is above) means we process that cell later in the same frame. That's fine. But what about the horizontal spread? When acid is in (x,y) and it's blocked below, it tries to move left or right. But if it moves to (x-1,y) (left), then from there, it might fall down if possible. So the movement is: acid falls. If blocked, it spreads horizontally. But the description says "flows horizontally exactly like Water". This means the acid spreads horizontally, but it might also fall down from the new position. However, in a typical falling sand simulation, the movement rules are applied to each cell based on its current state. If we process from bottom to top, when we move acid to a new cell above, we don't process it until later. That's fine. But the acid's horizontal spreading is a "spreading" action: if acid is in a cell and the cell below is blocked, acid flows left or right. It does not fall down. So it's like: if cell is water, if it's blocked below, it flows diagonally or horizontally. But if it flows diagonally to a cell above, it will then be processed in the next iteration of the loop (since we go bottom to top). So the algorithm for water is:
+
+For each cell (x,y) from bottom to top:
+  if cell is water:
+    if down empty: move down.
+    else:
+      try diagonal (left or right). If diagonal empty, move there.
+      else:
+        // horizontal spread
+        // randomize left or right first
+        // if left empty, spread left until blocked
+        // else if right empty, spread right until blocked
+
+But how to handle the spread? "Spread out horizontally left or right into empty space until it hits a wall or another element." This means water spreads like a flood fill. But we are iterating from bottom to top. If water at (x,y) spreads left to (x-1,y), then when we reach (x-1,y) in the same frame (because we're going bottom to top), we will process it. At that point, the water at (x-1,y) might spread further left. This is correct. However, if we process left to right, water at (x,y) fills (x-1,y). Then when we reach (x-1,y), we might fill (x-2,y). So a left-to-right pass works. But what if we process right-to-left? We need to randomize the direction. The requirement: "When processing diagonal or horizontal movement, randomize whether the engine checks left or right first." So for horizontal movement, we randomize. For diagonal, we also randomize.
+
+So for water:
+- If blocked below, try to move diagonally (down-left or down-right).
+- Randomly choose which direction to check first.
+- If that direction is empty, move there.
+- Otherwise, try the other direction.
+
+But after moving diagonally, we should then continue to check if it can fall down from there, or if it should spread horizontally. Actually, the typical algorithm is:
+1. Check down.
+2. If blocked, check diagonal (left or right) in random order.
+3. If diagonal is empty, move there.
+4. Then from the new position, the next frame will process it.
+
+But the "spread out horizontally" part is the crucial difference from sand. For water, it can spread horizontally if the cells below are blocked. So water doesn't just move one step diagonally. It spreads horizontally. So the logic should be:
+
+For water:
+- If down empty, fall.
+- Else:
+  - Check left and right. If left empty, move left. Then continue left until blocked.
+  - Else if right empty, move right. Then continue right until blocked.
+
+But wait, the diagonal movement is also a "flow". So if down is blocked, water tries to flow diagonally. But does it flow diagonally by moving to the diagonal cell and then continuing to spread horizontally? The description says: "Water: Falls straight down. If blocked below, it flows diagonally down-left or down-right. If those are blocked, it must spread out horizontally left or right into empty space until it hits a wall or another element."
+This suggests the water first checks diagonal. If diagonal empty, it moves to that diagonal cell. Then it should continue moving? The description doesn't explicitly say that after moving to a diagonal cell, it also spreads horizontally. But the "spread out horizontally" is the fallback if both diagonals are blocked. However, what if only one diagonal is empty? Does water move to that diagonal cell and then spread horizontally from there? Or does it just move there and stop? In typical falling sand, if water is blocked below and the diagonal is empty, it moves there. Then from there, it might fall down or spread horizontally. But the description doesn't mention that. Let's think: if water is blocked below and the diagonal is empty, it falls diagonally. Once it's in the diagonal cell, it's now in a new cell. If that new cell has empty below, it would fall down again in the next frame. If not, it might spread horizontally. But in the current frame, after moving to the diagonal cell, the algorithm might not process it again (since we are iterating bottom to top, and the diagonal cell is above, it will be processed later). So it's fine to just move there. But the "spread out horizontally" is specifically the behavior when the diagonals are blocked. So if diagonals are blocked, water spreads horizontally. But if one diagonal is empty, water moves diagonally.
+
+Let's re-read carefully: "Water: Falls straight down. If blocked below, it flows diagonally down-left or down-right. If those are blocked, it must spread out horizontally left or right into empty space until it hits a wall or another element." This suggests:
+- If down is empty, water falls.
+- If down is blocked, water tries to flow diagonally. This means if the cell down-left is empty, water moves there. If not, tries down-right.
+- If both diagonals are blocked, water spreads horizontally left or right.
+- So water only does horizontal spread if BOTH diagonals are blocked? The wording: "If those are blocked, it must spread out horizontally". Yes.
+
+So the algorithm for water:
+1. If down empty: fall.
+2. Else:
+   - Try diagonal (left or right) in random order.
+   - If diagonal empty, move there.
+   - Else (both diagonals blocked):
+     - Try left. If left empty, spread left until blocked.
+     - Else try right. If right empty, spread right until blocked.
+   - If neither diagonal nor horizontal is available, water stays (no movement).
+
+But wait, what if water is in a cell and down is blocked, but the diagonal is empty, so it moves there. Then, if it's now in a cell where the cell below is empty, it should fall down. But that falls down will happen when that cell is processed. So it's fine.
+
+However, there's a subtlety: if water is in a cell and down is blocked, but left is empty, it moves left. Then from there, it might fall down if the cell below is empty. But in the current frame, we are processing the original cell. When we move water to the left cell, we don't process the left cell again in this frame (we are iterating bottom to top, and we already passed the left cell if it's above). So the left cell will be processed in the next iteration of the loop. That's fine.
+
+But the "spread out horizontally until blocked" requires a while loop. If we just fill one cell, the water will not spread further. So we need to implement a horizontal propagation.
+
+Let's design the propagation algorithm for water:
+
+```
+if cell is water:
+  if down empty:
+    grid[y][x] = water; // or move down
+    continue;
+  else if down is wall or sand or water or acid: // blocked
+    // randomize left/right
+    if random() {
+      // try left first
+      if (x > 0 && grid[y][x-1] == empty) {
+        // spread left
+        let cx = x;
+        while (cx > 0 && grid[y][cx-1] == empty) {
+          grid[y][cx-1] = water;
+          cx--;
+        }
+      } else if (x < width-1 && grid[y][x+1] == empty) {
+        // spread right
+        let cx = x;
+        while (cx < width-1 && grid[y][cx+1] == empty) {
+          grid[y][cx+1] = water;
+          cx++;
+        }
+      }
+    } else {
+      // try right first
+      if (x < width-1 && grid[y][x+1] == empty) {
+        // spread right
+        let cx = x;
+        while (cx < width-1 && grid[y][cx+1] == empty) {
+          grid[y][cx+1] = water;
+          cx++;
+        }
+      } else if (x > 0 && grid[y][x-1] == empty) {
+        // spread left
+        let cx = x;
+        while (cx > 0 && grid[y][cx-1] == empty) {
+          grid[y][cx-1] = water;
+          cx--;
+        }
+      }
+    }
+```
+
+But this has a problem: if water is blocked below and left is empty, it spreads left. Then when it spreads left to (x-1,y), we might have set that cell to water. But what if the original cell (x,y) was processed and we just set (x-1,y) to water? Then when we later process (x-1,y) in the same frame, it might try to spread again. But if we process (x,y) and set (x-1,y) to water, then when we get to (x-1,y) later (because we're going bottom to top, and (x-1,y) is above), we will process it and potentially spread further. That's correct. But if we process (x-1,y) before (x,y) (which would happen if we process left to right), then the water at (x-1,y) might spread, and when we get to (x,y), we might have already filled it. But we are processing bottom to top. So for a given row y, we process from x=0 to x=width-1 (left to right). If water at (x,y) spreads left to (x-1,y), and we are processing left to right, we will have already processed (x-1,y) before reaching (x,y) (if x-1 < x). Wait, we are processing x from 0 to width-1. If we process x=0 first, then x=1, etc. When we reach x, the cell (x-1,y) was already processed (if x-1 was processed earlier). But the spread from (x,y) to (x-1,y) overwrites a cell that was already processed. Is that a problem? If (x-1,y) was already processed, it might have been a water cell. If it was a water cell, the spread would not change it. If it was something else (empty, sand, wall, acid), we would overwrite it. That's fine. But what if the spread from (x,y) to (x-1,y) makes (x-1,y) water, and later when we process (x-1,y), it tries to spread again? But if we already processed (x-1,y) in this frame, then when we later process (x,y) (which is after (x-1,y) in the left-to-right order), we would process (x,y) and maybe overwrite it. This could lead to water being "replaced" by something else. For example, if (x-1,y) is water and we are processing left-to-right, when we get to x, the water at x-1 spreads to x-2. Then when we get to x-1, it might spread to x-2, but x-2 is already water (or was water). So it's okay. But what if (x,y) is a water cell that is blocked below, and it tries to spread left. We set (x-1,y) to water. But (x-1,y) was already processed earlier (in the same row) and was a sand or wall or acid. Now it becomes water. This is the correct behavior: water is spreading. But what about the "spread until blocked"? If we process (x,y), set (x-1,y) to water, then when we later process (x-1,y) (since we are going left-to-right, we would have already processed it if x-1 < x? No, we process left to right, so we process x-1 before x. So when we reach (x-1,y) earlier, we wouldn't have processed the spread from x to x-1 because we processed x-1 first. So if (x-1,y) was already processed, we wouldn't have a chance to spread further. That's a problem. To avoid this, we should process the grid in a specific order, or use a different approach.
+
+Standard falling sand simulations often use a "two-pass" approach: first, they process all cells and update a "move" or "state" map, or they use a queue. Another approach: they process the grid in a single pass, but for water and acid, they use a "queue" or "stack" to process newly filled cells. For example, when water at (x,y) moves left to (x-1,y), we push (x-1,y) into a queue and process it later (in the same frame). This ensures that we process cells in the correct order.
+
+Given the simplicity and the need to handle horizontal spreading properly, I think a BFS-like queue approach is best.
+
+But the problem says: "Multi-Pass / Directional Processing: To prevent a single particle from "teleporting" from the top of the screen to the bottom in a single frame, you must iterate through the grid from the BOTTOM row up to the top row when processing movement rules." This is about the main loop: we process from bottom to top to prevent a particle from moving down and then back up in the same frame.
+
+Also: "Horizontal Shuffling: When processing diagonal or horizontal movement, randomize whether the engine checks left or right first." So we need to randomize the direction for diagonal and horizontal movement.
+
+The grid is only 100x100, so performance is not an issue. A BFS approach is fine.
+
+Let's outline the algorithm:
+
+Initialize grid with walls at the top rows and some sand.
+
+For each frame:
+  - Iterate from bottom row (y = height-1) to top row (y = 0).
+  - For each cell (x,y) from 0 to width-1:
+    - Let current cell type = grid[y][x].
+    - Handle based on type:
+
+For Wall: nothing.
+
+For Sand:
+  if down empty: grid[y][x] = sand (or just mark as sand, but since we're modifying in place, we just do nothing, the cell is already sand). Actually, we can just say: if down empty, keep it sand.
+  else if down is wall or sand:
+    // try diagonal
+    if random() { // left first
+      if (x > 0 && grid[y][x-1] == empty) {
+        grid[y][x-1] = sand;
+      } else if (x < width-1 && grid[y][x+1] == empty) {
+        grid[y][x+1] = sand;
+      }
+    } else { // right first
+      if (x < width-1 && grid[y][x+1] == empty) {
+        grid[y][x+1] = sand;
+      } else if (x > 0 && grid[y][x-1] == empty) {
+        grid[y][x-1] = sand;
+      }
+    }
+  else if down is water or acid:
+    // sink through: swap sand with water/acid? Or sand goes to the water/acid cell, and the water/acid is displaced upward.
+    // But we are processing bottom to top. If sand falls into water at (x+1,y), we want the water to go up. But since we are processing bottom to top, when we process (x,y), we haven't processed (x+1,y) yet (it's above). So if we swap, (x,y) becomes empty, and (x+1,y) becomes sand. Then when we get to (x+1,y) later (above), it will be processed as sand. But the swap means we need to be careful: we are modifying the grid while iterating. If we swap, we might modify a cell that is above (x+1,y). But (x+1,y) is above (x,y), so we haven't processed it yet (since we go bottom to top). So if we swap, (x+1,y) becomes sand, and we will process it later. That's fine.
+    // Actually, the sand "sinks through" means the sand moves into the water cell, and the water moves up. But the water cell is at (x+1,y). In a swap, (x,y) becomes empty, (x+1,y) becomes sand. That's a swap. But what about the water cell's content? It was water. After swap, it's empty. The water is displaced upward.
+    // So for sand: if down is water or acid, swap with that cell. But what if down is water and we have a water cell, but we want the sand to fall into it? The rule says "sink through". So sand falls into water. The water is displaced upward. This is a swap.
+    // But wait, if the sand is above water and we swap, we get water on top and sand below. That is correct.
+    // But what if the sand is above acid? Same.
+    // What if the sand is above a cell that is empty? It falls.
+    // What if the sand is above a wall or sand? It tries diagonal.
+    // So for sand: if down is water or acid, swap with down.
+    // But we must be careful: if we swap, we set the original cell to empty, and the cell below to sand. This is a swap. We can implement this by:
+    // if (grid[y][x] == sand && grid[y+1][x] == water) {
+    //   grid[y][x] = water; grid[y+1][x] = sand;
+    //   continue;
+    // }
+    // if (grid[y][x] == sand && grid[y+1][x] == acid) {
+    //   grid[y][x] = acid; grid[y+1][x] = sand;
+    //   continue;
+    // }
+    // But what about the diagonal? The diagonal check is only for when down is wall or sand. So if down is water or acid, we don't do diagonal.
+    // So sand's algorithm:
+    // if down empty: sand falls (stay).
+    // else if down is wall or sand: try diagonal (random left/right).
+    // else if down is water or acid: swap with down.
+    // else if down is acid/water? That's the same.
+    // Wait, what if down is water or acid, we swap. That's correct.
+    // But what about sand falling into acid and dissolving? No, the rule for sand is that it sinks through water and acid. The acid dissolves when it contacts sand. So acid is not destroyed by sand; sand is destroyed by acid.
+
+For Water:
+  if down empty: water falls (stay).
+  else if down is wall or sand or water or acid: try diagonal (random left/right).
+  else: // down is blocked, no diagonal? Wait, the rule says "If blocked below, it flows diagonally down-left or down-right." So if down is wall or sand or water or acid, we try diagonal.
+  if diagonal is empty: move diagonal.
+  else: // both diagonals blocked (or no diagonal? Actually, if down is blocked, we try diagonal. If both diagonals are blocked, we try horizontal spread).
+    // spread horizontally left or right until blocked by wall or another element.
+
+For Water's horizontal spread:
+  // Try left first (randomize)
+  if (left empty) {
+    spread left until blocked.
+  } else if (right empty) {
+    spread right until blocked.
+  }
+  // What if both left and right are not empty? Then water stays.
+
+But what if down is wall and left is empty? Water goes left and spreads. That's correct.
+
+However, we need to ensure that when we spread horizontally, we don't overwrite a cell that was already processed in this frame and is not empty. We should only fill empty cells. So:
+  if (left empty) {
+    // fill left
+    let cx = x;
+    while (cx > 0 && grid[y][cx-1] == empty) {
+      grid[y][cx-1] = water;
+      cx--;
+    }
+  }
+  // But what if the original cell is water and we just moved it to the left cell? If we are processing bottom to top and left-to-right, the left cell is already processed. If it was empty, it gets filled. If it was already a wall or sand, we don't fill it. So it's fine.
+
+But we must be careful: when we process a cell and it's water, we might modify the cell below (if falling). If we fall down, we need to make sure we don't modify the cell below in the same frame (since we are processing bottom to top, the cell below is already processed if we're going from bottom to top? No, bottom to top means we start at the bottom row and go up. So when we process row y, the row y+1 has already been processed. If water falls down to y+1, that cell is already processed (since we process from bottom to top, y+1 > y). So we would be modifying a cell that was already processed in this frame. That's okay if we don't care about it. But we could be overwriting the state of a cell that we just processed. That is the standard approach for "no teleportation" or "stable" simulation.
+
+Wait, the requirement "Multi-Pass / Directional Processing: To prevent a single particle from "teleporting" from the top of the screen to the bottom in a single frame, you must iterate through the grid from the BOTTOM row up to the top row when processing movement rules." This is about the order of iteration. If we process bottom to top, we avoid the issue of a particle moving down and then back up (e.g., sand falling into water and then being pushed up by the water). By processing bottom to top, we ensure that when we process a cell, the cells below have already been processed (if they moved), so any movement from bottom to top is not "teleporting" through a single cell.
+
+Actually, if we process bottom to top, and a water cell falls down to row y+1, then when we later process row y, we might modify row y+1 again? No, we are processing from bottom to top, so row y+1 is processed first. When we process row y, we are above it. So any downward movement (water falling) is from a cell we just processed to a cell already processed. This means the water cell might be overwritten if we change it. That's the problem with standard falling sand: if you process bottom to top, and a cell falls into a cell you already processed, you might overwrite its state. The "teleportation" refers to a particle moving from the top to the bottom in a single frame because you process top-to-bottom and a particle falls into a cell below that was already processed. By processing bottom to top, if a particle falls down, it moves to a cell that has already been processed (since we are going bottom-up), so it doesn't "teleport" because the cell below is already done.
+
+Wait, "teleporting from the top of the screen to the bottom in a single frame" happens when you process top-to-bottom. If a particle at the top moves down, it might pass through a cell that was already processed, and then you process the new cell below. But if you process bottom-to-top, the particle at the bottom moves up (to the cell above), which has already been processed. So it doesn't "teleport" in the same way.
+
+So the rule is: bottom-to-top iteration to prevent teleportation.
+
+Now, for water: if water is at (x,y) and it falls down to (x,y+1), that cell (x,y+1) is already processed (since y+1 > y and we go bottom to top). So we might overwrite (x,y+1) with something else. That's okay, because we are simulating the same frame. The "teleportation" is avoided.
+
+For water horizontal spreading: if water at (x,y) spreads left to (x-1,y), then (x-1,y) might have been processed already (if x-1 < x). That's okay.
+
+But what about the "spread until blocked" for water? If we do a while loop from (x,y) to (x-1,y) and fill cells, we need to make sure that when we fill (x-1,y) and then continue to (x-2,y), we don't fill a cell that was already filled in this frame (which is fine, we just overwrite). But if (x-1,y) was already processed as a wall or sand, we don't fill it (since we check if it's empty). So the while loop only fills empty cells.
+
+Now, for the diagonal movement of water: if water is at (x,y) and down is blocked, we try diagonal. We only move if the diagonal cell is empty. So water does not move into a cell that's already a wall or sand. That's correct.
+
+Now, acid: similar to water, but with dissolve. Acid's algorithm:
+- If down empty: fall.
+- Else if down is wall or sand or water or acid: try diagonal (random left/right). If diagonal empty, move there.
+- Else: spread horizontally left or right until blocked.
+- When spreading horizontally, if it encounters a wall or sand, it dissolves both.
+So for acid:
+  if down empty: fall.
+  else:
+    try diagonal. If diagonal empty, move there.
+    else:
+      // horizontal spread
+      // randomize left/right first
+      if left empty:
+        while left empty: set acid to left, move left.
+        // but if left is not empty, we check right
+      else if right empty:
+        while right empty: set acid to right, move right.
+      // if both left and right not empty, do nothing (acid stops).
+
+Wait, acid should spread horizontally until blocked. So:
+  if (left empty):
+    spread left while empty.
+  else if (right empty):
+    spread right while empty.
+  else:
+    do nothing.
+But what if the cell itself is acid, and we want to spread? The "while" loop: start at current cell, move left. If left is empty, set it to acid. Then move to left. If left is empty, set it to acid, etc. But what if left is not empty? Then we check right.
+
+Also, acid's horizontal spread must not overwrite a cell that is wall or sand (since it dissolves). So if left is wall or sand, we don't fill it. We only fill empty cells. The dissolve happens when acid tries to fill a wall or sand cell? The rule says "if it comes into direct contact with Sand or Wall (top, bottom, or sides), it 'dissolves' both itself and one pixel of that material, turning both cells back into Empty Space." This implies that acid's horizontal spreading should check if the cell it's trying to move to is a wall or sand. If it is, acid dissolves both (acid becomes empty, the sand/wall becomes empty). But does acid still move into the wall/sand cell? No, it dissolves and becomes empty, and the wall/sand is also cleared.
+
+But wait, acid is in a cell. It tries to move to a neighbor. If the neighbor is wall or sand, it dissolves both. But the acid is still in its current cell? Or does it disappear? The rule says "displaces it upward" for water. For acid, "dissolves both". So acid disappears, and the wall/sand disappears.
+
+So acid's horizontal spread: if left is empty, fill it. If left is wall or sand, acid dissolves (acids cell becomes empty, left cell becomes empty), and we don't move acid to that cell. The acid is destroyed.
+
+But what about acid's diagonal movement? If down is blocked and diagonal is empty, acid moves there. If diagonal is not empty (wall or sand or acid or water), we try horizontal.
+
+Wait, acid's diagonal movement: "flows horizontally exactly like Water, but with a unique property..." So the diagonal movement is the same as water: if down blocked, check diagonal. If diagonal empty, move there. So acid also does diagonal movement.
+
+But acid's horizontal spread: "spread out horizontally left or right into empty space until it hits a wall or another element." Wait, the description for acid horizontal says: "spreads out horizontally left or right into empty space until it hits a wall or another element." And then "if it comes into direct contact with Sand or Wall... dissolves both." So if acid tries to spread into a wall or sand, it dissolves both. This implies that acid only spreads into empty space. It does not spread into wall or sand. The dissolve only happens when it tries to contact a wall or sand. So:
+  if (left empty): acid goes left and spreads left.
+  else if (right empty): acid goes right and spreads right.
+  else if (left is wall or sand): acid dissolves left.
+  else if (right is wall or sand): acid dissolves right.
+  else: acid stays (both left and right are not empty, so they must be wall or acid or water? Wait, acid can spread into water? The rule says "spread out horizontally left or right into empty space". So water is not empty. So if left is water, acid does not spread left. If left is wall or sand, acid dissolves. So acid spreads into empty cells only.
+
+But what if left is water? Acid cannot spread into water because water is "another element" (like wall). The rule says "until it hits a wall or another element." So water is another element. So acid does not spread into water.
+
+So acid's horizontal spread algorithm:
+  if left empty: spread left
+  else if right empty: spread right
+  else:
+    // both left and right are not empty
+    // but the rule says "dissolves" if contact with sand or wall
+    // So if left is wall or sand, acid dissolves both.
+    // But wait, acid is in a cell. We want acid to dissolve if it contacts wall or sand. But if we are processing acid at (x,y), and left is wall or sand, we should dissolve acid and wall. But what about the acid's current cell? It dissolves too. So we set acid cell to empty. And left cell to empty.
+    // But does acid continue to spread right? The rule says "spread out horizontally left or right into empty space until it hits a wall or another element." This implies that acid first tries left. If left is empty, it spreads left. If left is not empty (wall or sand), then acid dissolves left and stops (it doesn't try right). But what if left is not empty and right is empty? Does acid try right? The rule says "spread out horizontally left or right". It could mean it tries both. But "if it comes into direct contact with Sand or Wall... it dissolves". So if left is wall and right is empty, acid dissolves left and then stops. If right is empty, acid would not spread right? Or does it also dissolve right if it contacts it? The description says "spread out horizontally left or right". I think it means acid tries left first. If left is empty, spread. If not, try right. If right is empty, spread. If neither is empty, check if contact with wall/sand and dissolve. But if left is not empty (e.g., wall) and right is empty, acid should spread right. The phrase "if it comes into direct contact... it dissolves" applies when it tries to move into a wall or sand. So acid tries left. If left is empty, acid spreads left. If left is wall or sand, acid dissolves both and stops. It doesn't try right. Similarly, if left is not empty and right is empty, acid spreads right. If both are not empty, acid dissolves both? The rule doesn't say "if both are not empty, dissolve both." It says "if it comes into direct contact...". But if we are trying to spread left and it's wall, acid dissolves. If it's wall and we don't spread left, we check right. If right is empty, acid spreads right. So the algorithm is:
+
+  if (left empty) {
+    spread left.
+  } else if (right empty) {
+    spread right.
+  } else {
+    // both left and right are not empty.
+    // But do we check if left or right is wall/sand?
+    // Actually, the dissolve rule applies when acid contacts wall or sand. So if left is wall, acid dissolves.
+    // But what if left is wall and right is wall? Both are wall. Acid dissolves both.
+    // If left is sand and right is acid? Acid dissolves both.
+    // So if left is not empty, we check if it's wall or sand. If it is, acid dissolves both.
+    // If left is not empty but not wall/sand? That means it's water or acid. Acid cannot spread into water. So acid doesn't spread.
+    // Wait, if left is water, acid doesn't spread left. If right is empty, acid spreads right. If right is wall, acid doesn't spread right. So if left is water and right is wall, acid doesn't spread.
+
+  But what if left is water (not empty) and right is empty? Acid spreads right. That's fine.
+  What if left is wall (not empty) and right is empty? Acid spreads right (and dissolves if it contacts wall? No, it spreads right, so it doesn't contact the wall). The dissolve only happens if it tries to move into wall or sand. So if it spreads right, it's fine.
+
+  So the dissolve rule is triggered when acid tries to move into a wall or sand. It does not trigger when acid tries to move into empty.
+
+  So we can implement acid horizontal spread as:
+  if (left empty) {
+    // spread left
+    let cx = x;
+    while (cx > 0 && grid[y][cx-1] == empty) {
+      grid[y][cx-1] = acid;
+      cx--;
+    }
+    // After spreading left, if left is not empty (wall or sand), we don't do anything else.
+    // But we should check if it's wall or sand. If it is, we dissolve.
+    // But we didn't fill the wall/sand cell. So we need to check before filling.
+    // The algorithm is: for each step, if the cell is empty, fill. If the cell is wall or sand, dissolve.
+    // But we can also check at the end.
+    // Actually, we can just do the while loop to fill empty cells. If it hits a wall or sand, it stops.
+    // Then, after spreading left, we don't check for dissolve? The dissolve happens when acid contacts wall/sand. So if we are at (x,y), we try to spread left. We fill empty cells left of (x,y) until we hit a wall or sand. If we hit a wall or sand, acid dissolves (both acid and wall/sand). But what if we filled some cells and then hit a wall/sand? The acid is now in the farthest left empty cell we filled. It did not dissolve. But the rule says "if it comes into direct contact with Sand or Wall... it dissolves". That suggests that if acid is in a cell and it touches wall or sand (adjacent), it dissolves. So acid cannot occupy a cell adjacent to wall/sand. It must dissolve before moving into it. So acid's spread should only fill empty cells. It does not move into a wall or sand. If a cell is wall/sand, acid cannot move there. So acid stops at the boundary of empty space.
+
+    // So if we try to spread left, we fill empty cells. We stop when we hit a non-empty cell. The non-empty cell could be wall, sand, acid, or water. Acid does not move into it. So the acid is in the last filled cell. The cell adjacent (left of that) is a wall or sand. So acid did not contact that wall/sand directly. But the rule says "if it comes into direct contact...". This means acid cannot be adjacent to wall/sand. So if we fill empty cells, we should check: when we are at a cell, and the neighbor is wall or sand, acid dissolves both. But if we are filling empty cells, we stop before the wall/sand. So we never reach the wall/sand. So acid does not dissolve.
+
+    // Wait, the description: "if it comes into direct contact with Sand or Wall (top, bottom, or sides), it 'dissolves' both itself and one pixel of that material". This means when acid tries to move to a wall or sand cell, it dissolves both. So the acid is at (x,y). It tries to move left. The cell left is wall or sand. Acid dissolves both: acid cell becomes empty, left cell becomes empty. The acid does not occupy the wall/sand cell.
+
+    // So in the horizontal spread: we should not fill the wall/sand cell. We should stop and then check if the cell we are trying to move to is wall/sand, and if so, dissolve.
+
+    // But in a while loop, we check if the neighbor is empty. If it's not empty, we stop. So we never fill the wall/sand cell. Then after the loop, we check if the neighbor was wall/sand and dissolve.
+
+    // But the neighbor was the cell at (x-1,y). It was wall/sand. So the acid dissolves.
+
+    // So algorithm:
+    // if left empty:
+    //   fill left, continue left
+    //   if left becomes wall/sand? No, we stop at that point. But the acid is in the cell to the left of the wall/sand. The wall/sand is the one we didn't fill.
+    //   So acid is now adjacent to wall/sand. Does it dissolve? The rule says if acid comes into direct contact with wall/sand. So yes, acid dissolves both.
+
+    // But wait, if we fill left empty and then we are at that cell, and the cell to the left of it is wall/sand. Then we are at the edge. Acid is at (x-1,y), wall/sand is at (x-2,y)? No, we are at (x-1,y). The cell to the left of (x-1,y) is (x-2,y). If (x-2,y) is wall/sand, then acid is adjacent to wall/sand. Does it dissolve? Yes, because acid is in (x-1,y) and wall/sand is at (x-2,y). So acid should dissolve.
+
+    // But if we are at (x-1,y) and the cell to the left is wall/sand, we could check if the cell to the left is wall/sand. If so, dissolve. But the rule says acid dissolves both itself and one pixel of that material. So acid disappears, and wall/sand disappears.
+
+    // So the algorithm for horizontal spread must be:
+    // Try left:
+    //   if left empty: set acid to left, continue spreading left from there.
+    //   else (left is not empty): acid dissolves both left and itself (set acid to empty and left to empty). Stop.
+    //   But what if we filled some cells and then the next cell is not empty? Actually, we should check before filling. The spread is a flood fill: we start at (x,y) and move left. If the neighbor is empty, we fill it. If the neighbor is not empty, we stop. If the neighbor is not empty but is wall/sand, we dissolve. But what if the neighbor is water or acid? We don't move there.
+
+    // So we can do:
+    // let cx = x;
+    // while (cx > 0 && grid[y][cx-1] == empty) {
+    //   grid[y][cx-1] = acid;
+    //   cx--;
+    // }
+    // Now, after the while loop, the cell we are at is (x,y) and we moved left to (x-1,y), etc. But what if we stopped because left is not empty? Then we didn't fill it. But we might have filled several cells to the left. The last filled cell is (x-k,y) for some k. The cell (x-k-1,y) is not empty. If it's wall or sand, acid dissolves both. But if it's water or acid, acid does not dissolve.
+
+    // Actually, the algorithm should be:
+    // Check left. If empty, fill and move to (x-1,y). Then check left again. If left is empty, fill and move. If left is not empty, we check if it's wall/sand. If it is, acid dissolves (set acid cell to empty and left cell to empty). Stop.
+
+    // But we also need to check the right side similarly. The description says "spread out horizontally left or right". So if left is not empty, try right. If right is empty, fill and move right, etc. If right is not empty (wall/sand), dissolve.
+
+    // But what if left is not empty (wall/sand) and right is empty? We should spread right, and if it encounters wall/sand, dissolve.
+
+    // So the acid horizontal spread should be:
+    // if left empty: spread left (flood fill)
+    // else if right empty: spread right (flood fill)
+    // else: acid dissolves both.
+
+    // But we also need to check that the dissolve happens only for wall or sand. So if left is wall, acid dissolves.
+
+    // Let's write it carefully:
+    // if (grid[y][x-1] == empty) {
+    //   // spread left
+    //   let cx = x;
+    //   while (cx > 0 && grid[y][cx-1] == empty) {
+    //     grid[y][cx-1] = acid;
+    //     cx--;
+    //   }
+    //   // after loop, cx is at the first non-empty cell left of (x,y). We didn't fill it. So acid is adjacent to it. If it's wall/sand, acid dissolves.
+    //   // But we didn't check if it's wall/sand. We need to check it.
+    //   if (x > 0 && grid[y][x-1] != empty) {
+    //     // acid dissolves
+    //     grid[y][x] = empty;
+    //     grid[y][x-1] = empty;
+    //     continue; // don't process acid further.
+    //   }
+    //   // else, acid is in the last filled cell (cx-1? no, cx is at the non-empty cell). Actually, the loop condition is cx > 0 and grid[y][cx-1] == empty. So after the loop, cx is the index where grid[y][cx] is the last empty cell we filled? Let's trace:
+    //   start: cx = x.
+    //   check cx > 0 and grid[y][cx-1] == empty -> yes, fill cx-1, cx--.
+    //   loop again: check cx-1 > 0 and grid[y][cx-2] == empty -> yes, fill cx-2, cx--.
+    //   ...
+    //   when cx becomes 1: check cx > 0 (true) and grid[y][0] == empty -> yes, fill 0, cx becomes 0.
+    //   next iteration: cx > 0 is false (0 is not > 0). Loop ends. cx is 0. The last filled cell is at index 0. The cell at index 1 is the cell we just checked, which was not empty (we stopped). So the acid is at index 0. The cell at index 1 is not empty. If it's wall or sand, acid dissolves.
+    //   But what if index 1 is water or acid? Then acid is at index 0, index 1 is water/acid. Acid does not dissolve.
+    //   So we need to check the cell at index 1. But we already stopped because index 1 was not empty. So we can check: if (grid[y][x-1] != empty) (i.e., the first cell we tried to move into was not empty), then we need to check if it's wall/sand to dissolve. But we need to do the dissolve logic.
+
+    //   Actually, we can just check the cell we tried to move into before entering the while loop. If it's wall or sand, acid dissolves. But what if we filled multiple cells? The acid is at the last filled cell. The cell adjacent to it is the one we stopped at. That cell is not empty. If it's wall/sand, acid dissolves. But wait, if we filled multiple cells, acid is at the leftmost filled cell. The cell to the left of that is a non-empty cell (wall/sand/acid/water). If it's wall/sand, acid dissolves. So we need to check the cell at (x-1,y) where (x-1,y) is the boundary. But we can just check after the loop:
+    //   if (x > 0 && grid[y][x-1] != empty) {
+    //     // acid dissolves
+    //     grid[y][x] = empty;
+    //     grid[y][x-1] = empty;
+    //   }
+    //   But what if the cell is not empty because it's water or acid? Then we don't dissolve. But then the acid is in the last filled cell. But wait, if we filled cells up to (x-k,y), the next cell (x-k-1,y) is not empty. If it's water or acid, acid is adjacent to it, but water or acid is not wall/sand. So acid should not dissolve.
+
+    //   So after the while loop, if grid[y][x-1] != empty, we check: if grid[y][x-1] is wall or sand, acid dissolves.
+
+    //   However, what if the cell we stopped at is water or acid? Then acid does not dissolve. But is that correct? Acid cannot spread into water. So acid is in (x,y), it tries to move left. Left is water. Acid doesn't move. Does it dissolve? No. So acid is just blocked.
+
+    //   So the algorithm: if (left empty) { spread left; } else { // left not empty, check if it's wall/sand, if yes, dissolve; else do nothing. }
+    //   But wait, if left is not empty but is water, acid does nothing (stays at (x,y)). But what if left is not empty and is wall, acid dissolves. But we need to also consider right.
+    //   Actually, the acid should try left first. If left empty, spread. If left not empty, check if it's wall/sand. If so, dissolve. If not (i.e., it's water or acid), do nothing. But what if left is water and right is empty? Acid should spread right. So the acid should check left first; if left is not empty, check right. But if left is not empty and is water, acid doesn't spread left. Then it checks right. If right is empty, it spreads right. So we need to check both sides.
+
+    //   So acid horizontal spread algorithm:
+    //   if (left empty) {
+    //     // spread left
+    //     let cx = x;
+    //     while (cx > 0 && grid[y][cx-1] == empty) {
+    //       grid[y][cx-1] = acid;
+    //       cx--;
+    //     }
+    //     // After the loop, the cell at cx-1 (or cx) is the boundary. We need to check if it's wall/sand to dissolve? Actually, after the while loop, the cell (x-1,y) might have been filled, or we stopped because it was not empty. We need to check if the cell we didn't fill (the boundary) is wall or sand.
+    //     // If the boundary is wall/sand, acid dissolves both.
+    //   }
+    //   else if (right empty) {
+    //     // spread right
+    //     let cx = x;
+    //     while (cx < width-1 && grid[y][cx+1] == empty) {
+    //       grid[y][cx+1] = acid;
+    //       cx++;
+    //     }
+    //   }
+    //   else {
+    //     // both left and right are not empty
+    //     // if left is wall/sand, acid dissolves.
+    //     // if right is wall/sand, acid dissolves.
+    //   }
+
+    //   But we need to handle the dissolve logic properly. If left is wall/sand and right is empty, acid should spread right. So we shouldn't dissolve on the left.
+
+    //   Actually, the rule says: "spread out horizontally left or right into empty space until it hits a wall or another element." This implies that acid tries left. If left is empty, it fills. If left is not empty (wall/sand), it does not move left. Then it tries right. If right is empty, it fills. If right is not empty (wall/sand), it does not move right. So we don't dissolve if left is not empty (it's water/acid). We only dissolve if the cell we tried to move into is wall/sand. So the "dissolve" happens when acid tries to move into a wall/sand. But we are only moving into empty cells. So if we are trying to move into left (empty), we fill it. If we are trying to move into right (empty), we fill it. If we are trying to move into left (wall/sand), acid dissolves both. If we are trying to move into right (wall/sand), acid dissolves both.
+
+    //   So the algorithm:
+    //   if (left empty) {
+    //     // spread left
+    //     // fill empty cells to the left
+    //   } else if (right empty) {
+    //     // spread right
+    //     // fill empty cells to the right
+    //   } else {
+    //     // both left and right are not empty
+    //     // check if left is wall/sand
+    //     if (grid[y][x-1] == wall || grid[y][x-1] == sand) {
+    //       // acid dissolves
+    //       grid[y][x] = empty;
+    //       grid[y][x-1] = empty;
+    //     }
+    //     if (grid[y][x+1] == wall || grid[y][x+1] == sand) {
+    //       // acid dissolves
+    //       grid[y][x] = empty;
+    //       grid[y][x+1] = empty;
+    //     }
+    //   }
+
+    //   But what if left is wall and right is empty? We should spread right. The algorithm above says: left is not empty (so skip left), check right: right empty, so spread right. Good.
+
+    //   But what if left is empty and right is wall? We spread left. Then acid is adjacent to wall. Acid is at (x-1,y) after spreading. The wall is at (x-2,y) if we spread left by one. Or acid is at (x-1,y), wall at (x-2,y) (if we filled one cell). Acid is adjacent to wall. Does acid dissolve? According to the rule, if acid comes into direct contact with wall, it dissolves. So acid at (x-1,y) adjacent to wall at (x-2,y) should dissolve. So after spreading left, we should check if the acid is adjacent to a wall/sand.
+
+    //   Wait, "if it comes into direct contact with Sand or Wall (top, bottom, or sides)". This means if acid is next to wall or sand, it dissolves. So if acid fills an empty cell to the left, and the cell to the left of that is wall or sand, acid is adjacent to wall/sand. It should dissolve.
+
+    //   So the algorithm must check after the spread. If we spread left, we check if the cell we ended up at (the leftmost filled cell) has a wall/sand neighbor. But wait, the acid is in the last filled cell. The cell to the left of that is the boundary. If that boundary cell is wall/sand, acid dissolves. But if the boundary cell is water/acid, acid doesn't dissolve.
+
+    //   However, if we filled one cell (x-1,y), and the cell to the left of (x-1,y) is wall, then acid is adjacent to wall. So acid dissolves.
+
+    //   So after spreading left (filling a chain of cells), we need to check if the cell at (x-k,y) is adjacent to a wall/sand. The cell at (x-k,y) is the last filled cell. The cell to its left is (x-k-1,y). If that is wall/sand, acid dissolves.
+
+    //   But the while loop condition is cx > 0 && grid[y][cx-1] == empty. So the loop stops when the cell to the left is not empty. The last filled cell is at index cx-1. The cell to the left is at index cx, which is not empty. So we can check: if grid[y][cx] is wall or sand, acid dissolves.
+
+    //   But note that cx is the current index of the while loop. The loop starts with cx = x. It checks cx > 0 and grid[y][cx-1] == empty. It fills grid[y][cx-1] and decrements cx. It continues until grid[y][cx-1] is not empty. The last filled cell is at grid[y][cx-1]. The cell grid[y][cx] is the one that is not empty. So acid is at grid[y][cx-1] (or possibly at grid[y][cx] if we didn't fill it). Wait, if we filled grid[y][cx-1], the new cx is cx-1. The loop checks cx-1 > 0 and grid[y][cx-2] == empty. If that is true, it fills grid[y][cx-2]. The loop continues. Eventually, cx reaches 1 (or 0) and the condition fails. The last filled cell is at index (cx-1) where cx is now 1 or 0. After the loop, the last filled cell is at index 0? No. Let's trace:
+
+    //   initial: cx = x.
+    //   while cx > 0 && grid[y][cx-1] == empty:
+    //      grid[y][cx-1] = acid;
+    //      cx--;
+    //   When cx becomes 1: check cx > 0 (true) and grid[y][0] == empty -> yes, fill 0, cx becomes 0.
+    //   Next iteration: cx > 0 is false. Loop ends.
+    //   So the last filled cell is at index 0. The cell at index 1 is the one that was not empty.
+
+    //   So after the loop, the last filled cell is at index 0. The cell at index 1 is not empty.
+
+    //   But what if we started at x=5, and filled 0,1,2,3,4 (5 cells). After the loop, cx=1, grid[y][0] is the last filled cell. The cell at index 1 (grid[y][1]) was already filled? No, we filled 0,1,2,3,4. So grid[y][1] is acid (we filled it). The cell at index 1 was not empty when we started filling 0, but after filling 0, we decremented cx to 0? Wait, let's trace again carefully.
+
+    //   Start: cx = 5.
+    //   Check: 5 > 0, grid[y][4] empty -> yes, fill grid[y][4], cx becomes 4.
+    //   Check: 4 > 0, grid[y][3] empty -> yes, fill grid[y][3], cx becomes 3.
+    //   Check: 3 > 0, grid[y][2] empty -> yes, fill grid[y][2], cx becomes 2.
+    //   Check: 2 > 0, grid[y][1] empty -> yes, fill grid[y][1], cx becomes 1.
+    //   Check: 1 > 0, grid[y][0] empty -> yes, fill grid[y][0], cx becomes 0.
+    //   Check: 0 > 0 -> false. Loop ends.
+    //   The last filled cell is at index 0. The cell at index 1 (grid[y][1]) was filled earlier. So after the loop, the acid is at index 0. The cell at index 1 is also acid. So the acid is in the rightmost filled cell? Actually, we filled cells 0,1,2,3,4. So the acid is at index 0. The cell to the right (index 1) is acid. So there is no wall/sand between them. But what if index 1 is wall? Then when we filled 0, we had grid[y][0] empty, grid[y][1] wall. The condition was grid[y][0] empty, so we filled 0. Then cx became 0. Next iteration: cx > 0 false, loop ends. So acid is at 0. Cell at 1 is wall. Acid is adjacent to wall. So acid should dissolve.
+
+    //   But in the while loop, when we filled 0, we checked grid[y][0] was empty. We didn't check what was at 1. We just checked that 0 was empty. After filling, cx becomes 0. Then we exit. The acid is at index 0. The cell at 1 is wall. Acid is adjacent to wall. It should dissolve.
+
+    //   So after the while loop, we need to check the cell at the boundary (the one we tried to move into). That boundary cell is at (x-1, y) or (x+1, y) depending on direction. For left spread, the boundary cell is at index (cx). For left spread, we started at x, and the loop stops when we hit a non-empty cell. The last filled cell is at index (cx-1). The boundary cell is at index cx. But after the loop, cx is the index of the boundary cell? No, in the trace, cx became 0 after filling 0. So the boundary cell is at index 1. Let's look at the trace again:
+
+    //   cx = 5. Check: 5>0, grid[4]==empty. Fill 4. cx=4.
+    //   cx=4. Check: 4>0, grid[3]==empty. Fill 3. cx=3.
+    //   cx=3. Check: 3>0, grid[2]==empty. Fill 2. cx=2.
+    //   cx=2. Check: 2>0, grid[1]==empty. Fill 1. cx=1.
+    //   cx=1. Check: 1>0, grid[0]==empty. Fill 0. cx=0.
+    //   cx=0. Check: 0>0 false. Loop ends.
+    //   Last filled cell index = 0. Boundary cell index = 1? Actually, after filling 0, cx=0. The next check fails. The boundary cell is the one at index 1, but we never checked index 1 because we were at index 1 when filling 0. Wait, when cx=1, we checked grid[0] == empty. We filled 0. Then cx became 0. The cell we checked was index 0. So after filling 0, the boundary cell is at index 1 (which is grid[1]). But we already filled grid[1] earlier? No, grid[1] was filled when cx was 2. So the cell at index 1 is already acid. So after the loop, there is no boundary cell that is not filled. The acid is contiguous from index 0 to index 4. The boundary cell is the one we stopped at, which is at index 1? But we filled index 1 earlier.
+
+    //   Actually, the while loop condition is cx > 0 && grid[y][cx-1] == empty. It checks the cell left of cx. If that cell is empty, it fills it and decrements cx. If it is not empty, it doesn't fill and cx remains unchanged.
+    //   So if we have a sequence of empty cells to the left, we keep filling and decrementing cx. Once we hit a non-empty cell, cx is the index of that non-empty cell (or cx-1 is the last filled cell? No, let's trace with an example).
+    //   Example: grid[y][0] = wall, grid[y][1] = empty, grid[y][2] = empty, grid[y][3] = empty, grid[y][4] = empty. Start at cx=4 (x=4).
+    //   Check: 4>0, grid[3]==empty -> fill 3, cx=3.
+    //   Check: 3>0, grid[2]==empty -> fill 2, cx=2.
+    //   Check: 2>0, grid[1]==empty -> fill 1, cx=1.
+    //   Check: 1>0, grid[0]==wall (not empty) -> stop.
+    //   So we filled indices 1,2,3. The cell index 0 is wall. After the loop, cx=1. The last filled cell is at index 1? No, we filled index 1, 2, 3. The last filled cell is index 1 (the first we filled). Actually, we filled 3, then 2, then 1. The cell at index 1 is the last filled. The cell at index 0 is wall. The acid is at 1, 2, 3. Acid is at 1. Adjacent to 0 (wall). Acid should dissolve.
+
+    //   So after the loop, we need to check if the cell at (x-1, y) where (x-1, y) is the boundary (the cell we didn't fill). In the trace, boundary is at index 0 (grid[y][0]). But acid is at index 1. The cell at index 0 is wall. Acid is adjacent to wall. So acid should dissolve.
+
+    //   But after the loop, how do we know what the boundary cell is? We know the boundary cell is the one we stopped at. In the trace, we stopped at cx=1 and checked grid[0]. grid[0] is wall. The boundary cell is at index 0. But the last filled cell is at index 1. So acid is adjacent to the boundary cell. The boundary cell is at index 0. So we can check the cell at index 0 after the loop.
+
+    //   But we don't have the boundary cell index stored. We can compute it as cx-1? No. After the loop, cx is the index of the boundary cell. Let's re-trace with a different example:
+    //   grid[y][0] = empty, grid[y][1] = empty, grid[y][2] = wall. Start at cx=2.
+    //   Check: 2>0, grid[1]==empty -> fill 1, cx=1.
+    //   Check: 1>0, grid[0]==empty -> fill 0, cx=0.
+    //   Check: 0>0 false. Loop ends.
+    //   Last filled cell index = 0. Boundary cell index = 1. Acid is at 0. Adjacent to 1 (empty). So acid doesn't dissolve.
+
+    //   So the boundary cell is the one we didn't fill, which is the cell at index cx (before we decremented?). In the first trace, after filling index 0, cx became 0, so the boundary cell is index 1. The cell at index 1 was empty, but we didn't check it. Wait, we filled index 1 earlier. So the boundary cell is index 1 (empty) or index 0 (wall).
+
+    //   This is getting messy. The issue is that after the loop, the boundary cell is at index cx (if we decrement and check the cell left of cx). In the first trace, after filling index 0, cx became 0. So the boundary cell is at index 1. But index 1 was already filled? No, in that example we filled 3,2,1. So index 1 is filled. The boundary cell is at index 1? That doesn't make sense.
+
+    //   Let's re-think the boundary cell. The algorithm:
+    //   current cell is (x,y). We want to fill cells to the left.
+    //   We set cx = x.
+    //   While cx > 0 and grid[y][cx-1] == empty:
+    //      grid[y][cx-1] = acid;
+    //      cx--;
+    //   This loop fills the cells from x-1 down to some index, but stops when grid[y][cx-1] is not empty.
+    //   So after the loop, cx is the index of the first cell that is not empty, counting from the left.
+    //   Actually, cx is the index of the cell left of the one we are currently at, which is not empty.
+    //   The last filled cell is at index cx (before decrementing? No, we filled cx-1 and set cx= cx-1). Let's trace with cx=2, grid[1]=empty, grid[0]=wall.
+    //   Start cx=2.
+    //   Check: 2>0, grid[1]==empty -> fill 1, cx=1.
+    //   Check: 1>0, grid[0]==wall -> stop.
+    //   cx=1. Last filled cell is index 1. The boundary cell is index 0. So after the loop, we need to check if the cell at cx is wall/sand. cx=1, cell at 1 is acid (filled). The cell at cx-1=0 is wall. But the cell that acid is adjacent to is the cell at index 0? Or the cell at index 1? The cell that acid is in is index 1. The boundary cell is index 0. The cell at index 0 is wall. Acid is adjacent to wall (index 0). So acid dissolves.
+
+    //   So after the loop, the cell at index cx is the boundary cell. The acid is at index cx-1 (the last filled cell). But wait, in the trace, we filled index 1 and index 2. After filling index 1, cx=1. The cell at index 1 is acid. The cell at index 0 is wall. After the loop, cx=1. The boundary cell is at index 1? No, the cell at index 1 is acid. The boundary cell is the one we stopped at, which is index 0. But after the loop, we don't have a direct pointer to index 0. The variable cx is 1, which is the index of the last filled cell? Let's re-trace:
+
+    //   Start: cx = 2.
+    //   Check: 2>0, grid[1]==empty. Fill 1. cx = 1.
+    //   Check: 1>0, grid[0]==wall. Stop.
+    //   cx = 1.
+    //   The last filled cell is at index 1 (we filled index 1). The boundary cell is at index 0 (wall). But we don't have cx pointing to the boundary. cx is 1. The boundary is at 0.
+
+    //   So we can check: if the cell at (x-1, y) is wall or sand, acid dissolves. But we don't have x-1? Actually, x is the starting cell. The starting cell is (x,y). The leftmost filled cell is (x-1, y). The next cell is (x-2, y). We want to know the cell that was not filled. That cell is at index cx (after the loop). In the trace, cx is 1. The cell at index 1 is the last filled cell? No, we filled index 1. The boundary cell is at index 0. The cell at index cx is the one that we checked and was not empty. In the trace, we checked grid[y][1] (which is wall) and stopped. So the boundary cell is at index 1 (which was wall). But we already filled index 1? No, we filled index 1. Then we stopped. The cell we didn't fill is index 1 (wall) but we didn't fill it. Wait, we filled index 1. After filling 1, we set cx=1. The cell at index 1 is acid. The cell at index 0 is wall. But we didn't fill index 0. So the boundary cell is index 0. The acid is at index 1. The acid is adjacent to the wall at index 0.
+
+    //   So how do we get the index of the boundary cell? It is cx-1? In the trace, cx=1, boundary is index 0. So boundary is cx-1. The cell at cx-1 is the last filled cell (index 1). No, that doesn't make sense.
+
+    //   Let's step back. The loop:
+    //   while (cx > 0 && grid[y][cx-1] == empty) {
+    //      grid[y][cx-1] = acid;
+    //      cx--;
+    //   }
+    //   We start cx = x. We check cell left of cx (cx-1). If empty, fill and cx--. So we fill cx-1, and cx becomes cx-1.
+    //   The loop continues with cx = cx-1. We check cell left of cx (cx-1). If empty, fill and cx--.
+    //   So the cells we fill are at indices: x-1, x-2, ..., down to some index. The last cell filled is at index cx (after decrementing? No). Let's say we start at x=4. cx=4.
+    //   Check: grid[3] empty? Yes. Fill 3. cx=3.
+    //   Check: grid[2] empty? Yes. Fill 2. cx=2.
+    //   Check: grid[1] empty? Yes. Fill 1. cx=1.
+    //   Check: grid[0] empty? Yes. Fill 0. cx=0.

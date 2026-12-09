@@ -1,0 +1,667 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Particle Forge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a1a;
+      --bg2: #12121f;
+      --fg: #e2e8f0;
+      --muted: #64748b;
+      --accent: #f0a030;
+      --accent2: #00e5ff;
+      --accent3: #ff006e;
+      --card: #12121f;
+      --border: #1e1e3a;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Space Grotesk', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    #app { display:flex; height:100vh; }
+
+    #sidebar {
+      width:280px; min-width:280px;
+      background: var(--bg2);
+      border-right:1px solid var(--border);
+      padding:20px 16px;
+      display:flex; flex-direction:column; gap:12px;
+      overflow-y:auto;
+      z-index:10;
+    }
+    #sidebar h1 {
+      font-size:1.25rem; font-weight:700;
+      letter-spacing:-0.5px;
+      background:linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      background-clip:text;
+    }
+    .section-title {
+      font-size:0.65rem; text-transform:uppercase;
+      letter-spacing:1.5px; color:var(--muted); margin-top:4px;
+    }
+    .gen-btn {
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px; background:transparent;
+      border:1px solid var(--border); border-radius:8px;
+      color:var(--fg); cursor:pointer;
+      transition:all .2s ease; font-size:0.85rem; font-family:inherit;
+    }
+    .gen-btn:hover { background:rgba(255,255,255,.05); border-color:var(--accent); transform:translateX(2px); }
+    .gen-btn.active { background:rgba(240,160,48,.1); border-color:var(--accent); color:var(--accent); box-shadow:0 0 15px rgba(240,160,48,.15); }
+    .gen-btn i { font-size:1.1rem; width:22px; text-align:center; }
+    .gen-btn .gen-name { flex:1; }
+
+    .settings-group { display:flex; flex-direction:column; gap:10px; }
+    .setting { display:flex; flex-direction:column; gap:3px; }
+    .setting-label {
+      font-size:0.72rem; color:var(--muted);
+      display:flex; justify-content:space-between;
+    }
+    .setting-label span { color:var(--accent); font-weight:600; }
+    .setting-slider {
+      -webkit-appearance:none; appearance:none;
+      width:100%; height:4px; background:var(--border);
+      border-radius:2px; outline:none;
+    }
+    .setting-slider::-webkit-slider-thumb {
+      -webkit-appearance:none; appearance:none;
+      width:13px; height:13px; background:var(--accent);
+      border-radius:50%; cursor:pointer; transition:transform .15s;
+    }
+    .setting-slider::-webkit-slider-thumb:hover { transform:scale(1.2); }
+    .setting-slider::-moz-range-thumb {
+      width:13px; height:13px; background:var(--accent);
+      border-radius:50%; cursor:pointer; border:none;
+    }
+    .btn-row { display:flex; gap:8px; }
+    .action-btn {
+      flex:1; padding:8px 10px; background:rgba(255,255,255,.04);
+      border:1px solid var(--border); border-radius:6px;
+      color:var(--fg); cursor:pointer; font-size:0.78rem;
+      font-family:inherit; transition:all .2s;
+    }
+    .action-btn:hover { background:rgba(255,255,255,.08); border-color:var(--accent); }
+    .action-btn.danger { border-color:var(--accent3); color:var(--accent3); }
+    .action-btn.danger:hover { background:rgba(255,0,110,.1); }
+    .action-btn.active { background:rgba(240,160,48,.15); border-color:var(--accent); color:var(--accent); }
+
+    #canvas-container { flex:1; position:relative; overflow:hidden; }
+    #canvas { width:100%; height:100%; display:block; cursor:crosshair; }
+
+    #stats {
+      position:fixed; bottom:16px; left:50%;
+      transform:translateX(-50%);
+      display:flex; gap:24px;
+      background:rgba(10,10,26,.85);
+      backdrop-filter:blur(12px);
+      padding:6px 20px; border-radius:20px;
+      border:1px solid var(--border);
+      font-size:0.78rem; z-index:10;
+    }
+    .stat-item { display:flex; align-items:center; gap:5px; }
+    .stat-item .stat-value { color:var(--fg); font-weight:600; }
+    .stat-item .stat-label { color:var(--muted); font-size:0.68rem; }
+
+    .toast {
+      position:fixed; top:20px; left:50%;
+      transform:translateX(-50%) translateY(-80px);
+      background:var(--card); border:1px solid var(--accent);
+      padding:10px 24px; border-radius:10px;
+      font-size:0.88rem; z-index:100;
+      transition:transform .35s ease; pointer-events:none;
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+
+    .hint {
+      position:fixed; top:16px; left:50%; transform:translateX(-50%);
+      font-size:0.72rem; color:var(--muted);
+      z-index:10; pointer-events:none;
+      transition:opacity .5s ease;
+    }
+
+    @media (max-width:768px) {
+      #sidebar { width:220px; min-width:220px; padding:14px 10px; }
+      #sidebar h1 { font-size:1.1rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration:0s !important; transition-duration:0s !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h1>Particle Forge</h1>
+    <div>
+      <div class="section-title">Generators</div>
+      <div id="gen-buttons"></div>
+    </div>
+    <div>
+      <div class="section-title">Physics</div>
+      <div class="settings-group">
+        <div class="setting">
+          <div class="setting-label"><span>Gravity</span><span id="g-val">8</span></div>
+          <input type="range" class="setting-slider" id="s-grav" min="0" max="30" value="8" step="0.5">
+        </div>
+        <div class="setting">
+          <div class="setting-label"><span>Wind</span><span id="w-val">0</span></div>
+          <input type="range" class="setting-slider" id="s-wind" min="-20" max="20" value="0" step="0.5">
+        </div>
+        <div class="setting">
+          <div class="setting-label"><span>Drag</span><span id="d-val">0.02</span></div>
+          <input type="range" class="setting-slider" id="s-drag" min="0" max="0.5" value="0.02" step="0.01">
+        </div>
+        <div class="setting">
+          <div class="setting-label"><span>Particle Size</span><span id="sz-val">4</span></div>
+          <input type="range" class="setting-slider" id="s-size" min="1" max="15" value="4" step="0.5">
+        </div>
+        <div class="setting">
+          <div class="setting-label"><span>Lifetime</span><span id="l-val">2.0s</span></div>
+          <input type="range" class="setting-slider" id="s-lifetime" min="0.5" max="6" value="2" step="0.1">
+        </div>
+        <div class="setting">
+          <div class="setting-label"><span>Glow</span><span id="gl-val">1.0</span></div>
+          <input type="range" class="setting-slider" id="s-glow" min="0" max="2" value="1" step="0.1">
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Quick</div>
+      <div class="btn-row">
+        <button class="action-btn danger" id="btn-clear"><i class="fas fa-trash-alt"></i> Clear</button>
+        <button class="action-btn" id="btn-reset"><i class="fas fa-redo"></i> Reset</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="canvas-container">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div id="stats">
+    <div class="stat-item"><span class="stat-label">Particles</span><span class="stat-value" id="stat-particles">0</span></div>
+    <div class="stat-item"><span class="stat-label">FPS</span><span class="stat-value" id="stat-fps">60</span></div>
+    <div class="stat-item"><span class="stat-label">Active</span><span class="stat-value" id="stat-active">0</span></div>
+    <div class="stat-item"><span class="stat-label">Type</span><span class="stat-value" id="stat-type">None</span></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================
+// Configuration
+// ============================
+const CONFIG = {
+  maxParticles: 800,
+  gravity: 8,
+  wind: 0,
+  drag: 0.02,
+  particleSize: 4,
+  lifetime: 2.0,
+  glowIntensity: 1.0,
+  colorTheme: 'warm',
+  stars: [],
+  canvas: null,
+  ctx: null,
+  width: 0,
+  height: 0,
+};
+
+// ============================
+// Particle Types
+// ============================
+const TYPES = {
+  FIREWORK: { name:'Firework', icon:'fa-burst', color:'#ff6b35', glow:'#ff6b35', size:3, maxLife:1.5, initVx:1.5, initVy:6 },
+  RAIN:     { name:'Rain', icon:'fa-cloud-rain', color:'#00b4d8', glow:'#00b4d8', size:2, maxLife:2.5, initVx:0, initVy:4 },
+  SWIRL:    { name:'Swirl', icon:'fa-hurricane', color:'#e0a0ff', glow:'#e0a0ff', size:2.5, maxLife:1.5, initVx:0.5, initVy:0.5 },
+  SPARKLE:  { name:'Sparkle', icon:'fa-star', color:'#00ff88', glow:'#00ff88', size:2, maxLife:1.5, initVx:1, initVy:1 },
+  SINK:     { name:'Sink', icon:'fa-water', color:'#64748b', glow:'#64748b', size:3, maxLife:3.0, initVx:0, initVy:3 },
+  WIND:     { name:'Wind', icon:'fa-wind', color:'#60a5fa', glow:'#60a5fa', size:2, maxLife:2.0, initVx:2, initVy:0 },
+  RAINBOW:  { name:'Rainbow', icon:'fa-rainbow', color:'#ff006e', glow:'#ff006e', size:2.5, maxLife:1.5, initVx:2, initVy:1.5 },
+  BURST:    { name:'Burst', icon:'fa-explosion', color:'#ffd700', glow:'#ffd700', size:3, maxLife:1.0, initVx:2, initVy:2 },
+};
+
+// ============================
+// Particle Class
+// ============================
+class Particle {
+  constructor(x, y, type) {
+    this.x = x; this.y = y; this.type = type;
+    const td = TYPES[type];
+    this.color = td.color; this.glowColor = td.glow; this.typeName = td.name;
+    this.life = 1.0; this.maxLife = td.maxLife;
+    this.vx = (Math.random() - 0.5) * 4; this.vy = (Math.random() - 0.5) * 4;
+    this.size = td.size * CONFIG.particleSize;
+    this.rotation = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 3;
+    this.trail = []; this.trailLen = 8;
+    this.alive = true; this.age = 0;
+    this.setInitialV();
+  }
+
+  setInitialV() {
+    const t = this.type;
+    this.vx = this.initVx || 0; this.vy = this.initVy || 0;
+    this.life = this.maxLife;
+    this.vx = (Math.random() - 0.5) * 4;
+    if (t === 'FIREWORK') { this.vx = (Math.random()-0.5)*3; this.vy = 6+Math.random()*4; }
+    if (t === 'RAIN') { this.vy = 4+Math.random()*3; }
+    if (t === 'SWIRL') { this.vy = Math.random()*2; }
+    if (t === 'SINK') { this.vy = 3+Math.random()*2; this.vx = 0; }
+    if (t === 'WIND') { this.vx = 2+Math.random()*3; }
+    if (t === 'RAINBOW') { this.vx = (Math.random()-0.5)*5; this.vy = (Math.random()-0.5)*3; }
+    if (t === 'BURST') { this.vx = (Math.random()-0.5)*6; this.vy = (Math.random()-0.5)*6; }
+    if (t === 'SPARKLE') { this.vx = (Math.random()-0.5)*2; this.vy = (Math.random()-0.5)*2; }
+    this.size = TYPES[this.type].size * CONFIG.particleSize;
+  }
+
+  update(dt, grav, wind, drag) {
+    this.vy += grav * dt;
+    this.vx += wind * dt;
+    this.vx *= (1 - drag * dt);
+    this.vy *= (1 - drag * dt);
+    this.rotation += this.rotSpeed * dt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.trail.push({x:this.x, y:this.y});
+    if (this.trail.length > this.trailLen) this.trail.shift();
+    this.life -= dt;
+    this.age += dt;
+    if (this.life <= 0) this.alive = false;
+  }
+
+  draw(ctx, glow) {
+    const alpha = Math.max(0, this.life / this.maxLife);
+    const sz = this.size * (0.5 + alpha * 0.5);
+    if (sz < 0.3) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // Glow
+    ctx.shadowBlur = 10 * CONFIG.glowIntensity;
+    ctx.shadowColor = this.glowColor;
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, sz, 0, Math.PI*2);
+    ctx.fill();
+    // Core
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = alpha * 0.8;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, sz * 0.25, 0, Math.PI*2);
+    ctx.fill();
+    // Trail
+    if (this.trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (let i=1; i<this.trail.length; i++) ctx.lineTo(this.trail[i].x, this.trail[i].y);
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = Math.max(1, sz * 0.4);
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  getAlpha() { return Math.max(0, this.life / this.maxLife); }
+}
+
+// ============================
+// Stars (background)
+// ============================
+class StarField {
+  constructor(count = 200) {
+    this.stars = [];
+    for (let i = 0; i < count; i++) {
+      this.stars.push({
+        x: Math.random(),
+        y: Math.random(),
+        size: Math.random() * 1.5 + 0.3,
+        alpha: Math.random() * 0.6 + 0.2,
+        twinkle: Math.random() * Math.PI * 2,
+        twinkleSpeed: Math.random() * 2 + 0.5,
+      });
+    }
+  }
+
+  draw(ctx, time) {
+    for (const s of this.stars) {
+      const alpha = s.alpha * (0.6 + 0.4 * Math.sin(time * s.twinkleSpeed + s.twinkle));
+      ctx.fillStyle = `rgba(200,220,255,${alpha})`;
+      ctx.beginPath();
+      ctx.arc(s.x * CONFIG.width, s.y * CONFIG.height, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+// ============================
+// Nebula blobs (background atmosphere)
+// ============================
+class Nebula {
+  constructor() {
+    this.blobs = [];
+    for (let i = 0; i < 5; i++) {
+      this.blobs.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 60 + Math.random() * 120,
+        hue: Math.random() * 360,
+        alpha: 0.02 + Math.random() * 0.03,
+      });
+    }
+  }
+
+  draw(ctx, time) {
+    for (const b of this.blobs) {
+      const grad = ctx.createRadialGradient(
+        b.x * CONFIG.width, b.y * CONFIG.height, 0,
+        b.x * CONFIG.width, b.y * CONFIG.height, b.r
+      );
+      grad.addColorStop(0, `hsla(${b.hue}, 80%, 50%, ${b.alpha})`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
+    }
+  }
+}
+
+// ============================
+// Main Particle System
+// ============================
+class ParticleSystem {
+  constructor() {
+    this.particles = [];
+    this.starField = new StarField();
+    this.nebula = new Nebula();
+    this.activeType = null;
+    this.activeGenBtn = null;
+    this.stats = { max: 0, fps: 0, active: 0, lifetime: 2.0 };
+  }
+
+  setActiveType(type) {
+    this.activeType = type;
+    this.activeGenBtn = null;
+  }
+
+  setGenBtn(btn) {
+    this.activeGenBtn = btn;
+    if (btn) {
+      const type = btn.dataset.type;
+      this.setActiveType(type);
+      this.showToast(`Selected: ${TYPES[type].name}`);
+    }
+  }
+
+  spawn(x, y) {
+    if (this.particles.length >= CONFIG.maxParticles) return;
+    const type = this.activeType || (Math.random() < 0.5 ? 'FIREWORK' : 'BURST');
+    const p = new Particle(x, y, type);
+    this.particles.push(p);
+  }
+
+  update(dt) {
+    // Physics
+    const grav = CONFIG.gravity;
+    const wind = CONFIG.wind;
+    const drag = CONFIG.drag;
+    const sz = CONFIG.particleSize;
+
+    for (const p of this.particles) {
+      p.update(dt, grav, wind, drag);
+    }
+    // Remove dead particles
+    this.particles = this.particles.filter(p => p.alive);
+  }
+
+  draw(ctx) {
+    const w = CONFIG.width;
+    const h = CONFIG.height;
+
+    // Background gradient
+    const bgGrad = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, w*0.7);
+    bgGrad.addColorStop(0, '#1a1a2e');
+    bgGrad.addColorStop(1, '#0a0a1a');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Nebula
+    this.nebula.draw(ctx, performance.now());
+
+    // Stars
+    this.starField.draw(ctx, performance.now());
+
+    // Draw particles
+    for (const p of this.particles) {
+      p.draw(ctx, true);
+    }
+  }
+
+  clear() {
+    this.particles = [];
+  }
+
+  reset() {
+    this.clear();
+    CONFIG.gravity = 8;
+    CONFIG.wind = 0;
+    CONFIG.drag = 0.02;
+    CONFIG.particleSize = 4;
+    CONFIG.lifetime = 2.0;
+    CONFIG.glowIntensity = 1.0;
+    CONFIG.colorTheme = 'warm';
+    updateSlider('s-grav', 'g-val', CONFIG.gravity, 0, 30, 0.5);
+    updateSlider('s-wind', 'w-val', CONFIG.wind, -20, 20, 0.5);
+    updateSlider('s-drag', 'd-val', CONFIG.drag, 0, 0.5, 0.01);
+    updateSlider('s-size', 'sz-val', CONFIG.particleSize, 1, 15, 0.5);
+    updateSlider('s-lifetime', 'l-val', CONFIG.lifetime, 0.5, 6, 0.1);
+    updateSlider('s-glow', 'gl-val', CONFIG.glowIntensity, 0, 2, 0.1);
+  }
+
+  getParticleCount() { return this.particles.length; }
+
+  getStats() {
+    return {
+      max: CONFIG.maxParticles,
+      fps: this.stats.fps,
+      active: this.particles.length,
+      type: this.activeType ? TYPES[this.activeType].name : 'None',
+    };
+  }
+}
+
+// ============================
+// UI Helpers
+// ============================
+function updateSlider(id, labelId, value, min, max, step) {
+  const el = document.getElementById(id);
+  const label = document.getElementById(labelId);
+  if (el) el.value = value;
+  if (label) label.textContent = typeof value === 'number' ? (Number.isInteger(value) ? value : value.toFixed(1)) : value;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function showFireworkEffect(x, y) {
+  const particles = [];
+  const num = 30;
+  for (let i = 0; i < num; i++) {
+    const angle = (i / num) * Math.PI * 2;
+    const speed = 3 + Math.random() * 5;
+    particles.push({
+      x: x, y: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 0.8 + Math.random() * 0.5,
+      maxLife: 1.3,
+      size: 2 + Math.random() * 3,
+      color: ['#ff6b35','#ffd700','#ff1493','#ff00ff','#00e5ff','#ff6b9d'][Math.floor(Math.random()*6)],
+      glow: ['#ff6b35','#ffd700','#ff1493','#ff00ff','#00e5ff','#ff6b9d'][Math.floor(Math.random()*6)],
+    });
+  }
+  return particles;
+}
+
+// ============================
+// Canvas & Init
+// ============================
+function init() {
+  const canvas = document.getElementById('canvas');
+  const container = document.getElementById('canvas-container');
+  CONFIG.canvas = canvas;
+  CONFIG.ctx = canvas.getContext('2d');
+
+  function resize() {
+    CONFIG.width = container.clientWidth;
+    CONFIG.height = container.clientHeight;
+    canvas.width = CONFIG.width;
+    canvas.height = CONFIG.height;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Particle System
+  const system = new ParticleSystem();
+  const particlePool = [];
+
+  // Generate generators
+  const genContainer = document.getElementById('gen-buttons');
+  for (const [key, td] of Object.entries(TYPES)) {
+    const btn = document.createElement('button');
+    btn.className = 'gen-btn';
+    btn.dataset.type = key;
+    btn.innerHTML = `<i class="fas ${td.icon}" style="color:${td.color}"></i><span class="gen-name">${td.name}</span>`;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.gen-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      system.setActiveType(key);
+    });
+    genContainer.appendChild(btn);
+  }
+
+  // Set initial active type to Firework
+  const initialBtn = document.querySelector('.gen-btn[data-type="FIREWORK"]');
+  if (initialBtn) initialBtn.classList.add('active');
+
+  // Event: Click on canvas to spawn
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    system.spawn(x, y);
+    // Visual feedback
+    canvas.style.cursor = 'none';
+    setTimeout(() => canvas.style.cursor = 'crosshair', 100);
+  });
+
+  // Event: Touch support
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const x = touch.clientX - rect.left;
+    const y = touch.clientY - rect.top;
+    system.spawn(x, y);
+  }, { passive: false });
+
+  // Slider events
+  document.getElementById('s-grav').addEventListener('input', (e) => {
+    CONFIG.gravity = parseFloat(e.target.value);
+    document.getElementById('g-val').textContent = CONFIG.gravity.toFixed(1);
+  });
+  document.getElementById('s-wind').addEventListener('input', (e) => {
+    CONFIG.wind = parseFloat(e.target.value);
+    document.getElementById('w-val').textContent = CONFIG.wind.toFixed(1);
+  });
+  document.getElementById('s-drag').addEventListener('input', (e) => {
+    CONFIG.drag = parseFloat(e.target.value);
+    document.getElementById('d-val').textContent = CONFIG.drag.toFixed(2);
+  });
+  document.getElementById('s-size').addEventListener('input', (e) => {
+    CONFIG.particleSize = parseFloat(e.target.value);
+    document.getElementById('sz-val').textContent = CONFIG.particleSize.toFixed(1);
+  });
+  document.getElementById('s-lifetime').addEventListener('input', (e) => {
+    CONFIG.lifetime = parseFloat(e.target.value);
+    document.getElementById('l-val').textContent = CONFIG.lifetime.toFixed(1) + 's';
+  });
+  document.getElementById('s-glow').addEventListener('input', (e) => {
+    CONFIG.glowIntensity = parseFloat(e.target.value);
+    document.getElementById('gl-val').textContent = CONFIG.glowIntensity.toFixed(1);
+  });
+
+  // Action buttons
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    system.clear();
+    showToast('Canvas cleared');
+  });
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    system.reset();
+    showToast('Settings reset');
+  });
+
+  // Stats updates
+  let frameCount = 0;
+  let lastTime = performance.now();
+  let fps = 60;
+
+  function gameLoop(timestamp) {
+    // FPS
+    frameCount++;
+    if (timestamp - lastTime >= 1000) {
+      fps = frameCount;
+      frameCount = 0;
+      lastTime = timestamp;
+      document.getElementById('stat-fps').textContent = fps;
+    }
+
+    // Update
+    system.update(1 / 60);
+    system.draw(CONFIG.ctx);
+
+    // Stats
+    const stats = system.getStats();
+    document.getElementById('stat-particles').textContent = system.getParticleCount();
+    document.getElementById('stat-active').textContent = stats.active;
+    document.getElementById('stat-type').textContent = stats.type;
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  requestAnimationFrame(gameLoop);
+
+  // Show hint
+  setTimeout(() => {
+    const hint = document.createElement('div');
+    hint.className = 'hint fade-in';
+    hint.textContent = 'Click anywhere to create particles';
+    hint.style.cssText = 'opacity:0.6; font-size:0.8rem;';
+    document.getElementById('app').appendChild(hint);
+    setTimeout(() => { hint.style.opacity = '0'; }, 3000);
+  }, 500);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
+```

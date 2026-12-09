@@ -1,0 +1,353 @@
+Let me analyze this problem carefully.
+
+We have a grid with 10^9 rows and W columns. N blocks (1x1 squares) are placed at various positions. At each time step, blocks fall down according to gravity rules, and when the bottom row is filled, all blocks in the bottom row are removed.
+
+The key insight is understanding how blocks move over time and when they get removed.
+
+Let me think about the movement:
+- At each time step, blocks fall down if they are not in the bottom row and the cell below is empty.
+- When the bottom row has blocks in all W positions, all blocks in the bottom row are removed.
+- Actually wait, let me re-read: "If the entire bottom row is filled with blocks, then all blocks in the bottom row are removed."
+
+Wait, but blocks can be at different heights. Let me think more carefully.
+
+At time t=1:
+- Blocks fall one step down if they're not in the bottom row and the cell below is empty.
+- Then, if the bottom row has blocks in all W cells, those blocks are removed.
+
+Actually, I think the process is:
+1. First, all blocks fall down by one cell (if they can).
+2. Then, if the bottom row (row 1) is completely filled with blocks, remove all blocks in the bottom row.
+
+Wait, let me re-read:
+- If the entire bottom row is filled with blocks, then all blocks in the bottom row are removed.
+- For each remaining block, in order from bottom to top, perform the following:
+  - If the block is in the bottom row, or if there is a block in the cell immediately below it, do nothing.
+  - Otherwise, move the block one cell downward.
+
+So it's a sequential process:
+1. Start from the bottom row and go up.
+2. For each block, if it's not in the bottom row and the cell below is empty, move it down.
+3. After this, check if the bottom row is full; if so, remove blocks in the bottom row.
+
+Actually, let me reconsider. The "For each remaining block, in order from bottom to top" suggests that when moving blocks down, we process them from bottom to top. So a block might be moved down, and then the block below it (which we already processed) might now have a block in the cell below it? No, wait - we process from bottom to top, so when we get to a block, the blocks below it have already been processed.
+
+Let me trace through the first example:
+Blocks at (1,1), (1,2), (2,2), (3,2), (2,3). W=3.
+
+Time 0:
+Row 1: (1,1)
+Row 2: (1,2), (2,2)
+Row 3: (3,2), (2,3)
+
+Wait, the coordinates are (x, y) where x is the column from the left and y is the row from the bottom.
+
+So:
+Row 1 (bottom): block at column 1
+Row 2: blocks at columns 1 and 2
+Row 3: blocks at columns 2 and 3
+
+At time 1:
+Process from bottom to top.
+
+Bottom row (row 1) has block at column 1. Since it's in the bottom row, do nothing.
+Next block up: row 2, col 1. Below it is row 1, col 1 which has a block. Do nothing.
+Next block up: row 2, col 2. Below it is row 1, col 2 which is empty. Move down to row 1, col 2.
+Next block up: row 3, col 2. Below it is row 2, col 2. But wait, row 2, col 2 had a block that was just moved down to row 1, col 2... no wait. Let me reconsider.
+
+Actually the process says "in order from bottom to top". So we process blocks at row 1, row 2, row 3 (from bottom to top). But when we process row 2, we move blocks down if possible. But if row 3 has a block at column 2, and we process row 2 first...
+
+Hmm, let me reconsider. The blocks at different rows. We process them from bottom to top. So:
+- Row 1 block at col 1: it's in the bottom row, do nothing.
+- Row 2 block at col 1: below it is row 1, col 1 (has a block). Do nothing.
+- Row 2 block at col 2: below it is row 1, col 2 (empty). Move down to row 1, col 2.
+- Row 3 block at col 2: below it is row 2, col 2. But wait, after we moved the row 2 block down, row 2, col 2 is now empty. And row 3, col 2 had a block. The cell below is row 2, col 2 which is now empty (since we just moved the block from there). So we move it down to row 2, col 2.
+- Row 3 block at col 3: below it is row 2, col 3 (empty). Move down to row 2, col 3.
+
+After falling:
+Row 1: (1,1), (2,2)
+Row 2: (3,2), (2,3)
+Row 3: empty
+
+Wait, that doesn't seem right either. Let me re-check.
+
+At time 1, after falling:
+Row 1: block at col 1, block at col 2
+Row 2: block at col 3, block at col 2
+Row 3: empty
+
+Now check if bottom row (row 1) is full. W=3, but row 1 only has 2 blocks. So no removal.
+
+Wait, but the problem says "At times t=1,2,...,10^100", so at each time step, the blocks move and then we check if bottom row is full.
+
+Actually, I realize I need to re-read more carefully. The "remove" happens when the bottom row is completely filled with blocks.
+
+Hmm, let me check the expected output for sample 1. Query 3 says block 3 disappears at time 2, so it does not exist at time 2.5.
+
+Let me trace through the sample more carefully.
+
+Initial at time 0:
+(1,1) = block 1
+(1,2) = block 2
+(2,2) = block 3
+(3,2) = block 4
+(2,3) = block 5
+
+At time 1 (after falling):
+Process bottom to top:
+Row 1: block 1 (col 1) - bottom row, do nothing
+Row 2: block 2 (col 1) - below is row 1, col 1 (has block), do nothing
+Row 2: block 3 (col 2) - below is row 1, col 2 (empty), move down to row 1, col 2
+Row 3: block 4 (col 2) - below is row 2, col 2 (has block), do nothing
+Row 3: block 5 (col 3) - below is row 2, col 3 (empty), move down to row 2, col 3
+
+After falling:
+Row 1: blocks 1 (col 1), 3 (col 2)
+Row 2: block 4 (col 2), block 5 (col 3)
+
+Bottom row is not full (only 2 of 3), so no removal.
+
+At time 2:
+Process bottom to top:
+Row 1: block 1 (col 1) - bottom row, do nothing
+Row 1: block 3 (col 2) - bottom row, do nothing
+Row 2: block 4 (col 2) - below is row 1, col 2 (has block), do nothing
+Row 2: block 5 (col 3) - below is row 1, col 3 (empty), move down to row 1, col 3
+
+After falling:
+Row 1: blocks 1 (col 1), 3 (col 2), 5 (col 3)  ← bottom row is full now!
+Row 2: block 4 (col 2)
+
+Since bottom row is full, remove all blocks in bottom row: blocks 1, 3, 5 are removed.
+
+So at time 2, after removal, only block 4 remains at (2,2).
+
+Now at time 2.5, we check. The question says "block 3 disappears at time 2, so it does not exist at time 2.5". That makes sense - block 3 was removed at time 2, so it doesn't exist at time 2.5.
+
+Query 3 asks about block 3 at time 2.5. Answer is No. ✓
+
+So the process is:
+1. Move all blocks down one step (if possible) from bottom to top.
+2. If the bottom row is completely filled, remove all blocks in the bottom row.
+
+Now the key question is: for a block to exist at time T+0.5, how do we compute this efficiently?
+
+Wait, let me re-read the problem statement. At times t=1, 2, ..., 10^100, the blocks are moved. So at time 1, the blocks fall. At time 1.5, we check. At time 2, blocks fall again. At time 2.5, we check.
+
+So at time T+0.5, the blocks have fallen T times.
+
+Let me think about when a block gets removed. A block at position (x, y) gets removed when it reaches the bottom row (y=1) and the bottom row is full. But the bottom row being full depends on what's in it.
+
+Actually, I think there's a more clever way to think about this.
+
+Key insight: The bottom row is removed when it's completely filled with blocks. Let me think about what happens to blocks over time.
+
+Actually, let me think about the "gravity" and "removal" differently. The removal is essentially removing all blocks from row 1 whenever the row is completely filled.
+
+Let me think about it in terms of "which blocks are present at each time step."
+
+Let me think of a simpler approach. Since W can be up to N (2*10^5), we can use a different strategy.
+
+Actually, let me think about the process more carefully. 
+
+At each time step, blocks fall down. A block at position (x, y) will fall to position (x, y-1) if y > 1 and (x, y-1) is empty (after previous blocks have fallen).
+
+After falling, if the bottom row (row 1) is full, all blocks in row 1 are removed.
+
+Wait, but the blocks fall in a specific order (bottom to top), so the falling process matters.
+
+Actually, I realize that since we're processing from bottom to top, and the falling is only to empty cells, the final state after falling is the same regardless of the order. Because if two blocks in the same column fall, the bottom one falls first, then the one above falls onto it if it's empty. But since we process bottom to top, the bottom one falls first, making the cell empty, then the one above can fall into it. So the final result is just "all blocks in each column fall down as far as possible."
+
+So the falling is equivalent to: for each column, the blocks in that column fall to the bottom of the column.
+
+Let me verify with the example. At time 1, after falling:
+Column 1: blocks at y=1 (block 1), y=2 (block 2) → falls to y=1 (block 1 stays, block 2 falls to y=1)
+Column 2: blocks at y=2 (block 3), y=3 (block 4) → falls to y=1 (block 4 stays, block 3 falls to y=1)
+Wait, no. Block 4 is at (3,2) and block 5 is at (2,3).
+
+Let me redo:
+Column 1: (1,1), (1,2) → falls to row 1 and row 2
+Column 2: (2,2), (3,2), (2,3) → falls to row 1, row 2, row 3
+Column 3: (3,2) → falls to row 1, row 2
+
+Wait, I need to be more careful. The blocks are at:
+(1,1), (1,2), (2,2), (3,2), (2,3)
+
+After falling:
+Column 1: (1,1) and (1,2). The lowest is (1,1) at row 1, (1,2) at row 2.
+Column 2: (2,2) and (3,2) and (2,3). The lowest is (2,2) at row 2, (3,2) at row 3, (2,3) at row 4? No wait.
+
+Let me just think about it as: after falling, for each column, the blocks end up as low as possible (in the bottom rows).
+
+Actually no. When I process from bottom to top, the bottom block stays, the next one falls to the next empty row below, etc. But in the problem's sequential processing, a block at (x, y) will fall to the lowest empty cell in column x.
+
+Let me reconsider. The falling is: for each column, take all blocks in that column and stack them at the bottom, with the highest one going to the lowest row.
+
+Hmm wait, but the problem says "in order from bottom to top". So for each column, the block at the bottom-most position stays, and blocks above it fall to the next available positions.
+
+So after falling, for column x, we have the blocks sorted by y in that column, stacked at the bottom.
+
+But what if there are multiple blocks in the same column? The block with the smallest y (closest to bottom) stays in place, and blocks with larger y fall down.
+
+Actually, I think the falling is simply:
+For each column, the blocks stack at the bottom of the column. The block with the smallest y in that column stays at that y, and the block with the next smallest y falls down one row, etc.
+
+Hmm, let me think again. In the falling process, we process from bottom to top. So for a column:
+1. Take the bottom block (smallest y). It's in the bottom row or not. If not in the bottom row, but the cell below has a block... no, wait. The block at the bottom of the column (smallest y) is at the bottom-most position. If it's not in the bottom row (y > 1), the cell below is empty (since no block is below it in that column). So it falls.
+
+Actually no. A block at (x, y) with y > 1: if the cell (x, y-1) is empty (in the grid), the block falls to (x, y-1).
+
+But the question is what happens when we process from bottom to top. So if we have blocks at (x, 2) and (x, 3) in column x, and we process (x, 2) first (bottom of the column):
+- (x, 2): if it's in the bottom row (y=1), do nothing. Otherwise, check if cell (x, 1) is empty. If so, move down to (x, 1).
+- (x, 3): now, if cell (x, 2) is empty (because (x, 2) was just moved), move down to (x, 2). If not (because there's a block at (x, 2)), do nothing.
+
+So the result is: blocks at (x, 2) and (x, 3) become blocks at (x, 1) and (x, 2) respectively.
+
+This is equivalent to: for each column, all blocks fall down to the lowest available rows, preserving their order from bottom to top.
+
+So after falling, in each column, the blocks are stacked at the bottom of the column.
+
+Now, when does removal happen? When the bottom row (row 1) is completely filled with blocks. All blocks in row 1 are removed.
+
+So the question becomes: for a given block, at what time does it get removed (if ever)?
+
+A block gets removed if it reaches row 1 and the bottom row is full at that time.
+
+Hmm, but the bottom row is full at time T when the number of blocks in row 1 equals W. And this depends on what's in the bottom row.
+
+Let me think about this differently. Maybe I should think about the state of the grid at each time step, but that's impossible for a grid of size 10^9 × W.
+
+Let me think about the structure of the problem. 
+
+At time 0, we have blocks at certain positions. At each time step, blocks fall down. After falling, if the bottom row is full, the blocks in the bottom row are removed.
+
+So at time T (after T falling steps), we have a configuration of blocks.
+
+Key insight: The blocks can only be removed if the bottom row is full at some point. And the bottom row being full is a function of what blocks are present.
+
+Let me think about the blocks in each column. The blocks in a column fall down until they reach either the bottom of the grid or another block.
+
+Wait, actually, the grid is infinite in the downward direction (up to 10^9 rows), and the bottom row is row 1.
+
+When the bottom row is full, all blocks in row 1 are removed. This is like a "gravity" with a "floor" at the bottom that's being cleared when it's full.
+
+Let me think about it as follows:
+1. The blocks in each column fall to the bottom of the column.
+2. After falling, if the bottom row (row 1) has blocks in all W columns, those blocks are removed.
+3. Then the process repeats.
+
+So the process is essentially:
+- For each column, stack all blocks at the bottom.
+- If the bottom row is full, remove all blocks in the bottom row.
+- Repeat.
+
+So the question is: which blocks exist at time T?
+
+For a given block at position (x, y) at time 0, how many steps does it take to reach the bottom?
+
+A block in column x at row y will fall to row y-1 in one step, then y-2, etc. It will reach row 1 after y-1 steps. But it might be removed earlier if the bottom row becomes full before it reaches row 1.
+
+Hmm, actually, I think the key is: a block at column x at row y will be removed at time T if:
+- The block reaches row 1 (after y-1 falling steps), and
+- At that time, the bottom row is full.
+
+But the bottom row being full is a global condition. Let me think about what determines whether the bottom row is full.
+
+Let me consider the "bottom" of the column. The number of blocks in each column is fixed (they don't leave except when removed). 
+
+Wait, blocks can only be removed when the bottom row is full. And they're removed from the bottom row, which means blocks that are at row 1 are removed.
+
+When we have blocks in column x, after falling, they stack at the bottom. The bottom block of column x will be at the lowest available row. When the bottom row is full, all blocks in row 1 are removed.
+
+Let me think about this more carefully. Suppose after falling, we have the following configuration:
+Row 1 has blocks at columns in set S1 (where |S1| = W, since it's full).
+Row 2 has blocks at columns in set S2 (where |S2| = some number).
+etc.
+
+When we remove row 1 blocks, the blocks in row 2 fall down. But wait, they don't fall in the same way...
+
+Actually, I think the process is:
+1. All blocks fall down simultaneously (they fall to the lowest available positions in their column).
+2. If row 1 is full, all blocks in row 1 are removed.
+3. Repeat.
+
+So the state at time T is:
+- For each column x, the blocks at the bottom of column x have "fallen" to the bottom, and if there are any blocks above them that were in rows 2 or higher, they've also fallen to the positions immediately above the bottom blocks.
+
+Actually, let me reconsider the falling process. After falling:
+- For each column x, the blocks are stacked at the bottom, with the lowest block at the lowest available row.
+- If the bottom row is full (all W columns have blocks), those blocks are removed.
+- Then the blocks above the removed ones shift down.
+
+Wait, actually, I think the removal only removes row 1 blocks. The blocks in rows 2 or higher are not affected by the removal of row 1 blocks. They just stay where they are.
+
+No, that's not right either. Let me re-read:
+"for each remaining block, in order from bottom to top, perform the following:
+- If the block is in the bottom row, or if there is a block in the cell immediately below it, do nothing.
+- Otherwise, move the block one cell downward."
+
+So when a block is in row 1 (bottom row), it's removed. When a block is in row 2 or higher, if the cell below is empty, it falls down.
+
+But since we process from bottom to top, when we reach row 2, we check if cell (x, 1) is empty. If row 1 was already removed (or was never filled), then cell (x, 1) might be empty, and the block at (x, 2) falls to (x, 1).
+
+Hmm wait, I think I'm confusing myself. Let me re-read the problem statement one more time.
+
+"At times t=1,2,...,10^100, the blocks are moved according to the following rules:
+- If the entire bottom row is filled with blocks, then all blocks in the bottom row are removed.
+- For each remaining block, in order from bottom to top, perform the following:
+  - If the block is in the bottom row, or if there is a block in the cell immediately below it, do nothing.
+  - Otherwise, move the block one cell downward."
+
+So the process for each time step is:
+1. Check if bottom row is full. If yes, remove all blocks in bottom row.
+2. Then, process remaining blocks from bottom to top, moving them down if possible.
+
+Wait, but the order says "for each remaining block, in order from bottom to top." The "remaining" refers to blocks that haven't been removed in step 1.
+
+So the order of operations is:
+1. Check bottom row. If full, remove all blocks in row 1.
+2. Process blocks from bottom to top:
+   - If the block is in row 1 (bottom row), do nothing (it was just removed in step 1).
+   - If there's a block in the cell immediately below, do nothing.
+   - Otherwise, move down.
+
+Wait, but step 1 removes blocks in row 1. So step 2 is processing blocks in rows 2 and above. For a block in row 2, the cell below is row 1. Since row 1 has been cleared (or partially cleared if the bottom row wasn't full), the cell below might be empty.
+
+Hmm, but actually step 1 removes ALL blocks in the bottom row if the bottom row is full. So after step 1, row 1 is empty. Then step 2 processes from bottom to top. For row 2 blocks, the cell below (row 1) is empty. So all row 2 blocks fall down to row 1. Then step 2 processes row 3 blocks, checking if cell below is empty (row 2), etc.
+
+Wait, but the question is about the state AFTER all these operations. So the net effect is:
+1. All blocks fall down (each block falls to the lowest empty cell in its column, or to row 1 if it can reach it).
+2. If the bottom row is full (all W columns have blocks), remove all blocks in row 1.
+
+The order doesn't matter because:
+- Step 1: all blocks fall down to the lowest available positions. This is equivalent to stacking blocks in each column at the bottom.
+- Step 2: if bottom row is full, remove row 1 blocks.
+
+And the removal happens AFTER the falling, so the falling happens first (all blocks fall), then removal happens (if bottom row is full).
+
+Wait, but I need to be more precise. After falling:
+- Block at column x, row y has fallen to the lowest available position in column x.
+- This means for column x, the blocks are at rows: the smallest y values available (they've fallen to the bottom).
+- The bottom row has blocks at certain columns (those where there was at least one block in that column after falling).
+
+Hmm wait, the falling doesn't necessarily put a block in the bottom row. Let me think...
+
+If column x has a block at row y, it falls to row y-1, then y-2, etc., until it reaches a row where it can't fall further (because the cell below is occupied).
+
+After falling, for column x:
+- All blocks are at consecutive rows starting from some row r (the lowest row they could reach).
+- They form a stack: block at row r, r+1, ..., r+k-1 for some k.
+
+Now, the bottom row is row 1. If row 1 has a block after falling (i.e., some column has a block at row 1), then the bottom row is NOT full (since it's only full when ALL W columns have a block at row 1).
+
+Wait, I need to re-read the problem. "If the entire bottom row is filled with blocks, then all blocks in the bottom row are removed."
+
+So the bottom row is full when all W columns have at least one block in row 1. This is a condition on the state after falling.
+
+Hmm, but after falling, what's the state? Let me think about it as follows:
+
+Let me define the state after falling at time T. For each column x, there's a set of blocks at various rows. The bottom-most block in column x is at some row. If we stack blocks in column x at the bottom, they occupy rows r, r+1, ..., r+k-1 for some r.
+
+The bottom row (row 1) has a block in column x iff r = 1, i.e., there's at least one block in column x that has fallen to row 1.
+
+Wait, actually, after falling, a block at column x might not have fallen all the

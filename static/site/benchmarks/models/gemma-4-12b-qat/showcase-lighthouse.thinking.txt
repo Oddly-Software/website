@@ -1,0 +1,38 @@
+*   Single HTML file (`index.html`).
+    *   No external assets (no CDNs, no images, no fonts).
+    *   Procedural pixel art (Canvas 2D).
+    *   Low-res buffer (480x270) scaled up with nearest-neighbor.
+    *   Pixel-art style (palette-based, dithering, no smooth gradients).
+    *   Deterministic simulation (seeded PRNG, time-based state).
+    *   URL params: `?t=HH:MM`, `?paused=1`, `?seed=N`.
+    *   Scene: 19th-century lighthouse cutaway (4 floors: Oil store, Quarters, Watch room, Lantern room).
+    *   Mechanisms: Gears, drive weight, Fresnel lens (rotating, lighting things), pendulum clock, keeper (AI routine), day/night cycle, weather (wind, waves, smoke).
+    *   UI: Pixel font, callouts, status panel, keeper's log, timeline scrubber.
+    *   Controls: Space (pause), Arrows (speed).
+
+    *   *Palette:* Needs a cohesive set of colors (Stone, Wood, Oil, Water, Sky, Light).
+    *   *Resolution:* 480x270 is quite large for a "pixel art" feel if drawn manually. I'll aim for a slightly smaller internal buffer (e.g., 320x180) to ensure the "pixel" look is distinct and manageable in code, then scale up.
+    *   *Time System:* 24-hour cycle. 1 minute = X seconds of simulation.
+    *   *Keeper State Machine:*
+        *   00:00 - 06:00: Sleep.
+        *   06:00 - 07:00: Wake, light stove.
+        *   07:00 - 09:00: Breakfast, logbook.
+        *   09:00 - 12:00: Oil check, maintenance.
+        *   12:00 - 13:00: Lunch.
+        *   13:00 - 17:00: Walk, maintenance, wind weight.
+        *   17:00 - 19:00: Logbook, dinner.
+        *   19:00 - 21:00: Light lamp, watch.
+        *   21:00 - 00:00: Watch, sleep.
+    *   *Gears:* $Gear_n$ rotation = $Gear_{n-1}$ rotation * (Teeth$_{n-1}$ / Teeth$_n$).
+    *   *Weight:* $Height = \text{Initial} - (\text{Rotation} \times \text{Constant})$.
+    *   *Lens:* Rotation tied to gears. Beam = $\sin(\text{Rotation})$.
+
+    *   *Structure:*
+        *   `<canvas>` for the main scene.
+        *   `<canvas>` for the UI (or just draw UI on the main canvas).
+        *   CSS for layout (centering, letterboxing).
+    *   *JS Modules:*
+        *   `PRNG`: Seeded random.
+        *   `Config`: Palette, dimensions, constants.
+        *   `State`: Time, wind, seed, paused, speed.
+        *   `Renderer`: Draw functions for each floor, sea, sky

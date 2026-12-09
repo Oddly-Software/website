@@ -1,0 +1,92 @@
+The user wants a complete falling sand simulation. Let me write it carefully.
+
+Design: grid 100x100 (or 120x120), canvas 400x400, cell size 4. Bottom-up processing. Horizontal shuffle by randomizing left/right first per iteration.
+
+Materials: EMPTY, SAND, WATER, WALL, ACID.
+
+Physics per cell (bottom-up):
+- Wall: skip.
+- Sand:
+  - below empty: move down.
+  - below is water/acid: displace? "If it falls into Water or Acid, it should sink through it (displace it upward)" — swap sand with the material below.
+  - else check diagonals: below-left / below-right if empty (or water/acid? sand sliding diagonal into water? The rule says sink through it — likely swap with water/acid diagonal too. Keep simple: diagonal swap with any movable? Actually spec: "If the space directly below is blocked by Sand or Wall, it must attempt to slide diagonally down-left or down-right at random if those spaces are empty." Strictly empty only. And below: if below is water/acid, swap (displace upward).
+- Water:
+  - below empty: down.
+  - below sand? Water can't be displaced by sand... water should flow diagonally into empty; sand below blocks? If below is sand, try diagonal. Diagonal: if empty, move diagonal. Horizontal: if blocked, flow horizontally left/right into empties.
+- Acid: same as water + dissolve: if adjacent (T/B/left/right) to sand or wall, both turn empty. Should acid dissolve wall? Spec says Sand or Wall. Yes. But check adjacency before or after movement? Do dissolve check after movement attempt.
+
+Order: for each cell bottom-up, top-down columns? Iterate y from bottom to top, x maybe randomized? Spec requires bottom-to-top iteration. Horizontal shuffle for left/right checks.
+
+Displacement swaps: sand swaps downward with water/acid below — water gets moved upward into sand's old cell. Acid similar.
+
+Water horizontal spread: if below blocked and diagonal blocked, pick random direction, walk that direction while cells empty, move one cell toward that direction. Or flow horizontally: try each side random; move horizontally into empty cell if direction chosen.
+
+Implementation:
+
+```js
+const W=100,H=100;
+const grid = new Uint8Array(W*H);
+```
+
+Colors array for rendering: fillRect per cell.
+
+Painting: mouse events on canvas, get cell coords, paint brush of radius size (set size 1-8?). Brush size slider 1-6.
+
+Loop: rAF, run several iterations per frame? One per frame fine; maybe run 2-3 for speed. Keep one per rAF, maybe do 2 for smoother flow. Grid 100x100 = 10000 cells, fine.
+
+Rendering: create ImageData? Simpler: maintain canvas 400x400, fillStyle per cell, fillRect(x*4,y*4,4,4). 10k fillRects per frame is OK. Or use offscreen 100x100 canvas scaled via CSS with image-rendering pixelated. Better: draw into small canvas 100x100 with ImageData, then drawImage scaled to 400x400 with smoothing off. Clean and fast.
+
+Brush:
+
+```js
+function paint(cx,cy,radius,material){
+  for dy... for dx: if dist<=radius set
+}
+```
+
+UI: dark dashboard, sidebar with material buttons (Sand, Water, Wall, Acid), clear button, slider. Show FPS maybe.
+
+Edge cases: diagonal slide sand when below blocked but diagonal contains water/acid — spec says diagonal empty only. Diagonal sand-acid contact dissolving handled in acid pass.
+
+Acid rule: "if it comes into direct contact with Sand or Wall (top, bottom, or sides)" — after moving, check neighbors of acid cell; if neighbor is SAND or WALL, set both to EMPTY. Note: acid should also dissolve even if it didn't move. Yes.
+
+Wall being dissolved: acid/wall -> empty. Fine.
+
+Sand sinking into acid: swap so acid moves up into sand's previous spot. Spec says displace upward — yes.
+
+Let me write code.
+
+Details per y from H-1 down to 0, x from 0..W-1. For each cell, determine action by material. Randomize left/right order: `const dirs = Math.random()<0.5 ? [-1,1] : [1,-1];` each particle or per row — per particle is fine.
+
+Sand:
+```js
+const below = idx+y*W... y+1 valid.
+if below cell empty: move
+else if below is WATER or ACID: swap
+else diagonals: for each dir in shuffled: target empty -> move; else break after first empty found? Spec: attempt both at random order; move if empty.
+```
+Should diagonal water/acid also swap? Keep only below swap per spec... Actually "sink through it (displace it upward)" refers to falling straight down. Diagonal into water not specified; keep empty-only.
+
+Water:
+```js
+below empty -> move down
+else diag shuffled: empty -> move diagonal (and maybe swap with sand? no)
+else horizontal: shuffled left/right, target empty -> move horizontally
+```
+Should water swap with acid? No.
+
+Acid: same as water + dissolve check. Should acid bounce off sand? Water can't move into sand (only empty). Acid same. Acid dissolving sand works.
+
+Dissolve implementation after moving:
+```js
+for each neighbor of acid cell: if SAND or WALL: set neighbor empty, acid cell empty. return.
+```
+Note acid cell could have moved this tick.
+
+Edge: sand landing on wall — stays. Sand directly above acid: below is acid -> swap. Good.
+
+FPS meter nice-to-have. Keep it simple but polished.
+
+Rendering loop: accumulate to run sim each frame (maybe 2 substeps at 100x100 could be fine but 1 is enough). Use imageData on offscreen canvas 100x100: fill data each frame then drawImage to main canvas.
+
+Let me write the full file now.

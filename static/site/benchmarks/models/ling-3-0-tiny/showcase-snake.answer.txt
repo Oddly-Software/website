@@ -1,0 +1,151 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0a0a1a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  overflow: hidden;
+}
+#gameContainer {
+  position: relative;
+}
+canvas {
+  display: block;
+  border-radius: 12px;
+  box-shadow: 0 0 40px rgba(0, 255, 136, 0.1);
+  border: 2px solid rgba(0, 255, 136, 0.15);
+}
+.overlay {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: rgba(10, 10, 26, 0.92);
+  border-radius: 12px;
+  transition: opacity 0.35s;
+  z-index: 10;
+}
+.overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.overlay h1 {
+  font-size: 3.5rem;
+  color: #00ff88;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+  letter-spacing: 4px;
+}
+.overlay h2 {
+  font-size: 1.8rem;
+  color: #ff3355;
+  margin-bottom: 0.5rem;
+}
+.overlay p {
+  color: #bbb;
+  font-size: 0.85rem;
+  margin: 0.3rem 0;
+  text-align: center;
+}
+.overlay .score {
+  font-size: 2rem;
+  color: #fff;
+  margin: 0.5rem 0;
+}
+.overlay .best {
+  font-size: 1.2rem;
+  color: #ffcc00;
+}
+.overlay .new-best {
+  color: #ffcc00;
+  font-size: 1rem;
+  animation: pulse 1s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.btn {
+  background: #00ff88;
+  color: #0a0a1a;
+  border: none;
+  padding: 12px 30px;
+  font-size: 1.1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 6px;
+  transition: all 0.2s;
+  font-weight: bold;
+}
+.btn:hover {
+  background: #00cc77;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
+}
+.btn:active { transform: translateY(0); }
+.btn.secondary {
+  background: #333;
+  color: #fff;
+}
+.btn.secondary:hover { background: #444; }
+.controls-hint {
+  color: #666;
+  font-size: 0.8rem;
+  margin-top: 1rem;
+}
+.controls-hint kbd {
+  background: #222;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #444;
+  color: #00ff88;
+  font-size: 0.8rem;
+}
+#gameOverScreen .score {
+  font-size: 2.5rem;
+}
+#gameOverScreen .best {
+  font-size: 1.5rem;
+}
+.shake { animation: shake 0.4s; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10% { transform: translateX(-5px); }
+  20% { transform: translateX(5px); }
+  30% { transform: translateX(-3px); }
+  40% { transform: translateX(3px); }
+  50% { transform: translateX(-2px); }
+  60% { transform: translateX(2px); }
+  70% { transform: translateX(-1px); }
+  80% { transform: translateX(1px); }
+  90% { transform: translateX(-0.5px); }
+}
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="gameCanvas"></canvas>
+  <div id="startScreen" class="overlay">
+    <h1>SNAKE</h1>
+    <p style="margin-top:1rem">Use Arrow Keys or WASD to control the snake</p>
+    <p>Don't hit the walls or yourself!</p>
+    <p>Press SPACE to pause</p>
+    <button class="btn" id="startBtn">Start Game</button>
+  </div>
+  <div id="pauseScreen" class="overlay hidden">
+    <h2>PAUSED</h2>
+    <p>Press SPACE to

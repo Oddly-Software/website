@@ -1,0 +1,48 @@
+*   Goal: 20 numbered balls bouncing inside a spinning heptagon.
+    *   Initial State: Balls drop from the center.
+    *   Heptagon: Spins 360 degrees every 5 seconds.
+    *   Physics: Gravity, friction, realistic bouncing off rotating walls, ball-to-ball collisions.
+    *   Visuals: Balls have numbers that rotate with the ball.
+    *   Constraints: Single HTML file, plain JavaScript (no libraries), Canvas API.
+
+    *   Canvas setup (full screen or fixed size).
+    *   Heptagon geometry: 7 vertices, calculated based on radius and current rotation angle.
+    *   Ball objects: Position (x, y), Velocity (vx, vy), Radius, Mass (proportional to radius), Number, Rotation angle.
+    *   Physics Loop:
+        *   Update rotation of the heptagon.
+        *   Apply gravity to balls.
+        *   Update positions based on velocity.
+        *   Check collisions:
+            *   Ball vs. Ball.
+            *   Ball vs. Heptagon walls.
+        *   Handle friction/restitution.
+    *   Rendering:
+        *   Clear canvas.
+        *   Draw heptagon.
+        *   Draw balls with numbers.
+
+    *   *Heptagon Rotation:*
+        *   $\omega = \frac{2\pi}{5}$ radians per second.
+        *   Current angle $\theta = \omega \cdot \text{time}$.
+        *   Vertices: $x_i = \text{centerX} + R \cdot \cos(\theta + \frac{2\pi i}{7})$, $y_i = \text{centerY} + R \cdot \sin(\theta + \frac{2\pi i}{7})$.
+
+    *   *Ball-Ball Collision:*
+        *   Standard elastic collision formula.
+        *   $\vec{v}_1' = \vec{v}_1 - \frac{2m_2}{m_1+m_2} \frac{\langle \vec{v}_1-\vec{v}_2, \vec{x}_1-\vec{x}_2 \rangle}{\|\vec{x}_1-\vec{x}_2\|^2} (\vec{x}_1-\vec{x}_2)$.
+        *   Need to handle overlap correction to prevent balls from sticking.
+
+    *   *Ball-Wall Collision:*
+        *   This is the trickiest part because the wall is moving.
+        *   A wall is a line segment between $(x_i, y_i)$ and $(x_{i+1}, y_{i+1})$.
+        *   Distance from point to line segment.
+        *   If distance < radius, reflect the velocity.
+        *   *Crucial:* Since the wall is moving, the velocity of the ball relative to the wall must be considered.
+        *   Velocity of a point on the wall at angle $\alpha$: $\vec{v}_{wall} = \vec{\omega} \times \vec{r}$.
+        *   Simplified approach for a rotating polygon:
+            1. Find the closest point on the segment.
+            2. Calculate the normal vector $\vec{n}$ at that point.
+            3. Reflect the velocity component perpendicular to the normal.
+            4. Add the tangential velocity of the wall at that point to the ball's velocity to simulate the "push" from the rotation.
+
+    *   *Refining Ball-Wall Collision:*
+        *

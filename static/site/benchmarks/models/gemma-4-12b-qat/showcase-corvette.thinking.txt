@@ -1,0 +1,44 @@
+Expert Creative Technologist, 3D Procedural Geometry Artist, Automotive Historian.
+A 1984 Chevrolet Corvette (C4) Interactive Showroom Kiosk.
+Single-file `index.html` (Three.js, OrbitControls, TWEEN.js). No external assets (procedural everything).
+1984 GM marketing ("The New Spirit of America"), retro-futuristic 80s UI (CRT/vector style).
+
+        *   *Body:* Wedge profile, black rubber beltline, pop-up headlights (functional), side gills, 4 round tail lights.
+        *   *Wheels:* 1984 Z51 "Salad Shooter" Directional Alloy Wheels (LatheGeometry).
+        *   *Mechanics:* Clamshell hood (tilts forward), Doors (swing out), Rear Hatch (lifts up), Targa Top (removable), Pop-up Headlights (rotate).
+        *   *Engine:* L83 5.7L V8 "Cross-Fire Injection" (visible when hood opens).
+        *   *Interior:* LCD Digital Dash (animated CanvasTexture), Lear Siegler seats, center console.
+        *   *UI:* Camera presets, mechanical toggles, paint/trim configurator, sales callouts.
+
+    *   *Geometry Strategy:*
+        *   Body: Use `ExtrudeGeometry` for the main wedge. I'll need a complex 2D shape for the side profile.
+        *   Wheels: `LatheGeometry` for the rim and `CylinderGeometry` for tires.
+        *   Engine: A collection of `BoxGeometry` and `CylinderGeometry` arranged to look like a V8 block with a large intake.
+        *   Interior: `BoxGeometry` for seats, `TorusGeometry` for steering wheel.
+        *   LCD Dash: A `CanvasTexture` updated via `requestAnimationFrame`.
+
+    *   *Animation Strategy:*
+        *   Use `TWEEN.js` for all movements (hood, doors, hatch).
+        *   Parenting: Create `Group` objects at the hinge points. Move the group, not the mesh.
+
+    *   *UI Strategy:*
+        *   Overlay a CSS-styled panel with a "scanline" effect and neon colors.
+        *   Use a state machine to handle camera transitions and mechanical states.
+
+    *   *Setup:* Basic HTML structure, Three.js imports, Scene, Camera, Renderer.
+    *   *Materials:* Create a `createCarMaterial` function that handles the metallic/glossy look.
+    *   *The Car Model:*
+        *   `createBody()`: The main wedge.
+        *   `createWheels()`: The "Salad Shooter" rims.
+        *   `createEngine()`: The L83 V8.
+        *   `createInterior()`: Seats and Dash.
+        *   `createHeadlights()`: The pop-up units.
+    *   *The Mechanics:*
+        *   `hoodPivot`, `doorLeftPivot`, `doorRightPivot`, `hatchPivot`, `targaPanel`.
+    *   *The UI:*
+        *   HTML/CSS for the "1984 Kiosk" look.
+        *   Buttons for "Open Hood", "Start Engine", "Change Color".
+    *   *The Engine Logic:*
+        *   A `requestAnimationFrame` loop to update the LCD dash and handle the "Engine Rev" vibration.
+
+    *   *Refining the Body

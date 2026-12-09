@@ -17,8 +17,16 @@ pub struct Static;
 #[folder = "../../content/"]
 #[include = "*.md"]
 #[include = "**/*.md"]
+#[include = "*.html"]
+#[include = "**/*.html"]
 #[include = "devlog/media/*"]
 pub struct Content;
+
+/// The security policy of a web page a model wrote. The same policy is written into each page
+/// by tools/collect_benchmark_outputs.py, because GitHub Pages cannot send headers.
+pub const MODEL_PAGE_POLICY: &str = "default-src 'none'; script-src 'unsafe-inline'; \
+     style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; \
+     connect-src 'none'; form-action 'none'; base-uri 'none'";
 
 /// The content type for a file name, by extension. Unknown types are refused rather than guessed.
 pub fn content_type(path: &str) -> Option<&'static str> {
@@ -35,6 +43,8 @@ pub fn content_type(path: &str) -> Option<&'static str> {
         "webm" => "video/webm",
         "woff2" => "font/woff2",
         "txt" => "text/plain; charset=utf-8",
+        // Only the web pages models wrote in our tests (static/site/benchmarks/models/*/pages/).
+        "html" => "text/html; charset=utf-8",
         "webmanifest" => "application/manifest+json",
         _ => return None,
     })
@@ -95,6 +105,13 @@ fn serve_file(
         builder = builder.status(StatusCode::NOT_MODIFIED);
         return builder.body(Body::empty()).unwrap_or_default();
     }
+    if kind.starts_with("text/html") {
+        // A page a model wrote: its own code may run, but it may load nothing from anywhere.
+        builder = builder.header(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(MODEL_PAGE_POLICY),
+        );
+    }
     builder
         .header(header::CONTENT_TYPE, HeaderValue::from_static(kind))
         .body(Body::from(file.data.into_owned()))
@@ -128,8 +145,9 @@ pub fn content_file(path: &str) -> Result<String, String> {
     String::from_utf8(file.data.into_owned()).map_err(|_| format!("content/{path} is not UTF-8"))
 }
 
-/// Every embedded content file directly under `folder` (such as `nup`), as (file name, text).
-/// Files that are not UTF-8 are reported by name.
+/// Every embedded `.md` and `.html` file under `folder` (such as `nup`), as (path inside the
+/// folder, text): `page.md` and, one folder down, `page/child.md`. Other files, such as media,
+/// are left out. Files that are not UTF-8 are reported by name.
 pub fn content_files(folder: &str) -> Result<Vec<(String, String)>, String> {
     let prefix = format!("{folder}/");
     let mut out = Vec::new();
@@ -137,7 +155,7 @@ pub fn content_files(folder: &str) -> Result<Vec<(String, String)>, String> {
         let Some(name) = path.strip_prefix(&prefix) else {
             continue;
         };
-        if name.contains('/') || !name.ends_with(".md") {
+        if !name.ends_with(".md") && !name.ends_with(".html") {
             continue;
         }
         out.push((name.to_owned(), content_file(&path)?));
@@ -168,6 +186,23 @@ mod tests {
                 "content/devlog/media/{name}: name it as a slug with .png, .jpg, .webp or .gif"
             );
             assert!(content_type(&name).is_some(), "{name}");
+        }
+    }
+
+    #[test]
+    fn every_static_page_is_a_locked_model_page() {
+        for path in Static::iter().filter(|p| p.ends_with(".html")) {
+            assert!(
+                path.starts_with("site/benchmarks/models/") && path.contains("/pages/"),
+                "static/{path}: only pages models wrote may be served as HTML"
+            );
+            let bytes = static_bytes(&path).unwrap_or_default();
+            let text = String::from_utf8_lossy(&bytes);
+            let policy = format!("content=\"{MODEL_PAGE_POLICY}\"").replace("\\\n     ", "");
+            assert!(
+                text.contains(&policy),
+                "static/{path}: run tools/collect_benchmark_outputs.py to lock it"
+            );
         }
     }
 

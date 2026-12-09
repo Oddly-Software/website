@@ -18,6 +18,8 @@
 //!
 //! This crate only parses and renders; the site decides where files come from. Raw HTML in the
 //! Markdown is dropped, so a page can never carry a script past the Content Security Policy.
+//! A page file may instead be `.html`: the same front matter, then a body that is kept verbatim.
+//! Those files are trusted; only the benchmark build script writes them.
 
 pub mod devlog;
 pub mod feed;
@@ -121,6 +123,9 @@ pub struct Project {
     pub url: String,
     /// The rendered body.
     pub html: String,
+    /// Pages one level below this sub-page, such as `/llama/benchmarks/some-model`. Empty for
+    /// every page that has none. Sorted by `order`, then title.
+    pub children: Vec<Project>,
 }
 
 #[derive(Deserialize)]
@@ -136,8 +141,28 @@ struct ProjectFront {
     order: i32,
 }
 
-/// Parses one page. `file` names it in errors; `slug` and `url` say where it is served.
+/// Parses one Markdown page. `file` names it in errors; `slug` and `url` say where it is served.
 pub fn parse_page(file: &str, slug: &str, url: &str, text: &str) -> Result<Project, ContentError> {
+    parse_with(file, slug, url, text, render_markdown)
+}
+
+/// Parses one trusted HTML page: the same front matter, and a body kept exactly as written.
+pub fn parse_html_page(
+    file: &str,
+    slug: &str,
+    url: &str,
+    text: &str,
+) -> Result<Project, ContentError> {
+    parse_with(file, slug, url, text, str::to_owned)
+}
+
+fn parse_with(
+    file: &str,
+    slug: &str,
+    url: &str,
+    text: &str,
+    body_html: fn(&str) -> String,
+) -> Result<Project, ContentError> {
     if !is_valid_slug(slug) {
         return Err(ContentError::BadSlug(slug.to_owned()));
     }
@@ -155,37 +180,51 @@ pub fn parse_page(file: &str, slug: &str, url: &str, text: &str) -> Result<Proje
         status: front.status,
         order: front.order,
         url: url.to_owned(),
-        html: render_markdown(body),
+        html: body_html(body),
+        children: Vec::new(),
     })
 }
 
-/// File name of a section's main page.
-pub const SECTION_INDEX: &str = "index.md";
+/// File stem of a section's main page; the file is `index.md` or `index.html`.
+pub const SECTION_INDEX: &str = "index";
 
 /// A main page with sub-pages: `content/nup/index.md` is served at `/nup`, and
-/// `content/nup/modeler.md` at `/nup/modeler`.
+/// `content/nup/modeler.md` at `/nup/modeler`. A sub-page may have children, one level only:
+/// `content/nup/modeler/export.md` is served at `/nup/modeler/export`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Section {
     /// The main page; its slug is the section's name.
     pub main: Project,
-    /// Sorted by `order`, then title.
+    /// Sorted by `order`, then title. Children are inside each page, not listed here.
     pub pages: Vec<Project>,
 }
 
 impl Section {
-    /// The main page, then the sub-pages.
+    /// The main page, then the sub-pages, each followed by its children.
     pub fn all(&self) -> impl Iterator<Item = &Project> {
-        std::iter::once(&self.main).chain(&self.pages)
+        std::iter::once(&self.main).chain(
+            self.pages
+                .iter()
+                .flat_map(|p| std::iter::once(p).chain(p.children.iter())),
+        )
     }
 
-    /// The page with this slug, main page included.
+    /// The page with this slug, main page and children included.
     pub fn find(&self, slug: &str) -> Option<&Project> {
         self.all().find(|p| p.slug == slug)
     }
 }
 
-/// Loads the section `name` from its `.md` files (name, text). Slugs are unique across the
-/// section, so a dev log post can name any of its pages.
+/// Splits `stem.md` or `stem.html` into the stem and whether it is trusted HTML.
+fn split_extension(file: &str) -> Option<(&str, bool)> {
+    file.strip_suffix(".md")
+        .map(|s| (s, false))
+        .or_else(|| file.strip_suffix(".html").map(|s| (s, true)))
+}
+
+/// Loads the section `name` from its `.md` and `.html` files (path inside the section, text).
+/// A path is `page.md` or `folder/child.md`; other extensions are ignored. Slugs are unique
+/// across the section, children included, so a dev log post can name any of its pages.
 pub fn load_section<'a>(
     name: &str,
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
@@ -195,26 +234,73 @@ pub fn load_section<'a>(
     }
     let mut main = None;
     let mut pages: Vec<Project> = Vec::new();
+    // (parent slug, child)
+    let mut children: Vec<(String, Project)> = Vec::new();
     for (file, text) in files {
-        let Some(slug) = file.strip_suffix(".md") else {
+        let label = format!("{name}/{file}");
+        let parts: Vec<&str> = file.split('/').collect();
+        let Some((stem, html)) = split_extension(parts[parts.len() - 1]) else {
             continue;
         };
-        let label = format!("{name}/{file}");
-        if file == SECTION_INDEX {
-            main = Some(parse_page(&label, name, &format!("/{name}"), text)?);
-            continue;
+        let parse = if html { parse_html_page } else { parse_page };
+        match parts.len() {
+            1 => {
+                if stem == SECTION_INDEX {
+                    if main.is_some() {
+                        return Err(ContentError::DuplicateSlug(name.to_owned()));
+                    }
+                    main = Some(parse(&label, name, &format!("/{name}"), text)?);
+                    continue;
+                }
+                let page = parse(&label, stem, &format!("/{name}/{stem}"), text)?;
+                if page.slug == name || pages.iter().any(|p| p.slug == page.slug) {
+                    return Err(ContentError::DuplicateSlug(page.slug));
+                }
+                pages.push(page);
+            }
+            2 => {
+                let dir = parts[0];
+                let child = parse(&label, stem, &format!("/{name}/{dir}/{stem}"), text)?;
+                if child.slug == name || children.iter().any(|(_, c)| c.slug == child.slug) {
+                    return Err(ContentError::DuplicateSlug(child.slug));
+                }
+                children.push((dir.to_owned(), child));
+            }
+            _ => {
+                return Err(ContentError::Invalid {
+                    file: label,
+                    message: "pages nest one folder deep at most (section/page/child)".to_owned(),
+                });
+            }
         }
-        let page = parse_page(&label, slug, &format!("/{name}/{slug}"), text)?;
-        if page.slug == name || pages.iter().any(|p| p.slug == page.slug) {
-            return Err(ContentError::DuplicateSlug(page.slug));
-        }
-        pages.push(page);
     }
     let main = main.ok_or_else(|| ContentError::Invalid {
-        file: format!("{name}/{SECTION_INDEX}"),
+        file: format!("{name}/{SECTION_INDEX}.md"),
         message: "missing: every section needs a main page".to_owned(),
     })?;
-    pages.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.title.cmp(&b.title)));
+    for (parent, child) in children {
+        if child.slug == parent || pages.iter().any(|p| p.slug == child.slug) {
+            return Err(ContentError::DuplicateSlug(child.slug));
+        }
+        let Some(page) = pages.iter_mut().find(|p| p.slug == parent) else {
+            let message = if parent == SECTION_INDEX {
+                "the main page has no children: put child pages under a sub-page".to_owned()
+            } else {
+                format!("no sub-page {parent:?}: a child folder needs a page of the same name")
+            };
+            return Err(ContentError::Invalid {
+                file: format!("{name}/{parent}/{}", child.slug),
+                message,
+            });
+        };
+        page.children.push(child);
+    }
+    let order =
+        |a: &Project, b: &Project| a.order.cmp(&b.order).then_with(|| a.title.cmp(&b.title));
+    for page in &mut pages {
+        page.children.sort_by(order);
+    }
+    pages.sort_by(order);
     Ok(Section { main, pages })
 }
 
@@ -345,6 +431,145 @@ mod tests {
         assert_eq!(
             load_section("Nup", [("index.md", NUP)]),
             Err(ContentError::BadSlug("Nup".into()))
+        );
+    }
+
+    fn page(title: &str, order: i32) -> String {
+        format!("+++\ntitle = \"{title}\"\ntagline = \"T.\"\norder = {order}\n+++\nBody.\n")
+    }
+
+    #[test]
+    fn html_pages_keep_their_body_and_markdown_still_drops_html() {
+        let body = "<div class=\"x\"><a href=\"/y\">Go</a></div>\n";
+        let html = format!("+++\ntitle = \"H\"\ntagline = \"T.\"\n+++\n{body}");
+        let p = parse_html_page("nup/h.html", "h", "/nup/h", &html).unwrap();
+        assert_eq!(p.html, body);
+        let md = parse_page("nup/h.md", "h", "/nup/h", &html).unwrap();
+        assert!(!md.html.contains("<div"), "{}", md.html);
+        let section = load_section("nup", [("index.md", NUP), ("h.html", html.as_str())]).unwrap();
+        assert!(
+            section
+                .find("h")
+                .unwrap()
+                .html
+                .contains("<div class=\"x\"><a href=\"/y\">")
+        );
+    }
+
+    #[test]
+    fn loads_children_in_order() {
+        let (parent, z, a, mid) = (
+            page("Par", 1),
+            page("Zed", 1),
+            page("Alpha", 2),
+            page("Mid", 1),
+        );
+        let section = load_section(
+            "nup",
+            [
+                ("par/a.md", a.as_str()),
+                ("index.md", NUP),
+                ("par/z.html", z.as_str()),
+                ("par.md", parent.as_str()),
+                ("par/m.md", mid.as_str()),
+                ("par/media.png", "ignored"),
+            ],
+        )
+        .unwrap();
+        assert_eq!(section.pages.len(), 1, "children are not sub-pages");
+        let par = &section.pages[0];
+        assert_eq!(
+            par.children
+                .iter()
+                .map(|c| c.url.as_str())
+                .collect::<Vec<_>>(),
+            ["/nup/par/m", "/nup/par/z", "/nup/par/a"]
+        );
+        assert!(
+            section.pages[0]
+                .children
+                .iter()
+                .all(|c| c.children.is_empty())
+        );
+        assert_eq!(
+            section.all().map(|p| p.slug.as_str()).collect::<Vec<_>>(),
+            ["nup", "par", "m", "z", "a"]
+        );
+        assert_eq!(section.find("z").map(|p| p.title.as_str()), Some("Zed"));
+    }
+
+    #[test]
+    fn child_errors() {
+        let p = page("P", 0);
+        assert!(matches!(
+            load_section("nup", [("index.md", NUP), ("ghost/c.md", p.as_str())]),
+            Err(ContentError::Invalid { .. })
+        ));
+        assert!(matches!(
+            load_section("nup", [("index.md", NUP), ("index/c.md", p.as_str())]),
+            Err(ContentError::Invalid { .. })
+        ));
+        assert!(matches!(
+            load_section(
+                "nup",
+                [
+                    ("index.md", NUP),
+                    ("a.md", p.as_str()),
+                    ("a/b/c.md", p.as_str())
+                ]
+            ),
+            Err(ContentError::Invalid { .. })
+        ));
+        assert_eq!(
+            load_section(
+                "nup",
+                [
+                    ("index.md", NUP),
+                    ("a.md", p.as_str()),
+                    ("a/Bad_Slug.md", p.as_str())
+                ]
+            ),
+            Err(ContentError::BadSlug("Bad_Slug".into()))
+        );
+        assert_eq!(
+            load_section(
+                "nup",
+                [
+                    ("index.md", NUP),
+                    ("a.md", p.as_str()),
+                    ("b.md", p.as_str()),
+                    ("a/b.md", p.as_str())
+                ]
+            ),
+            Err(ContentError::DuplicateSlug("b".into()))
+        );
+        assert_eq!(
+            load_section(
+                "nup",
+                [
+                    ("index.md", NUP),
+                    ("a.md", p.as_str()),
+                    ("a/c.md", p.as_str()),
+                    ("a/c.html", p.as_str())
+                ]
+            ),
+            Err(ContentError::DuplicateSlug("c".into()))
+        );
+    }
+
+    #[test]
+    fn md_and_html_with_one_slug_clash() {
+        let p = page("P", 0);
+        assert_eq!(
+            load_section(
+                "nup",
+                [
+                    ("index.md", NUP),
+                    ("a.md", p.as_str()),
+                    ("a.html", p.as_str())
+                ]
+            ),
+            Err(ContentError::DuplicateSlug("a".into()))
         );
     }
 }

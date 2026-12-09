@@ -5,6 +5,7 @@
   {
    "name": "Caveling 2 Mini",
    "short": "Caveling",
+   "slug": "caveling-2-mini",
    "file": "caveman-so/Caveling-2-Mini/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf",
    "format": "IQ2_S",
    "size_gb": 9.28,
@@ -16,11 +17,21 @@
    "status": "Everyday model",
    "dx": 12,
    "dy": 14,
-   "source": "MODEL-CANDIDATES.md, Caveling result, 8-9 December 2026"
+   "source": "MODEL-CANDIDATES.md, Caveling result, 8-9 December 2026",
+   "outputs": [
+    {
+     "set": "showcase",
+     "kind": "results-showcase",
+     "file": "Testing/logs/cav-2-mini-20261208/D-cav-e0.1/results.json",
+     "shoot": true,
+     "note": "The run that chose Caveling as the everyday model: low thinking effort (0.1), temperature 0, room for 8,192 tokens per answer. The screenshots were taken for this page with the same tool as the other models' screenshots."
+    }
+   ]
   },
   {
    "name": "Inkling 2 Mini",
    "short": "Inkling",
+   "slug": "inkling-2-mini",
    "file": "ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf",
    "format": "UD-Q2_K_XL",
    "size_gb": 9.14,
@@ -32,11 +43,26 @@
    "status": "Optimised",
    "dx": 12,
    "dy": -8,
-   "source": "PROJECT-HANDOVER.md, v0.5.9 re-check, 7 December 2026"
+   "source": "PROJECT-HANDOVER.md, v0.5.9 re-check, 7 December 2026",
+   "outputs": [
+    {
+     "set": "showcase",
+     "kind": "bench-showcase",
+     "dir": "Testing/oddly-bench/showcase/inkling-2-mini/20261203-effort01",
+     "note": "Low thinking effort (0.1), the studio's sampling settings, room for 28,000 tokens per answer. The lighthouse page was finished in a second try with room for 64,000 tokens on 4 December; this page shows the first try."
+    },
+    {
+     "set": "coding",
+     "kind": "bench-quickset",
+     "dir": "Testing/oddly-bench/quickset/inkling-2-mini/20261204-first",
+     "note": "Eleven Python problems from LiveCodeBench, newest part, easy to hard. Room for 6,144 tokens per answer; each answer's code is run against the problem's tests."
+    }
+   ]
   },
   {
    "name": "Mellum 2.1 12B",
    "short": "Mellum",
+   "slug": "mellum-2-1-12b",
    "file": "JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf",
    "format": "Q5_K_S",
    "size_gb": 8.96,
@@ -49,11 +75,20 @@
    "dx": -12,
    "dy": -10,
    "anchor": "end",
-   "source": "PROJECT-HANDOVER.md, v0.5.6 and the Q5_1 route, 7 December 2026"
+   "source": "PROJECT-HANDOVER.md, v0.5.6 and the Q5_1 route, 7 December 2026",
+   "outputs": [
+    {
+     "set": "showcase",
+     "kind": "results-showcase",
+     "file": "Testing/logs/v056-mellum-files-20261207/show-q5ks-q51-mtp/results.json",
+     "note": "The accepted setup (Q5_K_S with the draft helper), temperature 0. This run measured answer speed, so each answer had room for only 768 tokens: eight of the nine stop part-way, which says nothing about Mellum's quality. Mellum does not write separate thinking text."
+    }
+   ]
   },
   {
    "name": "Ling 3.0 tiny",
    "short": "Ling tiny",
+   "slug": "ling-3-0-tiny",
    "file": "inclusionAI/Ling-3.0-tiny/Ling-3.0-tiny-Q6_K.gguf",
    "format": "Q6_K",
    "size_gb": 6.84,
@@ -67,11 +102,26 @@
    "dx": 10,
    "dy": -12,
    "anchor": "start",
-   "source": "MODEL-CANDIDATES.md, Ling 3.0 tiny result, 9 December 2026 (ranges 1,350-1,370 and 66-68)"
+   "source": "MODEL-CANDIDATES.md, Ling 3.0 tiny result, 9 December 2026 (ranges 1,350-1,370 and 66-68)",
+   "outputs": [
+    {
+     "set": "showcase",
+     "kind": "bench-showcase",
+     "dir": "Testing/logs/ling-tiny-20261209/ling-3.0-tiny/showcase",
+     "note": "Ling's recommended sampling (temperature 1.0), room for 28,000 tokens per answer."
+    },
+    {
+     "set": "coding",
+     "kind": "bench-quickset",
+     "dir": "Testing/logs/ling-tiny-20261209/ling-3.0-tiny/quickset",
+     "note": "The same eleven Python problems as Inkling, room for 6,144 tokens per answer."
+    }
+   ]
   },
   {
    "name": "Qwen 3.8 27B",
    "short": "Qwen 3.8",
+   "slug": "qwen-3-8-27b",
    "file": "Qwen/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf",
    "format": "UD-Q2_K_XL",
    "size_gb": 9.95,
@@ -88,6 +138,7 @@
   {
    "name": "Ternary Bonsai 2.5 27B",
    "short": "Bonsai",
+   "slug": "ternary-bonsai-2-5-27b",
    "file": "PrismML/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
    "format": "Q2_0",
    "size_gb": 7.67,
@@ -99,11 +150,32 @@
    "status": "Not yet optimised",
    "dx": 12,
    "dy": 4,
-   "source": "overnight-20261208 summary; answer speed after the Q2_0 reorder (U6) and batched accuracy after U3, MODEL-SUPPORT-MATRIX.md"
+   "source": "overnight-20261208 summary; answer speed after the Q2_0 reorder (U6) and batched accuracy after U3, MODEL-SUPPORT-MATRIX.md",
+   "outputs": [
+    {
+     "set": "chat",
+     "kind": "chat-log",
+     "file": "Testing/logs/u6-bonsai-decode-20261208/live-chat-reorder1.txt",
+     "date": "20261208",
+     "questions": [
+      [
+       "merge-intervals",
+       "Merge overlapping intervals (Python)"
+      ],
+      [
+       "ternary-weights",
+       "Why ternary weights make a model small"
+      ]
+     ],
+     "credit": "A short question from our chat check",
+     "note": "A two-question chat check through the server; the code in the first answer was run and its tests passed. Only the answers were kept, not the thinking."
+    }
+   ]
   },
   {
    "name": "Gemma 4 12B (QAT)",
    "short": "Gemma 12B QAT",
+   "slug": "gemma-4-12b-qat",
    "file": "Google/Gemma-4-12B-it-QAT/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
    "format": "Q4_0 (QAT)",
    "size_gb": 6.72,
@@ -115,11 +187,30 @@
    "status": "Not yet optimised",
    "dx": 12,
    "dy": 4,
-   "source": "overnight-20261208 summary"
+   "source": "overnight-20261208 summary",
+   "outputs": [
+    {
+     "set": "showcase",
+     "kind": "results-showcase",
+     "file": "Testing/logs/u4-gemma12-helper-20261208/alt-s1-none/results.json",
+     "note": "A speed check with room for only 768 tokens per answer, temperature 0. Gemma spent all of it thinking on every prompt, so there are no answers, only the thinking."
+    },
+    {
+     "set": "chat",
+     "kind": "chat-openai",
+     "file": "Testing/logs/u4-gemma12-helper-20261208/live/plain-r1.json",
+     "id": "merge-intervals",
+     "title": "Merge overlapping intervals (Python)",
+     "credit": "A short coding question from our chat check",
+     "date": "20261208",
+     "note": "A short chat check through the server, as a person would use it."
+    }
+   ]
   },
   {
    "name": "Gemma 4 12B (UD)",
    "short": "Gemma 12B UD",
+   "slug": "gemma-4-12b-ud",
    "file": "Google/Gemma-4-12B-it-UD/gemma-4-12b-it-UD-Q5_K_XL.gguf",
    "format": "UD-Q5_K_XL",
    "size_gb": 8.61,
@@ -137,6 +228,7 @@
   {
    "name": "Gemma 4 E4B",
    "short": "Gemma E4B",
+   "slug": "gemma-4-e4b",
    "file": "Google/Gemma-4-E4B/gemma-4-E4B-it-UD-Q4_K_XL.gguf",
    "format": "UD-Q4_K_XL",
    "size_gb": 5.13,
@@ -155,6 +247,7 @@
   {
    "name": "Ornith 1.5 9B",
    "short": "Ornith",
+   "slug": "ornith-1-5-9b",
    "file": "Ornith-AI/Ornith-1.5-9B/Ornith-1.5-9B-Q6_K.gguf",
    "format": "Q6_K",
    "size_gb": 7.56,
@@ -171,6 +264,7 @@
   {
    "name": "Qwen3-VL 8B",
    "short": "Qwen3-VL",
+   "slug": "qwen3-vl-8b",
    "file": "Qwen/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf",
    "format": "UD-Q4_K_XL",
    "size_gb": 5.15,
@@ -187,6 +281,7 @@
   {
    "name": "LFM2.5 24B-A2B",
    "short": "LFM2.5",
+   "slug": "lfm2-5-24b-a2b",
    "file": "LiquidAI/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf",
    "format": "UD-Q2_K_XL",
    "size_gb": 8.04,
@@ -204,6 +299,7 @@
   {
    "name": "MiniCPM5 15B-A2.5B",
    "short": "MiniCPM5",
+   "slug": "minicpm5-15b-a2-5b",
    "file": "OpenBMB/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
    "format": "Q4_K_M",
    "size_gb": 9.12,

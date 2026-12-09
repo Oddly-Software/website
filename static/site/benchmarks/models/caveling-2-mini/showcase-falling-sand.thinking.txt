@@ -1,0 +1,39 @@
+The user wants a complete falling sand simulation. Need to produce a single HTML file. Let me write carefully.
+
+Grid: 100x100 cells, canvas 400x400, image-rendering pixelated.
+
+Materials: 0 empty, 1 sand, 2 water, 3 wall, 4 acid.
+
+Update loop: iterate rows bottom to top, cols random order? For each cell, check movement. Randomize left/right first per cell.
+
+Sand: if below empty -> move. Else if below sand/wall: try diagonal down-left/down-right random order, if empty move. If below water/acid: move into it (displace upward). Actually "If it falls into Water or Acid, it should sink through it (displace it upward)" — sand moves into water cell, water moves up? Displace it upward: the water cell moves to the cell above? Simpler: sand swaps with water: sand goes down, water goes up (if above empty). If above not empty, maybe just swap? Let's implement: if below is water/acid and above is empty, swap. Else try diagonals.
+
+Water: if below empty -> move. Else diagonal down-left/right random order if empty -> move. Else horizontal left/right random order if empty -> move.
+
+Acid: same as water movement, plus dissolve: check neighbors (top,bottom,left,right) for sand or wall; if found, set both cells empty. Also acid itself dissolves.
+
+Acid dissolve check: for each acid cell, check neighbors; if neighbor is sand or wall, both become empty.
+
+Sand sinking into water: sand moves into water cell; water displaced upward — if cell above is empty, water moves up. If not empty, maybe just swap? Keep simple: if above empty, swap; else try diagonals.
+
+Wall static.
+
+Painting: mouse events on canvas, map to grid coords, brush size slider.
+
+UI: buttons for sand/water/wall/acid, clear button, slider.
+
+Rendering: draw each cell as 4x4 px rect.
+
+Let me write code.
+
+Frame loop with requestAnimationFrame.
+
+Randomize left/right: `const order = Math.random() < 0.5 ? [-1,1] : [1,-1];`
+
+Processing bottom-to-top: for y from H-1 down to 0. Within row, iterate x maybe random order? Not required but fine.
+
+Acid dissolve: after movement, check acid cells.
+
+Edge cases: bounds.
+
+Write the file.

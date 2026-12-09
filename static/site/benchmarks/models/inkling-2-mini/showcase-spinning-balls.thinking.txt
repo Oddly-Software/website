@@ -1,0 +1,43 @@
+We need answer with single HTML code block. Need craft complete self-contained HTML file with canvas physics. Need ensure robust enough.
+
+Need design: Canvas fullscreen or fixed. Heptagon centered, spins 360deg every 5 sec. Balls drop from center at start (initial positions near center, velocities slight random). Gravity downward. Friction maybe air drag and wall friction. Bounce realistically off rotating walls: heptagon walls are segments, rotating. Need collision of circle with segment with rotating motion. Need ball-ball collisions. Number rotates as ball spins: each ball has angle increasing with angular velocity; draw number rotated.
+
+Implementation details:
+- Canvas 2D, devicePixelRatio handling.
+- Fixed logical size maybe 900x900? Use full window. Define center at canvas center, R radius large enough. heptagon vertices radius R maybe min(w,h)*0.42, walls are line segments between vertices. Number 20. ball radius maybe R*0.035 (min 10?), spacing.
+- State balls: pos x,y, vel, angle, angVel, radius, mass maybe equal, number.
+- Physics loop with fixed dt (1/60). Gravity 900 px/s^2? Heptagon radius 360. Need tune.
+- Rotation: theta += 2pi/5 * dt. Walls rotate with heptagon.
+- Collision: For each segment, compute wall segment endpoints in world given theta and center. Circle vs segment: find closest point on segment to ball pos; distance < r -> collision. Need account rotating wall velocity: outward normal of segment. Relative velocity = ballVel - wallPointVelocity (center + angular velocity cross radial vector). If approaching (dot(relVel, normal)<0), compute normal impulse. Positional correction. Friction: tangential relative velocity damped. Normal restitution ~0.55. Gravity keeps falling. Need ensure balls don't tunnel: use small dt and substeps maybe 2.
+- Ball-ball collision: distance <= r1+r2; normal from b to a; relative velocity along normal; impulse with restitution 0.8; positional separation; friction? optional tangential exchange slight. Keep simple.
+- Number rotation: ball.spin angle increases with angular velocity; when bounce add angVel kick. Draw with ctx.save translate rotate(ball.angle) fillText.
+- Start balls drop from centre: initialize all at center + small random offset, vel downward? Actually "drop from centre" means spawn center with zero/slight random velocity and gravity pulls them down. Good.
+- Heptagon large enough: radius based min(w,h)*0.43; balls count 20 radius maybe 16. Fit.
+- Draw heptagon outline thick, maybe translucent fill; rotate ticks to show spin. Draw spin angle maybe.
+- Gravity inside heptagon: gravity continues globally down even inside; balls fall inside heptagon, bounce off bottom edges. Good.
+- Handle resize: recenter and maybe keep relative? Simple recompute R and center, clamp balls? For simplicity recompute center/R each frame; keep ball positions maybe on resize? okay.
+- Use border? Good.
+
+Need final only code block, no explanatory text. Ensure complete HTML.
+
+Physics collision math carefully:
+World segment endpoints: center C, vertex k = C + R*(cos(theta+alpha_k), sin(...)), alpha_k = -pi/2 + k*2pi/7.
+midpoint m=(p+q)/2; d=q-p; len; normal = perpendicular. Need outward normal pointing outside heptagon. For CCW vertices? alpha increasing goes CCW in screen coordinates? y down means canvas coords y down; rotation sign maybe visual. Doesn't matter if use inward normal. Need determine normal pointing toward center: n = perpendicular of d, choose sign so dot(n, C-m) >0 (points inward). Collision if ball center near segment distance < r and ball inside. Resolve along inward normal.
+Closest point u clamp. diff = pos - closest. dist. If dist<r: normal = diff/dist if dist>eps else inward normal. We want push ball inward away from wall: if diff points from wall to ball (toward interior), normal that pushes ball is diff/dist (from wall toward ball), which is inward. If ball center exactly on wall, use inward normal.
+Wall point velocity at closest = omega cross (closest-C). In 2D with omega (positive CCW in math, but canvas y down; just use angular velocity in screen coords v = (-? ) Need consistency. For screen coords x right,y down, rotation angle theta increases clockwise visually if x=cos,y=sin. Velocity of point rotating by theta (screen coords) is v = omega * (-(y-cy), (x-cx))? For standard screen coords x right y down and angle increasing clockwise: point = (cx + R cos(t), cy + R sin(t)); derivative = (-R sin t * tdot, R cos t * tdot) = tdot*(-(y-cy), x-cx). Yes v=( -omega*(py-cy), omega*(px-cx) )? since R cos etc y-cy=R sin, x-cx=R cos: vx=-omega*(y-cy), vy=omega*(x-cx). Good. Use that.
+Relative velocity rv = ball.v - wallVel. normal n (wall->ball interior). vn = dot(rv,n). If vn < 0 (ball moving toward wall relative), impulse j = -(1+e)*vn / (1/m1 + 1/m2?) wall infinite mass -> j = -(1+e)*vn (since m=1) along n. v += n*j? ball.v_new = rv + (1+e)*j? Formula for infinite wall: v' = v - (1+e)*dot(v_ball-v_wall,n)*n if dot<0? Let's derive: relative ball velocity vr = vb - vw. Want vr_n' = -e vr_n. vb' = vw + vr_n' n + tangential maybe. vb' = vw + (-e*vr_n)n + tangential'. Since vr_n = dot(vb-vw,n). vb' = vw - e*vr_n*n + tangential. Check static wall e=0.5: vb_n'= -e vb_n? if vb moving toward wall vr_n<0, vb_n'= -0.5*negative=positive away, yes away. Formula vb' = vw - e*dot(vb-vw,n)*n plus tangential unchanged. Good.
+Friction: tangential component of vr relative after normal impulse: vt = dot(vr_new,t). Friction impulse reduces tangential by mu: vb_t' = vw_t + vt*(1 - mu) maybe if |vt| small enough. Apply vel tangentially damping relative. Simple: decompose vb after normal, set tangential relative to wall scaled (1 - friction). Good.
+Positional correction: pos += n*(r - dist).
+Angular spin: on wall bounce angVel += tangent kick.
+
+Ball-ball standard impulse.
+
+Substep maybe fixed dt 1/60 and walls collision iteration 2.
+
+Need draw numbers rotate as ball spins: ctx.rotate(ball.angle). Fill circle with color. Number readable maybe dark text.
+
+Write HTML with style body margin 0 background dark. Canvas block.
+
+Ensure no library.
+
+Let's produce.

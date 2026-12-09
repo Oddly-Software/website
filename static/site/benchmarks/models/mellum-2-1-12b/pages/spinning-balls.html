@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta charset="UTF-8">
+    <title>Bouncing Balls in Spinning Heptagon</title>
+    <style>
+        body { margin: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; background: #111; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// Set canvas size
+canvas.width = 800;
+canvas.height = 800;
+
+const centerX = canvas.width / 2;
+const centerY = canvas.height / 2;
+const radius = 300; // Size of heptagon
+
+// Number of balls
+const numBalls = 20;
+const balls = [];
+
+// Heptagon vertices (regular heptagon)
+const numSides = 7;
+const heptagonVertices = [];
+for (let i = 0; i < numSides; i++) {
+    const angle = (i * 2 * Math.PI / numSides) - Math.PI / 2;
+    heptagonVertices.push({
+        x: centerX + radius * Math.cos(angle),
+        y: centerY + radius * Math.sin(angle)
+    });
+}
+
+// Ball class
+class Ball {
+    constructor(id) {
+        this.id = id;
+        this.x = centerX;
+        this.y = centerY;
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = (Math.random() - 0.5) * 4;
+        this.radius = 15 + Math.random() * 10;
+        this.color = `hsl(${Math.random() * 360}, 70%, 60%)`;
+        this.rotation = Math.random() * Math.PI * 2;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.1;
+    }
+
+    update(heptagonVertices, heptagonRotation) {
+        // Apply gravity
+        this.vy += 0.2;
+
+        // Apply friction
+        this.vx *= 0.99;
+        this.vy *= 0.99;
+
+        // Update position
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Rotate the ball number
+        this.rotation += this.rotationSpeed;
+
+        // Check collision with heptagon walls
+        // We'll use a simple point-in-polygon and reflection
+        // For simplicity, we'll check distance to each edge
+        for (let i = 0; i < heptagonVertices.length; i++) {
+            const p1 = heptagonVertices[i];
+            const p2 = heptagonVertices[(i + 1) % heptagonVertices.length];
+
+            // Distance from point to line segment
+            const dx = p2.x - p1.x;
+            const dy

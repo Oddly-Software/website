@@ -1,0 +1,45 @@
+The objective is to create a real-time Navier-Stokes fluid solver (specifically Jos Stam's "Stable Fluids" method) in a single HTML file. It needs to support mouse-driven dye injection and vorticity confinement.
+
+    *   *Grid:* A 2D grid of cells.
+    *   *Variables:* Velocity field ($\vec{u} = (u, v)$) and Density field ($\rho$).
+    *   *Steps:*
+        1.  Advection: Move the fluid properties along the velocity field.
+        2.  Diffusion: Spread the properties (optional, but usually included).
+        3.  Projection (Pressure): Ensure the velocity field is mass-conserving (divergence-free).
+        4.  Vorticity Confinement: Add back small-scale swirls that are lost due to numerical dissipation.
+
+    *   *HTML:* A `<canvas>` element to render the fluid.
+    *   *CSS:* Basic styling to make the canvas full-screen and dark.
+    *   *JavaScript:*
+        *   Data structures: Typed arrays (`Float32Array`) for performance.
+        *   Solver logic: Iterative solvers (Gauss-Seidel or Jacobi) for pressure and diffusion.
+        *   Rendering: Map density values to colors on the canvas.
+        *   Interaction: Mouse move/click events to update velocity and density.
+
+    *   *Grid Size:* $128 \times 128$ or $256 \times 256$ is a good balance between performance and visual quality.
+    *   *Time Step:* $\Delta t$.
+    *   *Viscosity:* $\nu$.
+    *   *Diffusion:* $\kappa$.
+
+    *   *Advection:* Use semi-Lagrangian scheme. For each cell, look "backwards" in time to see where the fluid came from.
+    *   *Projection:*
+        1.  Calculate divergence of the velocity field.
+        2.  Solve the Poisson equation $\nabla^2 p = \nabla \cdot \vec{u}$ for pressure $p$.
+        3.  Subtract the pressure gradient from the velocity: $\vec{u} = \vec{u} - \nabla p$.
+    *   *Vorticity Confinement:*
+        1.  Calculate curl $\vec{\omega} = \nabla \times \vec{u}$.
+        2.  Calculate the gradient of the magnitude of vorticity.
+        3.  Apply a force proportional to the curl and the gradient.
+
+    *   *Optimization:* Use a 1D array to represent 2D space (`index = y * width + x`).
+    *   *Coloring:* Use a simple gradient or a "smoke" effect.
+    *   *Interaction:* Track mouse position and velocity. When the mouse moves, inject density and velocity into the grid.
+
+    *   *Setup:* Canvas, Context, Constants.
+    *   *Arrays:* `u`, `v`, `u_prev`, `v_prev`, `density`, `density_prev`, `divergence`, `pressure`.
+    *   *Functions:* `addSource`, `diffuse`, `project`, `advect`, `vorticityConfinement`.
+    *   *Loop:* `requestAnimationFrame` -> `update` -> `draw`.
+
+    *   *Issue:* Pure Gauss-Seidel can be slow in JS if not careful.
+    *   *Fix:* Use a fixed number of iterations (e.g., 20).
+    *   *Issue:* Vort

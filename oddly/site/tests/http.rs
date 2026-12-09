@@ -655,12 +655,7 @@ async fn the_benchmarks_page_shows_its_charts() {
     let page = get(addr, "/llama/benchmarks").await;
     assert_eq!(page.status, 200);
     assert!(page.body.contains("<h1 class=\"head\">Benchmarks</h1>"));
-    for chart in [
-        "answer-speed",
-        "prompt-speed",
-        "accuracy-speed",
-        "before-after",
-    ] {
+    for chart in ["answer-speed", "prompt-speed", "before-after"] {
         assert!(
             page.body
                 .contains(&format!("src=\"/static/site/benchmarks/{chart}.svg\"")),
@@ -676,6 +671,112 @@ async fn the_benchmarks_page_shows_its_charts() {
         ),
         "the picture on the Oddly llama page opens the benchmarks"
     );
-    let svg = get(addr, "/static/site/benchmarks/accuracy-speed.svg").await;
+    let svg = get(addr, "/static/site/benchmarks/answer-speed.svg").await;
     assert_eq!(svg.header("content-type"), Some("image/svg+xml"));
+    // The accuracy chart is drawn in the page, each point a link to its model's page.
+    assert!(page.body.contains("<svg"), "accuracy chart inline");
+    assert!(
+        page.body
+            .contains("<a href=\"/llama/benchmarks/mellum-2-1-12b\"><title>")
+    );
+    assert!(page.body.contains("data-bm-cards"), "result cards");
+    assert!(
+        page.body.contains("<ul class=\"side-sub\">"),
+        "model pages in the sidebar"
+    );
+    let model = get(addr, "/llama/benchmarks/inkling-2-mini").await;
+    assert_eq!(model.status, 200);
+    assert!(model.body.contains("See my work here!"));
+    assert!(
+        model.body.contains("<a href=\"/llama/benchmarks\">"),
+        "links back to the benchmarks"
+    );
+    let quiet = get(addr, "/llama/benchmarks/gemma-4-e4b").await;
+    assert!(quiet.body.contains("no test answers were recorded"));
+    assert!(!quiet.body.contains("See my work here!"));
+    // A page a model wrote runs locked down: nothing may load from anywhere.
+    let work = get(
+        addr,
+        "/static/site/benchmarks/models/inkling-2-mini/pages/snake.html",
+    )
+    .await;
+    assert_eq!(work.status, 200);
+    assert_eq!(
+        work.header("content-type"),
+        Some("text/html; charset=utf-8")
+    );
+    let policy = work.header("content-security-policy").unwrap_or_default();
+    assert!(
+        policy.contains("default-src 'none'") && policy.contains("connect-src 'none'"),
+        "{policy}"
+    );
+    assert!(
+        work.body.contains("default-src 'none'"),
+        "the policy is also written into the page"
+    );
+}
+
+/// The real content has no child pages, so give the Oddly llama page "inkling" one.
+async fn start_with_child() -> SocketAddr {
+    let mut site = Site::load(Config::default()).expect("content loads");
+    let section = site
+        .sections
+        .iter_mut()
+        .find(|s| s.main.slug == "llama")
+        .expect("llama");
+    let page = section
+        .pages
+        .iter_mut()
+        .find(|p| p.slug == "inkling")
+        .expect("inkling");
+    let mut child = page.clone();
+    child.slug = "inkling-child".to_owned();
+    child.title = "Inkling child".to_owned();
+    child.url = "/llama/inkling/inkling-child".to_owned();
+    child.html = "<p class=\"child-body\">Child body.</p>".to_owned();
+    page.children = vec![child];
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let service = app::router(Arc::new(site));
+    tokio::spawn(async move { axum::serve(listener, service).await });
+    addr
+}
+
+#[tokio::test]
+async fn child_pages_render_and_the_sidebar_lists_them_only_nearby() {
+    let addr = start_with_child().await;
+    let child = get(addr, "/llama/inkling/inkling-child").await;
+    assert_eq!(child.status, 200);
+    assert!(child.body.contains("class=\"child-body\""));
+    assert!(
+        child.body.contains("<a href=\"/llama/inkling\">"),
+        "meta line links to the parent"
+    );
+    assert!(!child.body.contains("In this section"));
+    let nested = "<ul class=\"side-sub\">";
+    assert!(child.body.contains(nested));
+    assert!(
+        child
+            .body
+            .contains("href=\"/llama/inkling/inkling-child\" aria-current=\"page\"")
+    );
+
+    let parent = get(addr, "/llama/inkling").await;
+    assert!(parent.body.contains(nested));
+    assert!(!parent.body.contains("In this section"));
+    for path in ["/llama", "/llama/mellum"] {
+        let page = get(addr, path).await;
+        assert!(!page.body.contains(nested), "{path} does not list children");
+        assert!(!page.body.contains("inkling-child"), "{path}");
+    }
+    let other = get(addr, "/llama/benchmarks").await;
+    assert!(
+        !other.body.contains("inkling-child"),
+        "only the nearby children"
+    );
+    let main = get(addr, "/llama").await;
+    assert!(main.body.contains("In this section"));
+    assert_eq!(get(addr, "/llama/inkling/nope").await.status, 404);
+    assert_eq!(get(addr, "/llama/mellum/inkling-child").await.status, 404);
+    assert_eq!(get(addr, "/nup/inkling/inkling-child").await.status, 404);
 }

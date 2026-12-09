@@ -1,0 +1,13 @@
+```python
+import sys
+
+def main():
+    data = sys.stdin.read().splitlines()
+    n = int(data[0].strip())
+    strings = data[1:1 + n]
+    strings.sort(key=lambda s: len(s))
+    sys.stdout.write(''.join(strings))
+
+if __name__ == "__main__":
+    main()
+```

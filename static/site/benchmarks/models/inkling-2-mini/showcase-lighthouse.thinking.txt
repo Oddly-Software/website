@@ -1,0 +1,637 @@
+The user wants a complete index.html. This is a big task. Let me write carefully but compactly. Use canvas 2D, low-res buffer 480x270, letterbox scale.
+
+Plan:
+- Seeded PRNG (mulberry32).
+- Simulation time in minutes, 24h = 180s.
+- Deterministic state: everything derived from simTime t (e.g., pendulum phase = t-based, gears rotation = integral of rate — but from time directly: gearAngle = t * rate). Keeper activity: scheduled based on time of day. Drive weight height: depends on winding — this is stateful but must be deterministic in t. Make it a function of t: weight descends linearly then winds. Define cycle: weight starts at top at dawn, descends over 12h, keeper winds back up at ~18:00? Simpler: weight fraction = 1 - ((t mod period)/period), with keeper winding during a window and weight goes back up. Actually make it deterministic: cycle of e.g. 16 hours: descends, keeper winds during 1.5h window. Weight function: piecewise.
+
+Keeper position: piecewise activity timeline based on t. Stair geometry: staircase inside tower, keeper position as function of time during walk/climb phases, static during other tasks. Define schedule:
+
+- 06:00-07:00: wake, climb to lantern? Let's make: 
+  - 05:00–06:00: sleep (in bunk on floor 2)
+  - 06:00–07:00: wake, walk down to oil store, check oil
+  - 07:00–08:00: climb up to watch room, wind clockwork (if weight low)
+  - 08:00–10:00: lunch/write log? 
+  - 12:00 weather check at watch room
+  - 17:00–18:00: lights lamp at dusk? Actually lamp lit at dusk (evening). Let's define lamp on from dusk (~18:30) to dawn (~06:00). Keeper lights at dusk, puts out at dawn.
+  - 18:00: keeper goes up lantern, lights lamp
+  - 06:00: keeper goes up, puts out lamp, climbs down to bunk, sleeps.
+
+Keeper path: define waypoints: sleeping bunk (floor2), stair bottom, oil store (floor1), watch room (floor3), lantern room (floor4), cottage? Keep it within tower plus maybe outside. Simplest: keeper moves along path through floors via stair. Stair geometry: a staircase diagonal from floor1 to floor4.
+
+Deterministic function for keeper: given t in minutes, compute activity and position. Implement schedule function returning {activity, pos} where pos along path param u in [0,1]. Use smooth interpolation within movement legs.
+
+Simplify: define legs as time-windowed segments, each with from/to position. Position computed via easing. Between legs, idle at location.
+
+Let me define path as list of points (x,y) through the interior. Tower centered ~x=240? Scene: sea bottom ~y=210-270. Rock y=230-270. Tower sits on rock from y=70 to y=225. Tower width ~90px, 4 floors.
+
+Tower interior: x from 210 to 300? Let's set tower frame: left=200, right=290, height from y=80 (lantern base?) Actually lantern room at top y=40-75, watch room y=75-120, keeper y=120-165, oil y=165-210. Rock 210-240ish. Sea 200..270, horizon at y=190.
+
+Scene layout:
+- Sky 0-190
+- Sea 190-250 (with reflection)
+- Rock 200-270 center
+- Tower base at y=205 (on rock)
+
+Canvas 480x270.
+
+Tower x: 190-300 (width 110). Interior: x 205-285. Walls 2px thick each side.
+
+Floors:
+- Floor4 lantern: y 42-78
+- Floor3 watch: y 78-118
+- Floor2 keeper: y 118-160
+- Floor1 oil: y 160-205
+Floor thickness 3px.
+
+Stair: diagonal within tower from bottom (x=210,y=205) up to (x=285,y=78)? With steps. Keeper climbs along it.
+
+Drive weight hangs through the floors below watch room — chain from watch room down through floors in a shaft at x~230? Put weight shaft at right side x=270, chain from y=78 down to weight; weight descends from y=95 to y=198.
+
+Gears in watch room: 4 gears, meshed: big gear x=225 r=10, small x=248 r=7, medium x=268 r=9, small x=285? Keep inside 205-285. Gears at y~95-100.
+
+Lantern room: lens circle at x=245,y=58, r=10, rotating beam (two opposite beams? one beam). Beam angle rotates; beam length varies with |sin|? "beam should lengthen, shorten, and flash as it sweeps past the viewer". Side-on: lens axis horizontal? Beam rotates in the plane of screen; beam length uniform visually? They ask lengthen/shorten/flash as it sweeps past viewer — treat beam pointing toward viewer = short/flash? Actually with side view, rotating in screen plane: beam is a triangle from lens; when pointing left/right it's long horizontally, when up/down short. Length = r * (0.5 + 0.5*|cos angle|)? Add flicker. Flash when beam points at viewer (screen down?) hmm. Simpler: beam length = L * |cos(angle)| + small; brightness peaks when angle near horizontal. Fine.
+
+Beam should light sea, clouds, rock — draw beam after sea/sky but before tower foreground? Draw beam behind tower exterior but crossing sea: draw beam between sky and tower so it crosses sea; use additive-ish palette shift (lightened pixels) not gradient: draw as stepped triangles with two palette colors.
+
+Light pollution: at night, interior floors glow warm.
+
+Stars: seeded points, alpha by night factor.
+
+Sun/moon: travel on arcs.
+
+Clouds: seeded, drift by wind.
+
+Waves: sinusoidal steps, foam near rocks.
+
+Moon/beam reflection on sea: vertical shimmer column.
+
+Weathervane on dome: rotates to wind.
+
+Smoke: puffs from cottage chimney drifting by wind.
+
+Pendulum: in keeper room, swinging.
+
+Clock hands: time-based.
+
+Lens rotation: angle = t * rate.
+
+Keeper schedule mapping (minutes of day):
+Let's define activities:
+- sleep 21:30–05:30 (bunk)
+- wake 05:30–06:30: get up, walk to stair bottom? Let's simplify path: positions: bunk(floor2 x=225,y=152), oil (floor1 x=230,y=192), watch (floor3 x=225,y=102), lantern (floor4 x=245,y=70), log table (floor2 x=255,y=150). Stair connects floors at right side; but walking across rooms means x changes; path goes over floor tiles. Movement: keeper walks horizontally then climbs stair? Complex. Simplify: define waypoint path polyline: bunk -> stair bottom on floor2? Hmm.
+
+Simpler: stair occupies left-center diagonal within tower; keeper walks along floor to stair, then climbs, then walks along next floor. Implement as legs: each leg is either "walk" (horizontal on floor) or "climb" (along stair param). Position function per activity.
+
+Legs (time ranges):
+- 05:30–05:50: walk bunk->stairbase(floor2)
+- 05:50–06:10: climb floor2->floor1? Wait needs oil check floor1 (below). Climb down.
+Let's define stair param s (0 at floor1 bottom, 1 at floor4 top). Keeper's location: floor f, plus x.
+
+Movement legs list with start/end waypoints and durations; between, idle.
+
+Legs:
+A. 05:30-05:50 walk bunk->stair (floor2, y=152, x 225->238? stair at x 250?) Let's set stair segment from (x=222,y=205) bottom to (x=262,y=80) top — diagonal crossing floors. Keeper x on stair interpolates.
+
+Path: bunk at (230,152) floor2; stair passes floor2 around y=160 x~250? Let's compute: stair from (222,205) to (262,80): slope (80-205)/(262-222) = -125/40 = -3.125. At y=152: x = 222 + (205-152)/3.125 = 222+17.4 = 239. At y=102 (watch): x=222+(103)/3.125=222+33=255. At y=170 (oil): x=222+35/3.125=233.
+
+OK good.
+
+Waypoints: bunk (235,150); table/log (255,152); stair points at floors: floor1 (y=203,x~226), floor2 (y=158,x~241), floor3 (y=118,x~252), floor4 (y=77,x~262). Watch room spot (245,108); lantern spot (245,60); oil check (260,196) floor1 right side? Stair bottom floor1 at (226,203). Oil store spot (265,190).
+
+Legs:
+- 05:30 idle sleep at bunk (230,148)
+- wake: 05:30-05:45 walk bunk->stairfloor2 (241,156)
+- climb down 05:45-06:15: floor2->floor1 (241,156)->(226,201)
+- oil check 06:15-07:00 idle at floor1? walk to (265,196)? walk staggered: climb, then walk 06:15-06:30 stair->oil spot, check 06:30-06:50, then 06:50-07:10 walk back, climb up? That's a lot. Fine — piecewise function with list.
+
+Simplify keeper schedule to fewer events but still cover tasks: oil check, wind clock up, light/put out lamp, write log, sleep.
+
+Legs list (start,end,type,from,to,dwell explanation):
+1. 05:30-05:45 walk bunk->stair2
+2. 05:45-06:00 climb down to floor1
+3. 06:00-06:15 walk to oil pile (265,194)
+4. 06:15-06:30 dwell (oil check)
+5. 06:30-06:45 walk to stair1 (226,200)
+6. 06:45-07:10 climb up to floor3 (252,120)
+7. 07:10-07:40 dwell at watch room (wind clockwork) — weight low at dawn? Wind when weight below 40%: winding happens 07:10-07:40.
+8. 07:40-07:55 climb up to floor4? Lantern lights at dusk not morning. Instead 07:40-08:00 walk to table (255,152)? Too many climbs. Simplify: after winding, keeper stays floor3 until midday.
+8. 07:40-08:00 climb down floor3->floor2 (252,120)->(241,156)? climb down.
+8b. 08:00-09:30 dwell floor2 (write log? do lunch) at table (253,152) — include a walk leg.
+9. 12:00-12:30 wind/check: walk to stair, climb to watch, dwell.
+10. 17:30-18:00 climb up to lantern, light lamp (lamp on at dusk time anyway).
+11. 21:30-05:30 sleep, but that's fine: idle at bunk (with a quick walk leg down at 21:30? 21:00 dwell then walk to bunk 21:00-21:20 then sleep).
+12. 06:00-06:30: keeper goes up? Put out lamp at dawn: lamp off at dawn (~06:00). Keeper: wake at 05:30 already; 06:00 he's doing oil check... Lamp out at dawn — maybe he lights lamp at dusk and leaves; puts out at dawn requires climb. That conflicts. Move oil check day to 09:00. Revise:
+
+- sleep 22:00–05:30 (bunk)
+- 05:30-05:45 walk to stair2
+- 05:45-06:05 climb up to floor4? No — put out lamp at dawn: 05:45 climb up to lantern (241,156)->(262,78), 06:05-06:20 dwell at lantern (extinguish), 06:20-06:35 climb down to floor2 (241,158)
+- 06:35-06:45 walk to table? Keeper writes log at desk: dwell 06:45-07:15 at table (253,152)? Let's walk 06:45-06:55 stair2->table? Actually table at (255,152) hmm floor2 walk.
+- 07:30-08:00 walk to stair2, climb down floor2->floor1? Oil check: 07:30-08:00 climb down, 08:00-08:15 walk to oil spot, 08:15-08:30 dwell (oil check), 08:30-08:45 walk to stair1, climb up to floor2, rest.
+- 12:00-12:45: climb up to watch room, dwell (wind/check), climb down.
+- 17:45-18:15: climb up to lantern, light lamp dwell 18:15-18:30.
+- 21:45-22:05: walk to bunk, sleep.
+
+Timeline: 24h cycle from midnight. Day length 180s.
+
+That's a lot of legs; implement generic leg list with segments; keeper position via current segment interpolation; idle at current position otherwise. Compute position function given total minutes of day. Fine.
+
+Movement speed: legs defined by duration; interpolation with easing easeInOut.
+
+The drive weight: driven by gear train; winding by keeper. Simplest deterministic: weight level w(t) = f. Let's make: weight descends from full each 12h cycle; when keeper winds (07:30-08:00 wait, winding at watch room leg), w jumps up via climbing animation during winding leg. Deterministic: w(t) piecewise linear between winding events. Since keeper winds at fixed times (watch room leg ~07:30-08:00 and also 12:00-12:45), w decreases from 1 at last wind to 0.15 then wind up to 1 during wind.
+
+Simplify: define wind events at 12:15 and 22:00 (keeper winds twice daily). w(t) = 1 - (0.85 * daysSinceLastWind) with wind-up quick during wind window. Implement: function windEvents = [07:30, 19:00]. During wind window (e.g., 25 min), w interpolates from low to 1. Between wind windows, w = 1 - 0.85 * elapsed/(25*60?) Let's just do: gap winds 11.5h apart. Descending: from 1 at wind-end down to 0.15 over 11h. During wind (25min), interpolate 0.15->1.
+
+Simpler function: cycles of 12h: w(t) = 1 - frac((t - t_wind)/12h) * 0.85, where t_wind is latest wind end time... messy. Alternative: two winds per day at 07:30 and 19:00. w(t):
+- if t in wind window (07:30-07:55): interpolate 0.15->1
+- if t in (19:00-19:25): interpolate
+- else: from most recent wind end (say t_w), w = max(0.15, 1 - 0.85*(t - t_w)/11h in minutes).
+
+Implement with modulo. Good enough.
+
+Gears rotation: w descending drives clockwork? Gear angle = accumulated; make angle = (constant*t + wind offset) — deterministic: gearAngle = (t * rate) mod 2π. Fine, rate proportional to weight descent speed.
+
+Pendulum: phase = t * 2 Hz-like: angle = A*sin(2π * t * freq). Trivial.
+
+Clock hands: hours/min from t.
+
+Lamp on/off: dusk/dawn times. Lamp lit state = from 18:00 to 05:30 (fixed or tied to sun: lit when sun below horizon). Use sun position: lit when sunElevation < 0. Sun elevation = sin of arc from dawn to dusk. Lit if sunElevation < 0. Keeper puts lamp out at dawn leg and lights at dusk leg — matches.
+
+Sea reflection of lamp: when lamp on, light shimmer on sea below lens (beam mostly toward horizontal; reflection when beam points toward viewer-left/right?). Just add warm shimmer column under tower when lamp on.
+
+Beam: lampLit && lamp on. Beam angle = time*rate. Draw 2 beams? one. Beam drawn toward sea when pointing downward-ish? Rotating full circle around lens. Compute beam polygon from lens outward with length L, width growing; color lightened. When angle near ±90° (pointing up/down) length short flicker; when sideways, long. Length = 40 + 30*|cos(angle)|? Actually side-on: "beam should lengthen, shorten, and flash as it sweeps past the viewer" — interpret: when beam points toward/away from viewer (screen center?) use flash. We'll do: length L = 30 + 35*|sin(angle)|? Hmm whatever looks good: L = 35 + 30*(0.5+0.5*cos(2*angle)) gives oscillation. And add flicker via prng(t). Fine.
+
+Beam light on sea/clouds/rock: since beam drawn over sky and sea but under tower, it naturally lights them. Also brighten cloud pixels? Beam drawn with fillStyle light color at low opacity — but pixel art discipline says no alpha gradients... use solid fills with slight alpha for beam is acceptable? Constraint says no smooth alpha gradients — beam polygon with alpha could violate "no smooth alpha gradients". Use two-tone stepped beam (outer darker wide wedge, inner brighter narrow wedge) with solid fills. Good.
+
+Palette: pick small palette ~16 colors.
+
+Day/night: sky palette lerp between dawn/day/dusk/night keyframes based on sim time. Write function paletteAt(hour) returning colors by interpolating keyframes.
+
+Colors (RGB arrays) keyframes: night navy, dawn peach/pink, day azure, dusk orange. Sky fill, sea, sun/moon, stars alpha.
+
+Timeline scrubber: input range 0..1440, drag sets simTime (and while dragging pause? set time and keep running). Keep running but drag sets time. Keyboard: space pause, arrows speed.
+
+Status panel: draw on top with bitmap font. Need bitmap font defined in file — implement a 5x7 font as string arrays for chars needed. That's heavy. Simpler: tiny 3x5 font covering uppercase A-Z, 0-9, punctuation. Define glyphs as arrays of strings. I'll do 3x5 font with a map.
+
+Let me design a 3x5 font:
+
+Define glyphs as 5 rows of 3 bits. I'll write them manually for needed chars: A-Z 0-9 : . , - / space : .
+
+I'll write a compact font object. Let me construct.
+
+Digits/uppercase standard 3x5:
+
+A: "010","101","111","101","101"
+B: "110","101","110","101","110"
+C: "011","100","100","100","011"
+D: "110","101","101","101","110"
+E: "111","100","111","100","111"
+F: "111","100","111","100","100"
+G: "011","100","101","101","011"
+H: "101","101","111","101","101"
+I: "111","010","010","010","111"
+J: "011","001","001","101","011"
+K: "101","102"? 3-bit: "101","110","100"? Use "101","110","100"? Need crossing: "101","111","101","111","101" too heavy; K: "101","110","101","110","101"
+L: "100","100","100","100","111"
+M: "101","111","101","101","101"  (3x5: "101","111","111","101","101")
+N: "101","111","111","111","101"? Actually N: "110","101","101","101","101" or use "101","111","111","111","101" duplicates M-ish. Use "100","110","111","110","100"? Eh. N: "101","111","111","101","101"? Let's: "101","111","111","101","101".
+O: "010","101","101","101","010"
+P: "111","101","101","111","100"? P: "110","101","101","110","100"? Use "111","101","101","111","100".
+Q: "010","101","101","011","001"
+R: "111","101","101","110","101"
+S: "011","100","010","001","111"
+T: "111","010","010","010","010"
+U: "101","101","101","101","010"
+V: "101","101","101","010","010"? V: "101","101","101","010","010"? width ok. Use "101","101","101","010","010" no wait 5 rows: "101","101","101","010","010" is 5 rows. fine.
+W: "101","101","101","111","101"
+X: "101","101","010","101","101"
+Y: "101","101","010","010","010"
+Z: "111","001","010","100","111"
+0: "111","101","101","101","111"
+1: "010","110","010","010","111"
+2: "111","001","111","100","111"
+3: "111","001","111","001","111"
+4: "101","101","111","001","001"
+5: "111","100","111","001","111"
+6: "111","100","111","101","111"
+7: "111","001","001","010","010"? 7: "111","001","010","010","010"
+8: "111","101","111","101","111"
+9: "111","101","111","001","111"
+: "000","010","000","010","000"
+. "000","000","000","000","010"
+- "000","000","111","000","000"
+' "010","010","000","000","000"
+/ "001","001","010","100","100"
+space "000","000","000","000","000"
+' maybe.
+,
+also lowercase? Just uppercase everything.
+
+Now write drawing code. Buffer 480x270, scaled via CSS to fit; letterbox: compute scale = floor(min(w/480,h/270)) with min 1? To fit any window: scale = min(w/480,h/270); could allow non-integer scale? Constraint says whole-number factors. So scale = Math.max(1, Math.floor(min(...))). Letterbox centered.
+
+Actually to better fit, use floor but if window small use <1? Whole-number factors spec; use floor min 1.
+
+Canvas backing: draw into offscreen 480x270 canvas, then main canvas drawImage with imageSmoothingEnabled=false.
+
+Now write code. Keep manageable but complete. Let me draft.
+
+Key structure:
+
+```html
+<!DOCTYPE html>
+<html><head><meta charset=utf-8><title>...</title><style>...</style></head>
+<body>
+<canvas id="screen"></canvas>
+<script>
+// constants
+const W=480,H=270;
+const canvas=document.getElementById('screen');const ctx=canvas.getContext('2d');
+const buf=document.createElement('canvas');buf.width=W;buf.height=H;const g=buf.getContext('2d');
+... seeded PRNG
+const params = URLSearchParams(location.search);
+let simMinutes = parse t or 13:00
+let lastReal = performance.now();
+let speed = 1 (sim minutes per real second = 1.333 (24h=180s) * speed)
+let paused = params paused==1
+```
+
+Speed multipliers: base 1 => 24h/180s = 8 hours/min real => simSeconds per real sec = 240? Let's compute: 24h in 180s => 1 sim minute per 0.125s? 1440 min /180 s = 8 min/s. speed multipliers: left arrow reduces, right increases. arrows change speed: left: speed=max(0.25,speed/2)? Use 0.5x increments? speed levels [0.25,0.5,1,2,4].
+
+Draw loop with dt.
+
+State function S(tMin):
+- hour = t/60
+- sunElev = sin((hour-6)/12*π) for 6-18, else negative. Actually sun arc: elev = sin((t - 360)/(720) * π) for day 6:00-18:00, minus. At night negative.
+- nightness = clamp(-elev)
+- sky colors interpolate.
+
+Palette keyframes for sky:
+night: top #0a1026 bottom #141b33
+dawn: top #2b2f4a bottom #d98a6b
+day: top #4aa3e0 bottom #a8d8e8? pixel art: top #3f8fd2 bottom #b7e0e2
+dusk: top #2b2f4a bottom #e0704a? similar to dawn dusk.
+
+Interpolation between segments keyed at hours 0,6,12,18,22. I'll write function skyAt(hour) using keyframe array: [0 night], [5 dawn start], [6.5 dawn], [12 day], [17 dusk start], [18.5 dusk], [21 night], [24 night]. Simple lerp across segments.
+
+Sea colors similar palette: night #101a2e, dawn #2c3a55, day #1f6fa8, dusk #3a3555.
+
+Stars: array of {x,y,seed}, alpha = (1 - sunElev clamped).
+
+Sun: position: angle = (hour-6)/12 * π; x = 30 + 420*(hour-6)/12? Sun travels left to right: x from 40 to 440, y = 170 - elev*150? y = 175 - sunElev*120 where sunElev=sin. Draw sun circle with dithered edges.
+
+Moon: angle similar for night: (hour-18)/12*π? Moon arc from 18:00 to 06:00: frac = (hour-18+24)%24/12; x=40+420*frac, elev=sin(frac*π); y=175-elev*120.
+
+Clouds: 5 cloud objects: x moves with wind speed, y fixed, width; draw puffy pixel blocks in light color (alpha via palette choice: lighter/darker based on night).
+
+Wind: wind(t) = 0.5 + 0.5*sin(t/47) * ... plus drift: wind = sin(t*0.004)+... let's do wind = (sin(t*0.006)+sin(t*0.0013+2)) / 2 → range [-1,1]; windSpeed = abs; weathervane angle = map wind to small oscillation; smoke drift = windSpeed.
+
+Waves: sea depth 190-250. Wave lines: for x in steps, y = waveY + sin(x*0.08 + t*2 + k)*amp. amp = 1 + windSpeed*3. Draw rows of sea with horizontal bands and wave crest pixels.
+
+Rock: gray boulder at center bottom: polygon shape with dark shading, bands, foam pixels around base: white/foam pixels where waves crash (animated by time).
+
+Tower: walls: left/right interior visible; near wall removed: draw interior background (dark warm), floors slabs. Draw interior back wall first (color differs warm), then floor slabs lines. Left exterior masonry strip x 190-205 visible exterior with bricks; right strip x 285-300.
+
+Actually draw order: sky, stars, sun/moon, headland, sea, reflection, beam (behind tower? beam should light sea/rock so draw beam over sea but behind tower), clouds, rock? Beam drawn before tower and before rock? Beam crossing rock should light rock: draw beam after sea but before rock/tower, or after rock before tower. Let's: sky, stars, sun/moon, clouds (some behind), sea, beam, rock, foam, headland? headland distant before sea. cottage beside tower on rock. Then tower (interior, keeper, etc.), foreground walls, overlays.
+
+Interior floors drawn, callouts with leader lines (small diagram labels left of tower). Overlay UI on top (after all). Keep 480x270; callout panel on left edge with 5 entries.
+
+Callouts: for each floor 1..4 and stair: text at left edge x=2 with leader line to room, numbered badge. But scene occupies center; to leave room for callouts, tower positioned right of center? Put tower x 250-350 maybe, callouts on left 0-120. Rock center 300, cottage left? Cottage beside tower: place cottage left of tower on rock? Rock under tower centered at x=310. Cottage at x=150,y=210 on small rocks. Callouts left side x=4.
+
+Layout: tower x 260-370 (width 110). Interior x 275-360. Cottage x 150-190. Headland at left horizon x 20-120.
+
+Callout badges: left margin x=2..110 with leader line to tower. Lines cross sea — fine, maybe leader line to interior area. Use 2px line light color with elbow.
+
+Overlay: title top: "KELLEIS POINT LIGHTHOUSE — 1874" at top-left font. Status panel top-right small. Keeper log at bottom-left or above scrubber. Scrubber bottom-right? Bottom bar height 14: scrubber from x=230-470, y=262? Let's make bottom UI bar at y=256..270: scrubber track x 250-470 y=261, height 6. Title top-left, status top-right, keeper log bottom-left above bar? Maybe log line at bottom-left y=262 x=4.
+
+Simplify: bottom bar full width 270-? canvas height 270; bottom overlay strip y=252..270 with lines: time + wind top-right? Let's:
+- Title at (2,2)
+- Status panel (right, x=360..478 y=2): TIME, WIND, LAMP, GEAR x? Lines of text.
+- Callouts left side y=20..180 with 26px spacing.
+- Keeper log: (2, 236)
+- Scrubber: x=2..478 y=252..268: track line + handle + pause indicator.
+
+OK fonts: function text(str,x,y,color,scale). 3x5 font, scale 1 or 2.
+
+Pixel sprite drawing for keeper: 8x12? draw via rectangles.
+
+Let me now write the actual file. Need to be careful with correctness. I'll write ~700 lines.
+
+Details of drawing tower:
+Exterior roof dome at lantern room top: y=30-42? Lantern room y=44..78 with dome above y=36..44. Tower top (cap) small drum.
+
+Let me fix tower geometry:
+- towerFront walls x: 260-370 outer, 275-356 interior (wall thickness 15? that's thick; make wall 10px each: outer x 258-372, interior x 268-362). Floor slab thickness 3.
+- Floors: lantern y=36-74, watch y=74-112, keeper y=112-152, oil y=152-196. Total tower height from y=36 to y=200. Tower sits on rock at y=200.
+- Dome: x 268-362, arc above y=36: quarter-ish; copper color.
+- Lantern room: base slab y=74 (3px). Dome sits at 34-42. Weathervane at top center y=28.
+- Vent on dome: small pipe at y=32, x=340.
+- Floor slabs: at y=74, 112, 152, 196 (thickness 3).
+- Rock top at y=200, extends down to 255.
+- Cottage: x=140-175, y=? on left rock at y=208? put cottage at x=150,y=176? Beside tower on rock plateau: cottage base y=205, height 30, at x=180-205? Tower at 258. Rock plateau x=150-380 at y=205. Cottage x=170-200.
+
+Sea horizon y=196; sea 196-250. Rock overlays sea at y=205.
+
+Waves drawn in sea band; foam around rock.
+
+Stair: from (272,193) bottom up to (358,78) top? Within interior x 268-362; stair from (276,194) to (352,76) passing watch/keeper floors. Keeper waypoints:
+- bunk: (300,142) floor2 (y=152 floor; bunk sits on floor at 152: keeper foot y=150)
+- table: (330,152) floor2
+- stair points: floor1 (276,190), floor2 (300,155? on stair at y=150), floor3 (330,115), floor4 (352,80). Compute stair line: (276,193)->(352,78): dx=76, dy=-115; at y=150: fraction (193-150)/115=0.373; x=276+76*0.373=304.4. At y=115: frac=(193-115)/115=0.678; x=276+51.5=327.5. At y=80: x=276+76*(113/115)=276+74.6=350.6.
+- oil spot: (350,188) floor1 right side (floor1 y=152-196; foot y=192)
+- watch spot: (290,110) floor3 left area.
+- lantern spot: (330,72) floor4 foot y=70? floor4 floor slab at y=74: foot y=72.
+
+Keeper: sprite ~10x14. Draw rectangle body with head.
+
+Schedule function returns position (x,roadAndFloor) and activity name.
+
+Let me code legs as array: {t0,t1,from:[x,y],to:[x,y],mode:'walk'|'climb'|'dwell',activity}. For climb, from/to same x-ish following stair.
+
+I'll write schedule:
+
+```js
+const SCHED = [
+ {t0: 22*60, t1: 24*60, ...}
+]
+```
+Simpler: define segments in array, find current by sim minute within cycle (0..1440). Each segment: from,to,duration,activity. Sleep segments: from=to.
+
+Let's produce:
+- 05:30 walk bunk->stair2 (1h? no, 15min)
+  Actually durations:
+- 05:30-05:45 walk bunk(300,150)->stair2(304,152)
+- 05:45-06:05 climb stair2->lantern? climbing up to lantern: from (304,152) to (351,72): climb, 20min? climbing full height: 20 min ok.
+- 06:05-06:15 dwell lantern (extinguish lamp) at (335,72)
+- 06:15-06:30 climb down lantern->stair2 (351,72)->(304,152)
+- 06:30-06:50 walk stair2->table (304,152)->(330,150) dwell table (write log) 06:50-07:20? make walk 06:30-06:45, dwell log 06:45-07:15
+- 07:15-07:35 walk table->stair2, climb down 07:35-07:50 (304,152)->(279,189)
+- 07:50-08:00 walk stair1->oilspot (279,189)->(350,190)
+- 08:00-08:20 dwell oil check
+- 08:20-08:35 walk oilspot->stair1
+- 08:35-08:50 climb down? climb up to floor2: 08:35-08:55 climb (279,189)->(304,152)
+- 08:55-12:00 dwell floor2 at stair-ish? Keep keeper at table? After climb he's at stair2; 08:55-12:00 dwell at stair area? prefer table: walk 08:55-09:10 stair2->table, dwell 09:10-12:00 (rest/watch)
+- 12:00-12:10 walk table->stair2
+- 12:10-12:35 climb up stair2->watch? climb from (304,152) to (327,117) (floor3 floor y=112; foot y=110). 12:10-12:30. dwell watch 12:30-12:55? Actually winding clockwork at 12:30-12:50 (wind event). 
+- 12:50-13:10 climb down watch->stair2.
+- 13:10-13:25 walk stair2->table
+- 13:25-17:45 dwell floor2? long. Then 17:45-18:00 walk table->stair2, 18:00-18:20 climb up stair2->lantern (351,72), 18:20-18:35 dwell lantern (light lamp), 18:35-22:00 dwell lantern? Lamp watches. Actually keeper lights lamp and stays? Let him go back to floor2 by 19:00 to sleep? Routine: 18:35 climb down to floor2? Then 20:00 walk to bunk (330,150)->(300,150), 20:20 sleep until 05:30.
+
+Lighting lamp at 18:20 — dusk. Good. Sleeping 22:00-05:30 (bunk).
+
+Sleep segment: 22:00-24:00 and 0:00-05:30: dwell at bunk (300,148). Keeper lying down? just dwell; draw keeper sleeping (lying sprite) — draw as bunk without keeper? Draw keeper as small lying figure in bunk. Simplify: keeper drawn as sitting by bunk? Draw sleeping pose lying in bunk when activity == SLEEP.
+
+Wind events for weight: define WIND_WINDOWS = [[12:30-12:50],[06:05-06:15]? no winding up at morning? weight consumed through the day; wind at midday and after lantern? Let's wind at 07:00? Hmm keeper winds at watch room leg 12:30-12:50. Two winds daily: 12:30 and 22:00? Keeper winds clockwork at watch room leg only. Also oil check. For drive weight: winding happens during keeper dwell at watch room (12:30-12:50) and during light lamp dwell? Let's define winds at 12:30-12:55 and 05:05? Eh.
+
+Simplify: weight winds once per 12 hours: wind window 12:25-12:55. Weight descends from 1.0 at 12:55 to 0.15 at 22:30? hmm next wind at 12:25 next day. From 12:55 to 12:25 next day = 11.5h, descends 0.85 over that — but then keeper's mid-day wind at 12:30 could be when weight low. Fine.
+
+w(t): 
+```
+function weightAt(min){
+  // wind window 12:25-12:55 -> 12:55 = start full
+  const w0=12*60+25, w1=12*60+55;
+  if (min>=w0 && min<w1){ const f=(min-w0)/(w1-w0); return 0.15 + 0.85*easeOut(f); }
+  // descend from 1.0 at w1 to min at next w0 (24h)
+  const next = (min<w1) ? (w1+1440? ) ... 
+```
+Handle wrap: if min < w0, last wind was previous day at w1; elapsed = (min+1440) - w1? messy. Let's set wind window as 12:20-12:45. For min >= w1: elapsed = min - w1; cycleLen = (w0+1440) - w1; w = 1 - 0.85 * min(1, elapsed/cycleLen). For min < w0: elapsed = (min + 1440) - w1; same. Good.
+
+Gear rotation: rate proportional to weight descent speed; make angle = (degFromWeight). Simplify: gearAngleBase = simMinutes * 2.2 (rad). Weight descent affects visually? Fine, constant rate, plus lens rate = gearRate * 0.6.
+
+Lens rotation = same train: lensAngle = simMinutes * 1.1.
+
+Pendulum = sin(minutes * ...): period 2s? Pendulum period ~2 sec: angle = 0.4*sin(now/1000*π). Use real time? Deterministic: phase = simSeconds * 2π/2 (period 2s). Use simulated seconds.
+
+Clock hands: hour hand and minute hand from sim time.
+
+Beam flicker: flicker = (prng based on floor(simTime*?) ) e.g., hash of floor(simTime*8). Fine.
+
+Sea reflection of beam: draw beam on sea with broken column? Since beam is drawn over sea already, good. Also lamp glow at night: warm circle? Draw glowing pixels in lantern room when lit.
+
+OK — time to write the code. I'll be careful with performance: per frame we draw hundreds of rects — fine.
+
+Let me now write out the file.
+
+Callout leader lines: for floor i, draw badge number at left margin x=6, y=floorCenterY-6, width 12. Then line from x=18 to room x. Text subtitle at x=4? Width 100: 3x5 font, scale1, text like "OIL STORE" 9 chars *4 = 36px. OK.
+
+I'll write text drawing function.
+
+Keeper draw: simple: skin rect, shirt rect, legs. Pose depends on activity: walking (legs alternate), sleeping (lying), idle.
+
+Let me write:
+
+```js
+function drawKeeper(x,y,act,legPhase){}
+```
+Position = foot point (x,y). Body height ~14.
+
+Walking: leg offset = sin(walkPhase)*2.
+
+Keeper leg phase: during walk/climb legs, phase = elapsed/0.25s * 2π.
+
+Deterministic flicker: hash from simMinutes.
+
+Sky colors: write keyframe lerp.
+
+Define palette:
+
+```js
+const SKY_TOP = [[0, 0x0a1026],[5,0x2b2f4a],[6,0xd9826b? ...
+```
+Handle with hexToRgb.
+
+Simpler: function lerpColor(c1,c2,f) with RGB arrays.
+
+Write keyframes:
+
+```js
+const SKY_KEYS=[
+ [0.00, 0x0a1026],[5.0,0x0a1026],[6.0,0xd96a5a],[6.5,0x8a5a8a]? ...
+```
+I'll pick: night: top 0x0b1020, bottom 0x18203a. dawn top 0x574a6e bottom 0xe08a5f. day top 0x3f8fd2 bottom 0x9fd4dd. dusk top 0x574a6e bottom 0xe0703f. dawn(0..6..12..18..24).
+
+Sea similarly.
+
+OK write code now. Also scrubber draggable: mouse events on main canvas; convert client coords to logical coords (accounting for letterbox offset & scale). Clicking sets time when dragging.
+
+Now writing full file. Must ensure no console errors. Let me carefully write.
+
+Font map: build from strings.
+
+```js
+const FONT={};
+const GLY={
+ 'A':["010","101","111","101","101"],
+ ...
+}
+```
+
+text(str,x,y,color,scale=1): iterate chars, char width 4, height 5.
+
+drawText uses g.fillRect per pixel.
+
+Now zigzag writing. Let me write.
+
+Also cottage smoke: particles deterministic: for i in 0..20, puff age = (simTime*? + i/20) mod 1, pos = chimney + drift. Use seeded hash for x offset.
+
+All animation deterministic from simTime. 
+
+Let's write the whole thing now carefully but efficiently.
+
+For picking wind: windMin = windStrength(t) in [0,1]; direction fixed (always left-to-right?). Weathervane rotates: angle = -π/2 + sin(t*0.01)*0.5? Let's angle = (wind*0.8 - 0.4) rad wiggle. Smoke drift to left if wind>0.5? wind sign: drift = (wind) direction maybe right wind (smoke to right) fixed positive; fine, drift = abs.
+
+Weather vane arrow points with wind: rotate angle = steer = Math.PI/2 - wind*? Keep simple: arrow at dome tip rotates: vaneAngle = -0.6 + wind*1.2 (radians from vertical?). Just wiggle.
+
+Sea waves: rows y=parse. For x step 6: y = base + sin(...)... Draw each wave row: scanline at y; draw rects with crest color where phase high. Implementation:
+
+```js
+for(let x=0;x<W;x+=4){ const ph=Math.sin(x*0.06 + t*1.6 + waveRow*0.7); const y = seaTop + 4 + waveRow*8 + ph*(1+wind*2.5); ... }
+```
+Just draw wave bands: for each row, for each x column draw color by crest. Cheaper: draw horizontal banding with small offset; then draw crest pixels.
+
+Sea fill: base rect; bands of slightly lighter rows; crest: white foam pixels near rocks and crests.
+
+Reflections: moon column: draw short vertical broken rects under moon x, alpha? solid colors stepwise (use two colors). Beam reflection: column under lens? Instead beam light on sea drawn directly.
+
+Rock foam: pixels around rock base pulsing.
+
+Tower interior drawing:
+- bg floor rect (warm dark) per floor: color like #2e2018 (night warm) — palette shift by day/night: at night warm #3a2418, day #3b3a34? Simplify constant-ish but brighten at night warm: use lerp based on nightness.
+- exterior masonry: brick pattern on left/right strips (x outer to interior), dark shading.
+- floor slabs: light gray.
+- interior furniture:
+  Floor1 oil: casks (barrels) x= 280,310,340: draw barrel (rounded rect with hoops), shelves with oil cans.
+  Floor2: bunk (left), stove (right) with fire flicker, table with logbook, pendulum clock (small pendulum in a box), 
+  Floor3: gears, weight chain shaft on right side x=355? interior width 268-362; shaft at x=350; chain from watch floor (y=112) down to weight; weight descends 96->190.
+  Floor4 lantern: glazing (window frames), gallery railing, dome, vane, vent, lens.
+
+Chain: draw vertical line / dashes from y=78 to weightY.
+
+Gears: drawGear(ctx,x,y,r,teeth,angle,colors): teeth via rects rotated; center circle.
+
+```js
+function drawGear(x,y,r,teeth,ang,color,dark){
+ g.save();g.translate(x,y);g.rotate(ang);
+ for(i<teeth){rect at (0? ) draw tooth: fillRect(-2,-r-2? )}
+```
+Simplest: draw circle, then teeth as rects at angles, then inner circle cutout (darker). Colors: brass #b8862f, dark #7a5a22.
+
+Draw gear:
+```js
+g.fillStyle=dark; for teeth: g.save(); rotate; fillRect(0,-r-2,4,4); g.restore();
+g.fillStyle=color; fillCircle(0,0,r); g.fillStyle=dark; fillCircle(0,0,r*0.45); circle hole.
+```
+fillCircle via ctx.arc on buffer g (fine, shapes ok; pixel art acceptable).
+
+Beam: from lens position, apex width 4, outer 10, polygon to eye. Compute angle = lensAngle; direction: horizontal-ish? Rotating full 360°: beam length L = 30 + 26*|cos(ang)|; width 8*... Draw as polygon: two points at lens ± perpendicular offset w, and far end ± perp offset W. Colors: inner #ffe9a8, outer #d8c27a with alpha? Use solid, no alpha: outer = semi-transparent? No alpha allowed ("no smooth alpha gradients" — alpha still smooth-ish but a solid low-alpha polygon is common in pixel art; but constraint explicitly says no smooth alpha gradients — avoid). Use solid color with stepped segments: draw beam as stepped triangles in 3 shades across length. Good: for step in 0..n: triangle from x=r0+i*s to r0+(i+1)*s with alpha? solid fill each step with alternating palette — gives banding, pixel-art-like. 
+
+Beam flash: when beam crosses toward viewer — flicker = (hash). When angle near ±? Use flicker = hash(floor(t*9)) and length multiplier.
+
+Also light the clouds: draw beam over clouds too (beam drawn after clouds). Good.
+
+Now overlay status: TIME (HH:MM), WIND (x.x m/s), LAMP (ON/OFF), GEAR (deg or rpm). Get values live.
+
+Log line: from keeper activity: "KEEPER: [activity string]".
+
+Scrubber: track x=4..476 y=258..268; fill portion = frac of day; handle square at frac*w. Interactivity.
+
+Key handlers: space toggles paused; ArrowLeft/Right: speedDown/up.
+
+Reset sim on time set; paused toggle.
+
+Also loop: if paused, still render, but no time advance. Keeper idle? fine.
+
+Sun position: dayFrac = (t/1440 - 0.25)? Sun: 6:00->18:00: frac = (t-360)/720 for 0..1 between dawn/dusk; x = 30 + frac*420; y = 185 - sin(frac*π)*140. Night: moon: frac=((t-1080)%1440)/720; similar.
+
+Stars alpha: nightness = clamp(0.5 - sunElev,0,1) for elev in [-1..1]; alpha = nightness*? draw stars with color #fff at scaled alpha — avoid alpha, use palette: draw star if (hash+nightness*4) floor ==0? Simpler: choose color by nightness: if nightness>0.6 draw full white; >0.3 draw dim #889; else none. Stars twinkle: skip by hash.
+
+Fog bands? skip.
+
+Headland: left horizon silhouette: dark polygon with lighter ridge, plus two tiny trees? simple.
+
+Clouds: 4 clouds, x = (seedOffset + simTime * windDrift) mod wrap within 0..500. y 20-70. Draw puffs with palette clouds: light #e8e8f0 day, dusk #c88a6a, night dark #2a3350.
+
+OK write now. I'll produce the file. Must ensure total correctness; minor glitches acceptable.
+
+Keeper draw with seed: legs color, shirt color #4a5a7a.
+
+Sleep pose: draw bunk; keeper lying: rect on bunk.
+
+Also draw keeper shadow.
+
+Now write the final file in the answer. Keep code clean. Also handle DPR? Main canvas backing store: set canvas.width=480*scale? Approach: main canvas full-window, draw buffer to main canvas scaled with nearest: ctx.imageSmoothingEnabled=false; fill main canvas black; drawImage(buf, ox, oy, W*scale, H*scale). Letterbox offsets.
+
+Pointer events: convert client x to logical: (clientX-rect.left-ox)/scale.
+
+Let me write.
+
+Estimate size ~600-800 lines. Fine.
+
+One more: "lens rotation rate" status. We'll show RATE with rpm = lensRate.
+
+Write the code.
+
+Careful: Keeper schedule position function must be pure function of simMinutes (deterministic). Yes.
+
+Write SCHED as list of segments; function keeperInfo(t):
+
+```js
+const SCHED=[
+ {t0:5.5*60, t1:5.75*60, f:[300,150], to:[304,152], mode:'walk', act:'WAKING UP'},
+ {t0:5.75*60,t1:6.25*60,f:[304,152],to:[351,72],mode:'climb',act:'CHECKING THE LENS'},
+ ...
+]
+```
+
+Interpolate with ease for walk; climb linear. Dwell stays.
+
+sleep at 22:00-05:30 wrap: act SLEEP, pos bunk (300,150).
+
+Write events:
+- 22:00-05:30 sleep bunk (wrap segment). Represent as two segments: {22:00-24:00} and {0:00-5:30} both sleep.
+- 5:30-5:45 walk bunk->stair2 act 'WAKING UP'
+- 5:45-6:05 climb stair2->lantern act 'EXTINGUISHING THE LAMP'
+- 6:05-6:15 dwell lantern 'EXTINGUISHED THE LAMP'
+- 6:15-6:30 climb stair2->lantern? wait should go DOWN to stair2: to [304,152] act 'LANTERN CLEANING'
+- 6:30-6:45 walk stair2->table act 'WRITING THE LOG'
+- 6:45-7:15 dwell table act 'WRITING THE LOG'
+- 7:15-7:30 walk table->stair2 act 'CHECKING OIL'
+- 7:30-7:50 climb stair2->stair1-down act 'CHECKING OIL'
+- 7:50-8:00 walk stair1->oilspot
+- 8:00-8:20 dwell oil act 'INSPECTING OIL LEVEL'
+- 8:20-8:35 walk oilspot->stair1
+- 8:35-8:55 climb stair1->stair2
+- 8:55-9:10 walk stair2->table (to 330,150) act 'RESTING'
+- 9:10-12:00 dwell table act 'RESTING'
+- 12:00-12:10 walk table->stair2
+- 12:10-12:30 climb stair2->watch act 'WINDING THE CLOCKWORK'
+- 12:30-12:50 dwell watch act 'WINDING THE CLOCKWORK'
+- 12:50-13:10 climb watch->stair2
+- 13:10-13:25 walk stair2->table
+- 13:25-17:45 dwell table act 'RESTING'
+- 17:45-17:55 walk table->stair2
+- 17:55-18:20 climb stair2->lantern act 'LIGHTING THE LAMP'
+- 18:20-18:35 dwell lantern act 'LIGHTING THE LAMP'
+- 18:35-19:00 climb lantern->stair2
+- 19:00-20:00 dwell stair2 (wait at stair) act 'PATROLLING'
+- 20:00-20:20 walk stair2-ish? hmm at stair2, walk to bunk (300,150) 'WINDING DOWN'
+- 20:20-22:00 dwell bunk act 'WRITING THE LOG'? Let's make 20:20 dwell table? Simplify: 20:20-22:00 walk stair2->bunk, then sleep 22:00.
+
+Let me finalize:
+- 20:00 walk stair2->bunk? at stair2 pos (304,152) walk to bunk (300,150) — short. act 'HEADING TO BED'
+- 20:10 dwell bunk; sleep 22:00-05:30.
+
+Fine enough. Sleep segment time 22:00-05:30.
+
+Keeper drawn at pos; sleeping pose if act includes 'SLEEP'? Sleep activity name 'SLEEPING'.
+
+During dwell at watch room winding: keeper kneels? Just draw idle.
+
+Leg phase computed from segment elapsed / duration for walk/climb.
+
+Now the write-out. Let's go.
+
+For gear drawing with solid colors, ok.
+
+Let me also ensure status reads live from simTime (lamp state = sunElev<0.05).
+
+Alright, write the answer file.

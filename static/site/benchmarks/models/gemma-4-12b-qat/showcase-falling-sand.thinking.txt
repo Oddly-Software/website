@@ -1,0 +1,47 @@
+Expert software engineer (low-level graphics/simulation).
+Falling Sand Physics Simulation (Cellular Automata).
+Single HTML file (Vanilla HTML, CSS, JS). No external libraries.
+
+        *   Dark-themed dashboard.
+        *   400x400 canvas (pixelated).
+        *   Grid resolution: 100x100 or 150x150 (let's go with 100x100 for performance and clarity).
+        *   Materials: Empty (#1e1e24), Sand (#e9c46a), Water (#457b9d), Wall (#6c757d), Acid (#55ff33).
+
+        *   Wall: Static.
+        *   Sand: Down -> Diagonal (random) -> Sink through Water/Acid (displace up).
+        *   Water: Down -> Diagonal (random) -> Horizontal (random).
+        *   Acid: Down -> Diagonal (random) -> Horizontal (random) + Dissolve Sand/Wall.
+
+        *   Bottom-to-top iteration (prevents teleporting).
+        *   Randomized horizontal/diagonal checks (prevents bias).
+        *   Mouse dragging for painting.
+
+    *   *Grid Representation:* A 2D array (or 1D array for performance) where each index stores a material type.
+    *   *Material Types:* 0: Empty, 1: Sand, 2: Water, 3: Wall, 4: Acid.
+    *   *Update Loop:* `requestAnimationFrame`.
+    *   *Rendering:* `ctx.fillRect` or `ctx.putImageData`. `putImageData` is faster for large grids, but `fillRect` is easier to manage for a 100x100 grid. Let's use `fillRect` for simplicity and clarity in a single file.
+    *   *Input Handling:* `mousedown`, `mousemove`, `mouseup` to track mouse position and paint.
+
+    *   *Sand Logic:*
+        1. Check below. If empty, move down.
+        2. If below is Sand/Wall, check below-left and below-right. If one is empty, move there.
+        3. If below is Water/Acid, move down and swap positions (sand sinks, water/acid moves up).
+
+    *   *Water Logic:*
+        1. Check below. If empty, move down.
+        2. If below is Water/Acid, move down and swap.
+        3. If below is blocked, check below-left and below-right. If one is empty, move there.
+        4. If both blocked, check left and right. If one is empty, move there.
+
+    *   *Acid Logic:*
+        1. Same movement as Water.
+        2. Interaction: If Acid is adjacent to Sand or Wall, turn both to Empty.
+
+    *   *Optimization:* To avoid "teleporting", we iterate `y` from `height - 1` down to `0`. For `x`, we can go `0` to `width - 1`.
+
+    *   *HTML:* Container, Canvas, Sidebar (Material buttons, Clear, Brush Size).
+    *   *CSS:* Flexbox layout, dark theme, styling for buttons (active states), canvas styling.
+    *   *JS:*
+        *   Constants (Colors, Grid Size).
+        *   State (Grid, Current Material, Brush Size, Mouse State).
+        *   Functions: `initGrid

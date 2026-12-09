@@ -1,0 +1,35 @@
+```python
+from typing import List
+
+
+class Solution:
+    def minCost(self, n: int, cost: List[List[int]]) -> int:
+        m = n // 2
+        # dp[(x, y)] = min cost considering left position r = 0
+        # x: color of position r (left half), y: color of position n-1-r (right half)
+        dp = {}
+        for x in range(3):
+            for y in range(3):
+                if x == y:
+                    continue
+                dp[(x, y)] = cost[0][x] + cost[n - 1][y]
+
+        for r in range(1, m):
+            left_idx = r
+            right_idx = n - 1 - r
+            new_dp = {}
+            for (px, py), val in dp.items():
+                for x in range(3):
+                    if x == px:
+                        continue
+                    for y in range(3):
+                        if y == py or y == x:
+                            continue
+                        new_val = val + cost[left_idx][x] + cost[right_idx][y]
+                        key = (x, y)
+                        if key not in new_dp or new_val < new_dp[key]:
+                            new_dp[key] = new_val
+            dp = new_dp
+
+        return min(dp.values())
+```

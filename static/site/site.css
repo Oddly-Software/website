@@ -198,10 +198,84 @@ mark { background: var(--btn); color: var(--btntext); }
   text-decoration: none; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
 .side a:hover { background: var(--solid); color: var(--acc); }
 .side a[aria-current="page"] { background: var(--tab); color: var(--tabtext); }
+.side .side-sub { margin: 4px 0 0 12px; }
+.side .side-sub a { font: 400 13px var(--body); text-transform: none; letter-spacing: 0; padding: 7px 14px 7px 10px; }
 @media (max-width: 52rem) {
   .with-side { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .side { position: static; margin: 0 0 14px; }
   .with-side > .tabbed { margin-top: 36px; }
   .side ul { display: flex; flex-wrap: wrap; }
   .side a { padding: 7px 16px 7px 12px; }
+  .side li:has(> .side-sub) { display: contents; }
+  .side .side-sub { flex: 0 0 100%; margin: 0; }
+  .side .side-sub a { padding: 5px 12px 5px 10px; }
 }
+
+/* Oddly llama Benchmarks: result cards, the linked accuracy chart and its key, and model pages.
+   Pass and fail use the chart's amber and violet so cards, chart and key agree in every palette. */
+.bm-badge { display: inline-block; font: italic 900 12px/1 var(--display); text-transform: uppercase; letter-spacing: 1px; padding: 5px 10px; color: #0d0b12; }
+.bm-badge--pass { background: #ffb000; }
+.bm-badge--fail { background: #8a6aa8; }
+.bm-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 16px; }
+.bm-tools__k { font: italic 800 12px var(--display); text-transform: uppercase; color: var(--muted); margin: 0 2px 0 10px; }
+.bm-tools__k:first-child { margin-left: 0; }
+.bm-btn { border: 1px solid var(--border); background: var(--panel); color: var(--text); font: 600 13px var(--body); padding: 6px 12px; cursor: pointer; }
+.bm-btn:hover { background: var(--solid); }
+.bm-btn[aria-pressed="true"] { background: var(--tab); color: var(--tabtext); border-color: var(--tab); }
+.bm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 14px; margin: 0 0 24px; padding: 0; list-style: none; }
+.prose .bm-cards li { margin: 0; display: grid; }
+.prose a.bm-card { color: inherit; text-decoration: none; }
+.bm-card > .in { display: grid; gap: 6px; align-content: start; padding: 16px 16px 14px; }
+.bm-card .bm-badge { justify-self: start; }
+.bm-card__name { font: italic 900 17px/1.2 var(--display); text-transform: uppercase; }
+.bm-card__figs { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.bm-card__figs b { font: 700 22px var(--mono); color: var(--text); margin-right: 4px; }
+.bm-card__sub { font: 500 12px var(--mono); color: var(--muted); }
+.bm-chart { margin: 0 0 28px; }
+.bm-chart svg { width: 100%; height: auto; display: block; }
+.bm-chart a:focus-visible circle, .bm-chart a:hover circle { stroke: #38e6ff; stroke-width: 3; }
+.bm-chart figcaption { font: italic 800 13px var(--display); text-transform: uppercase; color: var(--acc); margin: 14px 0 8px; }
+.bm-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.prose .bm-key li { margin: 0; }
+.prose .bm-key a { display: grid; grid-template-columns: 28px 1fr; gap: 0 8px; align-items: center; padding: 5px 8px; border: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.prose .bm-key a:hover { background: var(--solid); }
+.bm-key__n { grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--mono); color: #0d0b12; }
+.bm-key__pass .bm-key__n { background: #ffb000; }
+.bm-key__fail .bm-key__n { background: #8a6aa8; }
+.bm-key__name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.bm-key__fig { font: 500 11px var(--mono); color: var(--muted); }
+
+.bm-work { margin: 0 0 26px; --border: var(--acc); }
+.bm-work > .in { padding: 18px 22px 14px; }
+.prose .bm-work__title { font: italic 900 24px/1.1 var(--display); color: var(--acc); margin: 0 0 6px; }
+.bm-work p { font-size: 15px; color: var(--muted); margin: 0 0 10px; }
+.bm-work ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.prose .bm-work li { margin: 0; }
+.prose .bm-work a { display: inline-block; background: var(--btn); color: var(--btntext); font: italic 800 13px var(--display); text-transform: uppercase; text-decoration: none; padding: 7px 14px; }
+.prose .bm-work a:hover { background: var(--tab); color: var(--tabtext); }
+.bm-work__note { display: block; font: 500 11px var(--mono); color: var(--muted); margin-top: 2px; }
+.bm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 10px; margin: 0 0 20px; }
+.bm-stat { display: grid; gap: 2px; align-content: start; justify-items: start; border: 1px solid var(--border); padding: 12px 14px; }
+.bm-stat__k { font: italic 800 12px var(--display); text-transform: uppercase; color: var(--acc); }
+.bm-stat b { font: 700 28px/1.1 var(--mono); }
+.bm-stat span:last-child { font-size: 12px; color: var(--muted); }
+.bm-run { font-size: 15px; color: var(--muted); }
+.bm-outs { display: grid; gap: 14px; margin: 0 0 20px; }
+.bm-out { border: 1px solid var(--border); border-left-width: 4px; padding: 14px 16px 6px; }
+.bm-out--done { border-left-color: #ffb000; }
+.bm-out--cut, .bm-out--none { border-left-color: #8a6aa8; }
+.prose .bm-out h4 { font: italic 800 17px/1.3 var(--display); text-transform: uppercase; margin: 0 0 6px; }
+.bm-out p { margin: 0 0 8px; font-size: 14px; }
+.bm-out__meta { font: 500 12px var(--mono); color: var(--muted); }
+.bm-state { font: italic 800 12px var(--display); text-transform: uppercase; padding: 2px 8px; margin-right: 6px; color: #0d0b12; }
+.bm-state--done { background: #ffb000; }
+.bm-state--cut, .bm-state--none { background: #8a6aa8; }
+.bm-out__credit { color: var(--muted); }
+.bm-out__shot img { display: block; border: 1px solid var(--border); image-rendering: auto; }
+.bm-text { margin: 0 0 8px; }
+.bm-text summary { cursor: pointer; font: italic 800 13px var(--display); text-transform: uppercase; color: var(--acc); }
+.bm-text pre { max-height: 32rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 var(--mono); background: var(--solid); border: 1px solid var(--border); padding: 10px 12px; margin: 8px 0; }
+.bm-text__open { font-size: 13px; }
+.bm-tools[hidden], .prose .bm-cards li[hidden] { display: none; }
+.prose section.bm-out { margin: 0; }
+.bm-stat .bm-badge { color: #0d0b12; font-size: 13px; }

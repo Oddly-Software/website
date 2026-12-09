@@ -1,0 +1,1 @@
+We need answer with code only probably. Need solve. Let's reason: straightforward algorithm. Need be careful rank increments: r starts 1. While undetermined remain: x=max score among undetermined; k count; assign r to those; r += k; remove. Output ranks by index. Constraints small. Write program reading stdin. Ensure output N lines. No extra text. Use delimiters exactly.

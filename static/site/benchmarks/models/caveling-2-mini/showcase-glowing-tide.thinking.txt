@@ -1,0 +1,57 @@
+We need answer only complete HTML file in single code block. Need craft code. Need ensure self-contained, three.js CDN. Need implement scene.
+
+Plan: HTML with canvas, three.js via CDN (use unpkg three@0.160.0? Need modules? Simpler use non-module build? three r160 removed non-module? Use https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js maybe exists. Safer use 0.152.2 min. Or use module import from unpkg with importmap. Non-module easier. Use cdnjs three 0.158.0? I'll use https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js (exists? cdnjs has three 0.160.0 three.min.js yes likely). Include EffectComposer? Bloom via postprocessing requires modules. Could implement simple bloom by additive glow sprites instead of real bloom. But user asks gentle bloom. Could use UnrealBloomPass via module imports. Simpler: use module importmap with three and examples/jsm. That's allowed. Use importmap:
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+Then import EffectComposer, RenderPass, UnrealBloomPass, OutputPass. Good.
+
+Scene: diorama block: rectangular base (sand/sea) with cut cross-section sides. Camera orbits slowly, drag rotate, scroll zoom.
+
+Implementation details:
+- Sky: big sphere with shader? Use Points for stars, Milky Way arch via curved band of points, airglow horizon via gradient plane/sphere.
+- Sea: plane with vertex displacement waves; shader material with bioluminescence based on wave height/disturbance. Use custom ShaderMaterial for water: dark navy, cyan glow where disturbance high. Compute in vertex shader wave heights, pass to fragment.
+- Sand: plane with wet sheen; use MeshStandardMaterial with roughness low near shore? Could use shader for reflection of glow: simpler add glow points on sand.
+- Waves: animated via time; foam as Points/sprites along crests.
+- Wash: animated sheet up sand with sparkle points.
+- Footprints: small dark ovals on sand with blue sparks.
+- Fish: small mesh darting with trail points.
+- Shooting stars: line/points animated.
+- Grasses: instanced blades with wind sway.
+- Headland: rocky silhouette (few cones/dodecahedrons) dark.
+- Palms: simple trunks + fronds dark.
+- Mist: translucent planes drifting.
+- Film grain: overlay div with CSS noise? Use canvas grain or CSS. Simple: full-screen div with radial? Use animated grain via canvas overlay low opacity.
+- Audio: Web Audio surf noise + wind, hint click.
+
+Need keep code manageable but complete. Let's write carefully.
+
+Water shader: plane 60x40, segments 120x80. Vertex: sum of sines + moving wave fronts. Disturbance = abs(height). Fragment: base color navy, glow = cyan * disturbance^2, plus foam near shore? Add foam via separate points.
+
+Foam: maintain array of foam blobs spawned at wave crests; each is additive sprite (circle texture via canvas) fading.
+
+Wash: a moving band on sand: plane strip with shader sparkle points. Simpler: sparkle Points along wash line, positions animated, opacity fade.
+
+Footprints: 8 small dark ellipses (planes) on sand; sparks points flicker.
+
+Fish: small elongated mesh, path across shallows, trail points.
+
+Shooting stars: 2 per loop: line with fading.
+
+Stars: Points ~1500 on sphere, twinkle via size/opacity shader? Use PointsMaterial with vertex colors and animate opacity via time in shader? Simpler: two star layers with slight opacity oscillation.
+
+Milky Way: band of points along arch curve.
+
+Airglow: horizon ring gradient: use large cylinder with gradient shader additive faint.
+
+Lighting: ambient low, directional moonless? Use dim bluish directional from sky, plus emissive glow. ACES tone mapping, bloom.
+
+Camera: orbit angle theta slowly increases; drag changes theta/phi; scroll zoom radius.
+
+Diorama block: base box with sides dark; top surface sand+sea. Cut cross-section: sides show layered strata (dark). Use box with top plane? Make base box 70x6x50, top sand plane and sea plane.
+
+Let's write code. Ensure no external images. Use canvas textures for sprites.
+
+Audio: noise buffer + lowpass, gain; wind via filtered noise; start on click.
+
+Grain: overlay canvas with random noise each frame? cheap: CSS background with repeating noise via canvas generated once, opacity 0.05, animate by shifting? Use small canvas 128x128 noise, CSS animation opacity. Fine.
+
+Write final HTML.

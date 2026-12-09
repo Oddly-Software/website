@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<title>Real-Time Navier-Stokes (Jos Stam style)</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d0d12;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  canvas{width:min(90vmin,640px);height:min(90vmin,640px);image-rendering:pixelated;border:1px solid #333;cursor:crosshair}
+  .hint{position:fixed;bottom:8px;color:#888;font:12px monospace}
+</style>
+</head>
+<body>
+<canvas id="c" width="128" height="128"></canvas>
+<div class="hint">Click / drag to inject dye &amp; velocity</div>
+<script>
+const W=128,H=128;
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const img=ctx.createImageData(W,H);
+
+const vx=new Float32Array(W*H), vy=new Float32Array(W*H);
+const u=new Float32Array(W*H), v=new Float32Array(W*H);
+const dye=new Float32Array(W*H), dye2=new Float32Array(W*H);
+const p=new Float32Array(W*H), tmp=new Float32Array(W*H);
+
+const idx=(x,y)=>y*W+x;
+const clamp=(a,b,v)=>v<a?a:v>b?b:v;
+
+function sample(arr,x,y){
+  x=clamp(0,W-1.001,x); y=clamp(0,H-1.001,y);
+  const x0=Math.floor(x), y0=Math.floor(y);
+  const fx=x-x0, fy=y-y0;
+  const i=idx(x0,y0);
+  const a=arr[i]*(1-fx)+arr[i+1]*fx;
+  const b=arr[i+W]*(1-fx)+arr[i+W+1]*fx;
+  return a*(1-fy)+b*fy;
+}
+
+function advect(dst,src,vx,vy,dt){
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=idx(x,y);
+    dst[i]=sample(src,x-vx[i]*dt,y-vy[i]*dt);
+  }
+}
+
+function step(){
+  // dye advection
+  advect(dye2,dye,vx,vy,1);
+  // velocity advection
+  advect(u,vx,vx,vy,1);
+  advect(v,vy,vx,vy,1);
+  // vorticity confinement
+  const eps=0.08;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+    const i=idx(x,y);
+    const vort=(v[idx(x+1,y)]-v[idx(x-1,y)])-(u[idx(x,y+1)]-u[idx(x,y-1)]);
+    u[i]+=eps*vort*(-v[i]);
+    v[i]+=eps*vort*(u[i]);
+  }
+  // pressure solve
+  for(let k=0;k<24;k++){
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+      const i=idx(x,y);
+      const div=(u[idx(x+1,y)]-u[idx(x-1,y)])/2+(v[idx(x,y+1)]-v[idx(x,y-1)])/2;
+      tmp[i]=(p[idx(x-1,y)]+p[idx(x+1,y)]+p[idx(x,y-1)]+p[idx(x,y+1)]-div)/4;
+    }
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)p[idx(x,y)]=tmp[idx(x,y)];
+  }
+  // subtract pressure gradient
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+    const i=idx(x,y);
+    u[i]-=(p[idx(x+1,y)]-p[idx(x-1,y)])/2;
+    v[i]-=(p[idx(x,y+1)]-p[idx(x,y-1)])/2;
+  }
+  // damping
+  for(let i=0;i<W*H;i++){
+    vx[i]=u[i]*0.995; vy[i]=v[i]*0.995;
+    dye[i]=dye2[i]*0.985;
+  }
+}
+
+function render(){
+  const d=img.data;
+  for(let i=0;i<W*H;i++){
+    const t=clamp(dye[i],0,1);
+    // colorful dye: hue-ish gradient
+    const r=Math.floor(255*Math.sin(t*3.0+0.5)*t+40*t);
+    const g=Math.floor(255*t*Math.sin(t*2.0+1.0));
+    const b=Math.floor(255*t*Math.sin(t*4.0+2.0));
+    d[i*4]=clamp(r,0,255); d[i*4+1]=clamp(g,0,255); d[i*4+2]=clamp(b,0,255); d[i*4+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function inject(x,y,dx,dy){
+  const r=6;
+  for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+    const xx=x+i, yy=y+j;
+    if(xx<0||yy<0||xx>=W||yy>=H)continue;
+    const d2=i*i+j*j;
+    if(d2>r*r)continue;
+    const f=1-d2/(r*r);
+    const k=idx(xx,yy);
+    dye[k]=clamp(dye[k]+f,0,1);
+    vx[k]+=dx*f*0.6; vy[k]+=dy*f*0.6;
+  }
+}
+
+let last=null;
+function pos(e){
+  const r=canvas.getBoundingClientRect();
+  return {x:Math.floor((e.clientX-r.left)/r.width*W), y:Math.floor((e.clientY-r.top)/r.height*H)};
+}
+canvas.addEventListener('mousedown',e=>{last=pos(e);inject(last.x,last.y,0,0);});
+canvas.addEventListener('mousemove',e=>{
+  const p=pos(e);
+  if(last){
+    const dx=(p.x-last.x)*0.9, dy=(p.y-last.y)*0.9;
+    inject(p.x,p.y,dx,dy);
+    last=p;
+  }
+});
+canvas.addEventListener('mouseup',()=>last=null);
+canvas.addEventListener('mouseleave',()=>last=null);
+
+function loop(){
+  step(); render();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

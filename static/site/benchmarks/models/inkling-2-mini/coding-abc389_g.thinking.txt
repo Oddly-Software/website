@@ -1,0 +1,151 @@
+We need answer problem. Need craft algorithm. Let's reason thoroughly.
+
+Problem: Given even N and prime P. For M from N-1 to N(N-1)/2, count undirected connected simple graphs on N labeled vertices with M edges such that number of vertices whose shortest distance from vertex 1 is even equals number whose shortest distance from vertex 1 is odd. Mod P.
+
+Need N<=30, M range ~ up to 435 edges. Prime 1e8..1e9. Need exact count mod P.
+
+We need count connected graphs with M edges and balanced parity of distances from vertex 1.
+
+Total graphs with M edges: choose edges among E. Connected count can be via inclusion-exclusion. Need condition on shortest distances from vertex1. Since graph connected, all vertices reachable.
+
+Observation: In a connected graph, shortest distance parity from vertex1 yields a 2-coloring (parity set). Vertices with even distance form a proper? Not necessarily no edges within same parity? Actually any edge connects vertices whose distances parity differ if it's a shortest path? But in a general graph, distance parity is a function d(v)=min distance mod2. If there is an edge between two vertices with same parity, that doesn't directly violate distance; e.g. parity even vertices could be connected by edge, then both distance equal? Let's analyze: if edge (u,v), then |d(u)-d(v)|<=1 by triangle inequality, so d(u),d(v) differ by exactly 1? Since distances are integers, triangle inequality d(v) <= d(u)+1 and d(u) <= d(v)+1, so |d(u)-d(v)|<=1. They could be equal? If d(u)=d(v)=k, edge u-v gives both distance <= k (equal k anyway) and d difference 0 allowed. Wait triangle inequality only says differ <=1, not exactly 1. Edge between same distances possible (e.g. tree with two neighbors at distance 1 connected). Then parity same. So condition count even d == count odd d. Since N even, balanced means exactly N/2 even-distance vertices and N/2 odd-distance vertices. Including vertex1 has distance 0 even, so among remaining N-1 vertices, need (N/2 -1) even and N/2 odd.
+
+Need connected graph count by M and balanced. Constraints moderate. Need derive enumeration feasible.
+
+N=30, M up to 435. Number connected graphs with 30 vertices and M edges could be huge but modulo. Need algorithm efficient.
+
+Potential approach: enumerate over parity labels of vertices? Let S = set of odd-distance vertices (size N/2). Vertex1 even fixed. Need count connected graphs where actual shortest distance parity from 1 equals given labeling (even for all vertices not in S, odd for all in S), and then sum over S of size N/2 containing? Vertex1 even, S size N/2 excludes 1. For a fixed S (size m=N/2), count graphs on N vertices with M edges, connected, such that parity of distance from 1 to vertex v = 1 iff v in S. Need sum mod P.
+
+How to count such graphs? Constraints on distances: For every vertex v, shortest path parity fixed. Conditions:
+- For v=1, distance 0.
+- For odd vertices v in S, distance odd: any path from 1 to v has odd length; shortest is odd. Equivalently there is an odd path, and no even path (including length 0? v≠1). For even vertices x not in S, shortest even: exists even path and no odd path. Since connected, exists path. Need distinguish even/odd shortest.
+But counting graphs satisfying exact parity of shortest paths for all vertices maybe complex.
+
+Alternative use generating functions and matrix-tree? Need exact count.
+
+N=30, could do DP over subsets for connected graphs with bounded? M range ~ O(N^2), count modulo. State includes set of vertices with parity? Maybe exponential 2^30 (~1e9) not feasible but maybe with structural simplification.
+
+Let's look for known problem. Count connected graphs with parity balanced distances from vertex 1. Could use exponential generating? Labeled graphs. Need modulo P. N≤30 suggests maybe O(3^N) or O(N * 2^N) feasible with optimized code? N=30, 2^30 = 1.07e9 too high; 3^30 huge. Need smarter.
+
+Let's examine structural characterization of shortest-distance parity in a connected graph. In a connected undirected graph, distance parity from vertex1 gives a 2-coloring of the graph? Is it a proper coloring of the square? Edges always connect opposite parity of distance? Wait check counterexample: tree root1, children a,b at distance1, edge a-b (cycle). distance from 1 to a =1 (could also via b? a-b-1 length2? no 2), b=1. Edge a-b same parity distances (1,1). So parity of shortest distance is not proper coloring of original graph. But maybe distance parity equals color in graph G^2? Edges connect same parity allowed, opposite allowed; triangle inequality only says adjacent distances differ by at most 1, so parity can be same or opposite. Need condition global.
+
+Could use all-pairs shortest paths; counting exact parities hard.
+
+Maybe there's a known formula using connected graphs and depth? Let's search memory (without internet): AtCoder? Constraints N≤30 prime ~1e8. Question from maybe Japanese contest. Need count modulo P. For M range. There might be a trick: In any connected graph, number of odd-distance vertices equals number of even-distance vertices iff ... total vertices even and? Since graph connected, distance parity count maybe equal to something related to number of odd cycles? Hmm.
+
+Let's explore parity property. Let f(v)=dist(1,v) mod2. In connected graph, the sum over vertices of (-1)^{dist(1,v)} = (#even - #odd). Need equal => sum =0. Maybe related to eigenvectors of adjacency? Counting graphs with a balance invariant can use transfer matrix over subsets? There may be bijection via complement? Need count by edges.
+
+Since N≤30, maybe O(2^N poly(N)) with subset DP for connectedness and parity? Let's think.
+
+Graph labeled fixed vertex1. We need enumerate connected graphs with M edges satisfying balanced. This is essentially # labeled connected graphs with an additional invariant. Could use inclusion-exclusion over partitions? Since N=30, 2^(N-1) ~5e8 too much but maybe with meet-in-middle for balanced? Let's estimate.
+
+Total labeled graphs with N=30, M up to 435 huge (choose 435 among 435? actually E=435, M range 30..435 width 406; states by edges up to 435. Number graphs enormous but count via DP over subsets maybe possible.
+
+Maybe there is an algebraic trick: For fixed N and M, connected undirected graphs with balanced distances from vertex1. Generating function by edge count modulo prime can be computed via exponential formula? Need exact count for each M. Connected graphs labeled: use recurrence with rooted tree? Number of connected graphs by edges can be computed via inclusion-exclusion (for each M) mod P using subsets: f(S,t) etc. Need add constraint involving distances from vertex1.
+
+Possible approach: DP over subsets of vertices for connectivity (standard) with edge count, while tracking something for parity distances. But distance parity depends on paths not just subset connectivity.
+
+Maybe use minimum mean? Let's focus.
+
+Condition: #even shortest distances = #odd shortest distances = N/2. In a connected graph, the set O of odd vertices size N/2. Consider graph G. Does parity of shortest distance uniquely determine the set O? Yes. Need count graphs whose distance-parity set from 1 equals O (size N/2). For fixed O, can we count via minimal edge constraints?
+
+For all vertices, distance parity fixed. Equivalent:
+1. There exists a path from 1 to each vertex v with length parity f(v).
+2. There is no path from 1 to v with parity opposite f(v).
+Because if there is any path (connected), distance is shortest; parity of shortest = parity of minimal-length path. No path with opposite parity implies all paths to v have parity f(v)? Actually if no path of opposite parity exists, then every path to v has parity f(v) (since can't be other). Then shortest parity f(v). Conversely if shortest parity f(v), there is path parity f(v), but opposite parity may exist with longer length; then distance remains f(v), so condition fails. So fixed distance parity requires: for every vertex v, all paths from 1 to v have same parity as f(v). Is that true? If there is a path of opposite parity of longer length, shortest is even but there exists odd path; allowed for graph (distances can be in cycle example? root1 connected to a distance3, there might be alternative path length5 odd, distance3 odd, parity same; opposite parity path would length even: e.g. simple cycle? In general, if distance parity =0, shortest path even. Could there be odd path? Yes: tree with root distance0, vertex at distance2, odd cycle? Example root1-a-b-c, root1-d-e-c maybe length3 to c vs length3? Opposite parity possible if odd cycle somewhere accessible. E.g. root1 connected to a and b with path to c even? Let's construct: root1-x-c length2 (c even), and cycle root1-y-z-w-c length4 even? Not. For c distance2 even, an odd path root1-y-c length3 implies distance≤? Could be and still distance2 even? distance would be ≤3 but could be min(2,3)=2; yes distance parity even despite odd path existence. Example edges root1-x-c (len2), root1-y-z-c (len3). shortest to c=2 even; odd path exists. Then fixed distance parity even can coexist with odd path. So not all paths same parity. Good.
+
+Need impose no shorter opposite parity? Precisely for fixed f(v): minimal path parity = f(v). Means: exists path parity f(v), and no path parity 1-f(v) of length < (minimal even?) hmm. Could be no opposite parity path at all OR opposite path length > shortest. The condition only says parity of minimum length. Complex for counting.
+
+Maybe because N is small (≤30) and even, use exhaustive generation of connected graphs with M edges via pruning? Number of connected graphs with N=30 and ~M edges too many? Let's estimate: total graphs with 30 vertices and 100 edges: C(435,100) huge (~e160). Not feasible. Need formula/DP.
+
+Let's search memory of formulas for connected graphs with N fixed and edges M: number can be computed by inclusion-exclusion: connected(M) = C(E,M) - sum_{S} ... via recurrence for disconnected. For balanced condition maybe use total connected and split by something? Need exact distribution of #even/#odd distances.
+
+Let's define for fixed ordering? Labeled vertices, vertex1 fixed. We can classify connected graphs by distance parity pattern to vertex1. Maybe the balanced condition (equal counts) maybe equivalent to graph has a bipartition? No.
+
+Let's enumerate fixed parity set O (size N/2). Count connected graphs with M edges where all odd-distance vertices form exactly O. This resembles "G-labeled graphs with given eccentricity parities". Could be counted via adjacency matrix and minimal polynomial? 
+
+Another angle: Since N≤30 but maybe number of balanced graphs per M not too huge? No.
+
+Could use Burnside/generating: assign variables to edges modulo x. Balanced count = (total connected graphs with M edges + sum over connected graphs (-1)^{#odd distances?}) /2? Condition #even=#odd of distance parity. Let D = #even - #odd = N - 2*#odd. Balanced D=0. Maybe D mod2? Since N even, balanced implies #odd=N/2. We could compute distribution of #odd mod? Actually only need D=0. We can use Fourier inversion: sum over connected graphs [D=0] = (1/2) [total + sum (-1)^?]? D= N -2r, where r=#odd distances. D=0 iff r=N/2. Relate to character depending on r mod? Let q = sum_v (-1)^{dist(1,v)} = N - 2r (D). D=0 iff q=0. Need count q=0. Could compute total q maybe via something. Distribution of q has values even integers from -N to N. Fourier transform over j mod? q is sum roots of unity weights (-1)^{dist}. Not multiplicative simple.
+
+Maybe use polynomial P_G(x)=prod? Since q is sum over vertices of weights depending on distances. Counting graphs with q=0 maybe via dynamic programming over subsets with matrix? no.
+
+N=30, M range maybe use brute force over connected graphs? no.
+
+Let's consider using adjacency matrix eigenvalues? Distance parity not determined by simple invariant.
+
+Alternate: maybe in a connected graph, number of vertices at even distance from 1 is always odd? Vertex1 even and parity toggles along paths; no parity invariant? Let's test small: tree root1 with two leaves: distances: 0,1,1 => even count1 odd count2 not balanced (N3 odd not allowed). N=4 tree root with three leaves: even1 odd3 (not balanced); star K1,3 same. Path 1-2-3-4 distances 0,1,2,3: even2 odd2 balanced. Path balanced. Cycle C4 distances 0,1,2,1: even2 odd2 balanced. Many.
+
+Maybe balanced iff graph has an edge-coloring? Not.
+
+Need exact N=30 feasible. Let's search memory: There is known result: In any connected graph, parity of number of vertices with even distance from a vertex equals parity of number of edges? Let's derive. For a connected graph, let E =? Maybe q = sum (-1)^{dist}. Using random walk, parity of distance relates to bipartition of graph? Not invariant.
+
+Let's brute for small to see patterns maybe. But need algorithm.
+
+Could implement dynamic programming over subsets of remaining odd-distance vertices? Maybe distance parity set O can be reconstructed from graph; counting graphs with exact set O maybe possible via graph constraints of shortest paths.
+
+For a fixed O, define desired distance parity f[v]. There may be a lower bound on edge count. The minimal connected graph with that parity set is a shortest-path tree? If we choose a spanning tree T, its root-to-v distance parity maybe not match f. Need enough edges.
+
+Counting exact parity sets over graphs might be done by edge subset DP? Hmm.
+
+Given N small (30), O(2^N * M) maybe plausible if optimized? 2^30 too high, but perhaps sum over parity set O of size N/2: number of S = C(29,N/2) = C(29,15) ~0.32e9 for N=30! Actually C(29,15) ~ (29!/(15!14!)) ~? 29 choose 14 ~0.43e9. Too high, but maybe those graphs distribution can be computed by total sums rather than individual S? Need total over S.
+
+But maybe balanced condition exactly N/2; number of S large.
+
+Need discover formula. Let's search memory mentally: There is concept "distance-regular parity" and number of connected graphs with an even number of vertices at odd distance. It might be related to "automorphism group" no.
+
+Let's parse statement: For M = N-1,..., max, solve problem. Need output answers. This is complex. Maybe intended solution uses inclusion-exclusion/generating functions with graph Laplacian? N=30, prime 1e9. We need produce code. Need be correct.
+
+Could implement global DP by subsets over vertices for connected graphs and distances? Let's explore possible state.
+
+When building a connected graph by adding vertices and edges, distances from vertex1 can be updated. But exact parity of shortest distances to all vertices depends on paths; maintaining shortest distances to all vertices for each subset and edge count is heavy: state must include current set of vertices with distances parities maybe O(2^N) and M. 2^30*435 ~4.6e11 impossible. But maybe with balanced condition, number of distance parity sets is C(29,15) too large; intermediate states where prefix tree? Hmm.
+
+Alternative: exploit N=30 with clever enumeration over subsets for connectivity using inclusion-exclusion for connected graphs, and impose distance condition by choosing distances? Maybe use generating functions for "connected graph with all vertices at even distance"? There may be symmetry via edge parity.
+
+Let's derive some facts about distance parity in connected graph. For fixed reference vertex 1, define function f:V→{0,1}. Necessary conditions: Along any edge (u,v), f(v) ≠? From distance inequality, f(u), f(v) can equal or differ; no forbidden. But if choose a spanning tree rooted at1, its root-to-node distance parity gives some function g. Actual f can differ from g? Actual shortest may be less than tree path; parity can flip if tree distance parity differs from actual due to alternate path. But actual f is reachable.
+
+Maybe condition #even=#odd equivalent to product of? Let's use two-coloring of graph? In any graph, since vertex1 fixed, consider parity of distance mod2. There is a relation with number of odd cycles in each? Not.
+
+Counting via adjacency matrices and exponential generating functions: labeled connected graphs can be counted by (E(x) - isolated...) exponential formula. Need additional statistic t = sum_v x^{dist(1,v)}? At x=-1 gives q=0, but we need count q=0 not sum q. Fourier over q? q ranges even -N..N. We can enumerate distribution of q over all connected graphs via dynamic programming? q is a sum of ±1 depending on distances; depends on graph not just edge count. Maybe can compute distribution with generating function using matrix-tree theorem? For a given graph, q maybe related to determinant of (I - A?)? Let's see.
+
+Let w_v=(-1)^{dist(1,v)}. This is not linear function of edges.
+
+Could use computer in thinking? no actual code execution besides reasoning not tools. Need deliver. But can still reason.
+
+Maybe known theorem: total number of connected graphs on N labeled vertices with M edges whose vertices at even distance from 1 equal number at odd distance is coefficient in formula via "Klee?". Hard.
+
+Let's test sample values to infer formula? For N=4, counts by M 12,9,3,0. Total connected graphs on 4 vertices by edges: M=3: trees = 4^{4-2}=16 (Cayley). Balanced trees? path graphs (12) maybe balanced? Star 4 not; balanced=12 (path P4 labelings 4!/2=12? yes paths balanced 12) matches. M=4 connected graphs count? total connected labeled graphs on4 edges =? maybe 72? Balanced=9. plausible.
+
+Maybe there is a recurrence based on tree? Hard.
+
+Let's look for known enumeration: Connected graphs with fixed number of vertices at each distance from a vertex. Called "distance graphs". There are algorithms via generating functions with subsets but N=30 maybe feasible using DP over subsets of parity sets? Need q=0 only, perhaps we can enumerate over O? Need reduce fixed O count.
+
+Maybe use Markov chain/inclusion-exclusion over subsets of vertices for connected graphs and distances: For fixed O, graphs with exact f can be generated as sum over spanning trees with extra edges? All connected graphs with exact distances: choose a spanning tree (root at1) whose path parities maybe? If a connected graph has exact f, any spanning tree's root-to-v distances are ≥ actual distance and same parity? Tree path parity may differ from f (extra edges shorterify). Hard.
+
+Let's search memory from algorithms: Number of connected graphs with n vertices and m edges and with a given coloring (bichromatic) of parity relative to root. It resembles "partitions of graphs by connected components and cycles".
+
+Could use generating function over subsets with NP-hard? But constraints small maybe use simple brute force for N=10? Samples show N=10 counts. For N=30 need efficient enough.
+
+Maybe intended solutions rely on full enumeration over all graphs with M edges? 435 choose 30 tiny for low M but high M huge. However M range includes high; maybe connected graphs dense; symmetry? There are total connected counts for N=30 and M all values huge, cannot enumerate. Need modular recurrence.
+
+Consider dynamic programming for connected graphs by edges using subsets: standard 2^N O(N 2^N) with polynomial is okay for N=30? 2^30=1.07e9 times 30 ~3e10 too much in Python maybe borderline, but we can do connected counts by edges via inclusion-exclusion O(2^N) feasible in C? Python maybe not. Need better.
+
+But we need q=0 distribution. Could compute all-edge-count connected distribution via subset DP in Python? N=30, M=435: state (mask, M) too large (2^30*435) impossible.
+
+But maybe q balanced symmetry reduces: balanced graphs are equinumerous across M? sample N=4: 12,9,3,0. N=6: decrease. Not constant.
+
+Need exact for N=30. We need reliable algorithm. Perhaps allowed to use efficient meet-in-middle? Let's think of distance parity in connected graph as a property of unlabeled? Need sum over labeled graphs.
+
+Could use the fact vertex1 fixed and balanced: assign each vertex v≠1 label parity f(v) (0 for even,1 for odd). Number of balanced patterns = C(N-1,N/2-1)? Wait vertex1 even, need total even N/2, so among N-1 vertices need N/2-1 even (excluding 1? let's count: total even=N/2 includes vertex1 => remaining even=N/2-1, odd=N/2). patterns S odd size N/2 among N-1 = C(N-1,N/2). For N=30 C(29,15)=? huge ~0.46e9. Too many to enumerate, but maybe total over all patterns can be computed by a global transform (e.g. q=0 distribution via total over patterns) not individually.
+
+Need distribution of q over connected graphs. q = sum_v (-1)^{dist(1,v)}. Perhaps we can express sum_v (-1)^{dist} in terms of spanning subgraphs? Use matrix-forest theorem? For a given graph, distances from1 are defined by shortest path lengths. No simple global generating function.
+
+Maybe there is graph invariant: parity of distance from root = parity of length of shortest path; for a random graph, central binomial; still exact counts via enumeration of "distance parity sets" for N=30 maybe use known sequences? Could implement computational enumeration using branch-and-bound with pruning and N=30? Need pass.
+
+Let's search memory (internal): AtCoder ABC/ARC problem? Input N P, output for M. Sample outputs look like from AtCoder typical. Maybe intended solution: use inclusion–exclusion + generating functions and meet-in-middle with Bell polynomials? Let's see.
+
+The property "number of vertices whose shortest distance from vertex 1 is even equals number ... odd". For even N. Sum distances parity q=0. Could relate to "bipartite connected graphs"? In a bipartite graph, all edges connect opposite parity partitions, so distance parity from any vertex is constant on bipartition classes (not equal sizes necessarily). Balanced iff equal class sizes. Counting bipartite connected graphs with equal classes by M maybe easier? But q=0 includes non-bipartite.
+
+Maybe in any connected graph with q=0, it has a cut corresponding to odd-distance set of equal size N/2, but edges may cross same parity (within or across) arbitrary. Counting by shortest distances still hard.
+
+Could define variables y_v=±1 based on distance parity. Need enforce shortest parity. Perhaps use minimal spanning tree rooted at1 as certificate: In any connected graph, choose a shortest-path tree (BFS tree) from 1. The graph consists of a BFS tree T (rooted at1) plus additional edges. The distance parity f is induced by levels in BFS tree. If we fix T, adding extra edges does not change distances as long as all extra edges connect vertices whose levels differ by at most 1? Because an edge between levels differing by >1 could create shorter path and change distances/parity. Specifically in BFS tree (distances exact), any non-tree edge (u,v) must satisfy |d(u)-d(v)|≤1 (otherwise would yield shorter path to v/u). Extra edges connect same level (d equal) or adjacent levels, possibly creating cycles. Conversely, given BFS tree T and extra edges with |d(u)-d(v)|≤1, the BFS distances remain the tree distances? Need check: Extra edge between adjacent levels can create alternate path to a vertex of same? Suppose tree path to v length d. Extra edge u-v with d(u)=d(v)-1 yields path 1->u (d(u)) ->v length d(u)+1=d(v), not shorter. If d(u)=d(v)+1, path to v length d(v)+? 1->u length d(v)+1 then to v length d(v)+2 not shorter; alternative to u via v length d(v)+1 same as tree. So not shorter. Extra edge same level yields cycle, not shorter. Extra edge level differ by 1 not shorter. Extra edge level differ 0 also not. Extra edge Δlevel≥2 would violate BFS exact (tree not shortest). Thus exact distance parity f is equivalent to: There exists a spanning tree rooted at1

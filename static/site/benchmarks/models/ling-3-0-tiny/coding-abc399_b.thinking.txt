@@ -1,0 +1,103 @@
+Let me analyze the problem:
+
+1. We have N people with scores P_i
+2. We need to determine ranks by repeatedly finding the maximum score among remaining people, assigning that rank to all people with that score, then incrementing the rank counter by the number of people with that score.
+
+Algorithm:
+- Start with r = 1
+- While there are undetermined people:
+  - Find max score among undetermined people
+  - Find all people with that max score
+  - Assign rank r to all those people
+  - Increment r by the count of people with max score
+- Output the rank for each person
+
+Let me implement this:
+
+```python
+N = int(input())
+P = list(map(int, input().split()))
+
+rank = [0] * N
+r = 1
+
+# Create list of (score, index) pairs
+people = [(P[i], i) for i in range(N)]
+
+while any(rank[i] == 0 for i in range(N)):
+    # Find max score among undetermined people
+    max_score = max(P[i] for i in range(N) if rank[i] == 0)
+    # Find all people with that score
+    count = sum(1 for i in range(N) if rank[i] == 0 and P[i] == max_score)
+    # Assign rank
+    for i in range(N):
+        if rank[i] == 0 and P[i] == max_score:
+            rank[i] = r
+    # Increment rank
+    r += count
+
+for i in range(N):
+    print(rank[i])
+```
+
+Wait, let me trace through the first example:
+N=4, P=[3, 12, 9, 9]
+
+People: (3,0), (12,1), (9,2), (9,3)
+
+Iteration 1: r=1, max among undetermined is 12. Count of score 12: 1 (person 1). Assign rank 1 to person 1. r becomes 2.
+Iteration 2: r=2, max among undetermined is 9. Count of score 9: 2 (persons 2,3). Assign rank 2 to persons 2,3. r becomes 4.
+Iteration 3: r=4, max among undetermined is 3. Count of score 3: 1 (person 0). Assign rank 4 to person 0. r becomes 5.
+
+Output: 4, 1, 2, 2 ✓
+
+Second example: N=3, P=[3,9,6]
+People: (3,0), (9,1), (6,2)
+
+Iteration 1: r=1, max is 9. Count: 1. Assign rank 1 to person 1. r=2.
+Iteration 2: r=2, max is 6. Count: 1. Assign rank 2 to person 2. r=3.
+Iteration 3: r=3, max is 3. Count: 1. Assign rank 3 to person 0. r=4.
+
+Output: 3, 1, 2 ✓
+
+Third example: N=4, P=[100,100,100,100]
+All have same score.
+Iteration 1: r=1, max=100. Count=4. Assign rank 1 to all. r=5.
+Output: 1,1,1,1 ✓
+
+Fourth example: N=8, P=[87,87,87,88,41,38,41,38]
+
+Iteration 1: r=1, max=88. Count=1 (person 3). Assign rank 1. r=2.
+Iteration 2: r=2, max among remaining: 87. Count=3. Assign rank 2. r=5.
+Iteration 3: r=5, max=41. Count=2. Assign rank 5. r=7.
+Iteration 4: r=7, max=38. Count=2. Assign rank 7. r=9.
+
+Output: 2,2,2,1,5,7,5,7 ✓
+
+The algorithm works correctly. Let me refine the code a bit for efficiency.
+
+Actually, I can make this cleaner:
+
+```python
+N = int(input())
+P = list(map(int, input().split()))
+
+rank = [0] * N
+r = 1
+
+while any(rank[i] == 0 for i in range(N)):
+    max_score = max(P[i] for i in range(N) if rank[i] == 0)
+    count = sum(1 for i in range(N) if rank[i] == 0 and P[i] == max_score)
+    for i in range(N):
+        if rank[i] == 0 and P[i] == max_score:
+            rank[i] = r
+    r += count
+
+for i in range(N):
+    print(rank[i])
+```
+
+This should work. Let me also check if there's an edge case with N=1:
+P=[5], r=1, max=5, count=1, rank[0]=1, r=2. Output: 1 ✓
+
+Looks good. Let me write the final solution.

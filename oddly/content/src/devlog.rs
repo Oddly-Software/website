@@ -357,7 +357,7 @@ pub fn load_posts<'a>(
 ) -> Result<Vec<Post>, ContentError> {
     let mut posts: Vec<Post> = Vec::new();
     for (name, text) in files {
-        if !name.ends_with(".md") {
+        if name.contains('/') || !name.ends_with(".md") {
             continue;
         }
         let post = parse_post(name, text, known)?;
@@ -614,5 +614,20 @@ mod tests {
             tag_counts(&posts),
             [("art".to_owned(), 1), ("nup".to_owned(), 2)]
         );
+    }
+
+    #[test]
+    fn load_posts_ignores_html_and_subfolders() {
+        let posts = load_posts(
+            [
+                ("2026-01-02-a.md", POST),
+                ("2026-01-03-b.html", "not a post"),
+                ("sub/2026-01-04-c.md", "not a post"),
+            ],
+            KNOWN,
+            false,
+        )
+        .unwrap();
+        assert_eq!(posts.len(), 1);
     }
 }

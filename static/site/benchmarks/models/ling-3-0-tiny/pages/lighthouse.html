@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keeper's Lighthouse · Cape Wrath · 1867</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:monospace;overflow:hidden;user-select:none}
+#container{position:relative;display:inline-block}
+canvas{border:2px solid #3a4a6a;display:block}
+#ui{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;color:#d0d0d0;font-size:11px;line-height:1.5;padding:4px 6px}
+.panel{border:1px solid #3a4a6a;background:rgba(10,10,26,0.92);padding:3px 4px;margin:2px;font-size:10px}
+.title{font-size:12px;font-weight:bold;color:#ffd700;text-align:center;padding:1px}
+.callout{margin:1px 0}
+.leader{display:inline-block;width:36px;color:#ffd700}
+.status{font-size:10px}
+.log{max-height:70px;overflow-y:auto;font-size:9px}
+.controls{display:flex;gap:3px;align-items:center;padding:2px}
+.controls button{background:#2a2a4a;color:#c0c0c0;border:1px solid #4a4a6a;padding:1px 5px;font-size:9px;cursor:pointer}
+.controls button:hover{background:#3a3a5a}
+input[type=range]{width:100px;accent-color:#ffd700}
+#timeline{width:100%;height:10px;background:#1a1a3a;border:1px solid #3a4a6a;position:relative;margin-top:3px}
+#timeline-fill{position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(90deg,#ffd700,#ff8c00)}
+#timeline-mark{position:absolute;top:0;width:2px;height:100%;background:#ffd700;pointer-events:none}
+#time-label{font-size:11px;text-align:center;color:#ffd700;margin-top:1px}
+</style>
+</head>
+<body>
+<div id="container">
+<canvas id="c"></canvas>
+<div id="ui">
+<div class="title">Keeper's Lighthouse · Cape Wrath · Founded 1867</div>
+<div class="panel" id="callouts">
+<div class="callout"><span class="leader">1</span> Floor 1 — Oil Store</div>
+<div class="callout"><span class="leader">2</span> Floor 2 — Keeper's Quarters</div>
+<div class="callout"><span class="leader">3</span> Floor 3 — Watch Room</div>
+<div class="callout"><span class="leader">4</span> Floor 4 — Lantern Room</div>
+<div class="callout"><span class="leader">S</span> Spiral Stair</div>
+</div>
+<div class="panel status">
+<div id="st-time">Time: 12:00</div>
+<div id="st-wind">Wind: 0.50</div>
+<div id="st-lamp">Lamp: ON</div>
+<div id="st-lens">Lens: 0.0 rev/s</div>
+<div id="st-pend">Pend: 0.0 rev/s</div>
+</div>
+<div class="panel log" id="log"><div id="log-msg">Waiting...</div></div>
+<div class="panel controls">
+<button id="btn-pause">⏸ PAUSE</button>
+<button id="btn-faster">FAST</button>
+<button id="btn-slower">SLOW</button>
+<span style="font-size:8px;color:#888">SPACE</span>
+<select id="speed-sel" style="background:#2a2a4a;color:#c0c0c0;border:1px solid #4a4a6a;font-size:9px;padding:1px">
+<option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option>
+</select>
+</div>
+<div class="panel" id="tl">
+<div id="tl-fill"></div>
+<div id="tl-mark"></div>
+<div id="tl-label">12:00</div>
+</div>
+</div>
+</div>
+<script>
+// ==================== Seeded PRNG ====================
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^(a>>>15),1|a);t=t+Math.imul(t^(t>>>7),61|t)^t;return((t^(t>>>14))>>>0)/4294967296}}
+function createRNG(seed){return mulberry32(seed|0)}
+
+// ==================== Canvas Setup ====================
+const C = document.getElementById('c');
+const X = C.getContext('2d');
+const W=480,H=270,SC=2;
+C.width=W*SC;C.height=H*SC;
+X.scale(SC,SC);
+const F=W;
+
+// ==================== Palette ====================
+const P={
+  dk:'#1a1a2e',dk2:'#1e1e3a',dk3:'#0a0a1e',
+  skyd:'#e8c080',skyd2:'#d4a860',skyf:'#d4d4b8',skyn:'#0a0a1e',
+  sun:'#ffd700',sunh:'#ff8c00',moon:'#f0f0f0',star:'#fff',
+  wtr:'#1a3a5a',wtr2:'#0a1a3a',wtr3:'#0a2a4a',foam:'#c0d0e0',
+  rock:'#3a3a3a',rockL:'#5a5a5a',rockD:'#2a2a2a',
+  lWall:'#4a4a4a',lWallL:'#6a6a6a',lWallD:'#3a3a3a',
+  int:'#1a1a2e',intL:'#2a2a4e',intD:'#15152a',
+  fire:'#ff4400',fireG:'#ff8800',fireBB:'#ffcc00',
+  lamp:'#ffff88',lampG:'#ffffff',
+  oil:'#8b6914',oilD:'#6b4a10',
+  metal:'#c0c0c0',metalD:'#808080',
+  glass:'#88ccff',
+  wood:'#8b6914',woodD:'#6b4a10',
+  cut:'#5a5a5a',cutD:'#3a3a3a',
+  ground:'#2a2a2a',groundL:'#4a4a4a',
+  stone:'#5a5a5a',stoneL:'#7a7a7a',
+  cloud:'#b0a890',cloudD:'#908870',
+  skyTop:'#2a2a4a',skyBot:'#8a6a3a',
+};
+
+// ==================== State ====================
+let rng=rng=createRNG(42);
+let time=12; // hours 0-24
+let paused=false;
+let spd=2;
+let wind=0.5;
+let lensR=0;
+let pendA=0;
+let keeperX=0;
+let keeperY=0;
+let keeperState='walk';
+let keeperTargetX=0;
+let keeperTargetY=0;
+let logMsg='';
+let lampState='on';
+let lensRot=0;
+let gearT1=0,gearT2=0,gearT3=0,gearT4=0;
+let driveY=0;
+let prevTime=time;
+let lastTime=0;
+let animT=0;
+let frameCount=0;
+let logTimer=0;
+
+// ==================== Helpers ====================
+function hex(r,g,b){return '#'+(1<<24|r<<16|g<<8|b).toString(16).padStart(6,'0')}
+function lerp(a,b,t){return a+(b-a)*t}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+function rand(){return rng()*1}
+function randInt(lo,hi){return Math.floor(rng()*(hi-lo+1))+lo}
+function lerpAngle(a,b,t){return a+(b-a)*t}
+function h2r(h){return h/360}
+function r2h(r,g,b){return '#'+(1<<24|r<<16|g<<8|b).toString(16).padStart(6,'0')}
+function rgba(r,g,b,a){return 'rgba('+r+','+g+','+b+','+a+')'}
+function setRGBA(c,r,g,b,a){c.fillStyle=rgba(r,g,b,a);}
+
+// ==================== Day/Night ====================
+function getSkyColor(t){
+  // t in [0,24]
+  let h=h2r(t);
+  let r,g,b;
+  if(h>=5 && h<6){ // dawn
+    let s=clamp((h-5)/1,0,1);
+    r=lerp(200,235,s);g=lerp(160,180,s);b=lerp(60,80,s);
+  } else if(h>=6 && h<18){ // day
+    let s=clamp((h-6)/12,0,1);
+    r=lerp(200,235,s);g=lerp(180,220,s);b=lerp(60,80,s);
+  } else if(h>=18 && h<21){ // dusk
+    let s=clamp((h-18)/3,0,1);
+    r=lerp(235,180,s);g=lerp(220,150,s);b=lerp(80,30,s);
+  } else { // night
+    let s=clamp((h-21)/3,0,1);
+    r=lerp(180,10,s);g=lerp(150,8,s);b=lerp(30,5,s);
+  }
+  return{r:Math.round(r),g:Math.round(g),b:Math.round(b)};
+}
+
+function getSkyR(){
+  let t=(time-6)/24;
+  return Math.sin(t*Math.PI); // 0 at dawn, 1 at noon, 0 at dusk, -1 at night
+}
+
+function getSkyColor2(t){
+  let h=h2r(t);
+  let r,g,b;
+  if(h>=21||h<5){ // night
+    let s=(h<5?h/5:h-21)/3;
+    r=lerp(10,80,s);g=lerp(5,10,s);b=lerp(10,20,s);
+  } else if(h>=5&&h<6){ // dawn
+    let s=(h-5)/1;
+    r=lerp(200,235,s);g=lerp(160,180,s);b=lerp(60,80,s);
+  } else if(h>=6&&h<18){ // day
+    r=235;g=220;b=80;
+  } else if(h>=18&&h<21){ // dusk
+    let s=(h-18)/3;
+    r=lerp(235,180,s);g=lerp(220,150,s);b=lerp(80,30,s);
+  } else { // night
+    let s=(h-21)/3;
+    r=lerp(180,10,s);g=lerp(150,8,s);b=lerp(30,5,s);
+  }
+  return{Math.round(r),Math.round(g),Math.round(b)};
+}
+
+// ==================== Drawing ====================
+function drawSky(){
+  let t=time;
+  let h=h2r(t);
+  let c;
+  if(h>=5&&h<6){ // dawn
+    let s=clamp((h-5)/1,0,1);
+    c={r:Math.round(lerp(200,235,s)),g:Math.round(lerp(160,180,s)),b:Math.round(lerp(60,80,s))};
+  } else if(h>=6&&h<18){ // day
+    c={r:235,g:220,b:80};
+  } else if(h>=18&&h<21){ // dusk
+    let s=clamp((h-18)/3,0,1);
+    c={r:Math.round(lerp(235,180,s)),g:Math.round(lerp(220,150,s)),b:Math.round(lerp(80,30,s))};
+  } else { // night
+    let s=clamp((h-21)/3,0,1);
+    c={r:Math.round(lerp(180,10,s)),g:Math.round(lerp(150,8,s)),b:Math.round(lerp(30,5,s))};
+  }
+  // sky gradient
+  for(let y=0;y<H;y++){
+    let sy=lerp(0,H,y/H);
+    let sr=lerp(c.r,c.r,sy/H);
+    let sg=lerp(c.g,c.g,sy/H);
+    let sb=lerp(c.b,c.b,sy/H);
+    X.fillStyle=rgba(Math.round(sr),Math.round(sg),Math.round(sb),1);
+    X.fillRect(0,y,F,1);
+  }
+  // sun/moon
+  let sunY=20+Math.sin(h*Math.PI/12)*180;
+  let moonY=10+Math.sin((h+6)*Math.PI/12)*180;
+  // sun
+  if(h>=6&&h<18){
+    let sx=240+Math.sin(h*Math.PI/12)*100;
+    let sy=20+Math.sin(h*Math.PI/12)*180;
+    // sun glow
+    let sgX=X.createRadialGradient(sx,sy,5,sx,sy,20);
+    sgX.addColorStop(0,'rgba(255,215,0,0.8)');
+    sgX.addColorStop(1,'rgba(255,215,0,0)');
+    X.fillStyle=sgX;
+    X.fillRect(sx-20,sy-20,40,40);
+    // sun disk
+    X.fillStyle='#ffd700';
+    X.beginPath();X.arc(sx,sy,4,0,Math.PI*2);X.fill();
+  }
+  // moon
+  if(h>=18&&h<21||h<5){
+    let mx=240+Math.sin((h+6)*Math.PI/12)*100;
+    let my=20+Math.sin((h+6)*Math.PI/12)*180;
+    let mG=X.createRadialGradient(mx,my,3,mx,my,15);
+    mG.addColorStop(0,'rgba(240,240,240,0.5)');
+    mG.addColorStop(1,'rgba(240,240,240,0)');
+    X.fillStyle=mG;
+    X.fillRect(mx-15,my-15,30,30);
+    X.fillStyle='#f0f0f0';
+    X.beginPath();X.arc(mx,my,3,0,Math.PI*2);X.fill();
+  }
+}
+
+function drawStars(){
+  let t=time;
+  let h=h2r(t);
+  let starCount;
+  if(h>=21||h<5){
+    starCount=80;
+  } else if(h>=5&&h<6){
+    starCount=30;
+  } else if(h>=18&&h<21){
+    starCount=10;
+  } else {
+    starCount=5;
+  }
+  for(let i=0;i<starCount;i++){
+    let sx=(i*173+19)%F;
+    let sy=(i*281+37)%(H-30);
+    let brightness;
+    if(h>=21||h<5){
+      brightness=0.8;
+    } else if(h>=5&&h<6||h>=18&&h<21){
+      brightness=0.2+Math.sin(animT*0.1+i*0.7)*0.2;
+      brightness=clamp(brightness,0,1);
+    } else {
+      brightness=0.05;
+    }
+    if(brightness<0.1)continue;
+    let size=2;
+    X.fillStyle=rgba(255,255,255,Math.round(brightness*100));
+    X.fillRect(sx,sy,size,size);
+  }
+}
+
+function drawSea(){
+  let t=time;
+  let h=h2r(t);
+  let waveY=210;
+  // water
+  X.fillStyle=P.wtr;
+  X.fillRect(0,210,F,60);
+  // waves
+  for(let i=0;i<8;i++){
+    let wx=i*60;
+    let wy=215+Math.sin(animT*0.5+i)*2;
+    X.fillStyle=i%2===0?'#0a2a4a':'#0a3a5a';
+    X.fillRect(wx,wy,50,3);
+  }
+  // foam
+  let foamAlpha=0.5+Math.sin(animT*0.3)*0.3;
+  X.fillStyle=rgba(180,200,220,Math.round(foamAlpha*255));
+  for(let i=0;i<10;i++){
+    let fx=i*50;
+    let fy=216+Math.sin(animT*0.3+i)*2;
+    X.fillRect(fx,fy,2,1);
+  }
+  // rocks at bottom
+  X.fillStyle=P.rock;
+  X.fillRect(50,250,50,20);
+  X.fillStyle=P.rockL;
+  X.fillRect(55,250,40,15);
+  X.fillRect(180,252,50,20);
+  X.fillStyle=P.rockL;
+  X.fillRect(185,252,45,15);
+  X.fillRect(300,250,60,20);
+  X.fillStyle=P.rockL;
+  X.fillRect(305,250,50,15);
+  X.fillStyle=P.rockD;
+  X.fillRect(340,250,20,20);
+  // moon reflection
+  if(h>=21||h<5){
+    let mx=240+Math.sin((time+6)*Math.PI/12)*100;
+    let my=220+Math.sin((time+6)*Math.PI/12)*180;
+    X.fillStyle=rgba(240,240,240,0.15);
+    X.fillRect(mx,my,10,10);
+  }
+}
+
+function drawHeadland(){
+  // distant headland
+  X.fillStyle=P.rock;
+  X.fillRect(30,50,60,50);
+  X.fillStyle=P.rockL;
+  X.fillRect(35,55,50,40);
+  X.fillRect(80,60,60,50);
+  X.fillStyle=P.rockD;
+  X.fillRect(85,65,50,40);
+}
+
+function drawLighthouse(){
+  // back wall
+  X.fillStyle=P.lWall;
+  X.fillRect(110,0,260,240);
+  X.fillStyle=P.lWallL;
+  X.fillRect(110,0,3,240);
+  // left wall
+  X.fillStyle=P.lWall;
+  X.fillRect(110,0,20,240);
+  X.fillStyle=P.lWallL;
+  X.fillRect(110,0,3,240);
+  // right wall
+  X.fillStyle=P.lWall;
+  X.fillRect(350,0,20,240);
+  X.fillStyle=P.lWallL;
+  X.fillRect(350,0,3,240);
+  
+  // interior (cutaway)
+  X.fillStyle=P.int;
+  X.fillRect(130,0,220,240);
+  
+  // cut edge (wall thickness)
+  X.fillStyle=P.cut;
+  X.fillRect(130,0,3,240);
+  X.fillRect(347,0,3,240);
+  // top/bottom edges
+  X.fillStyle=P.lWallD;
+  X.fillRect(110,0,3,5);
+  X.fillRect(110,235,3,5);
+  X.fillRect(350,0,3,5);
+  X.fillRect(350,235,3,5);
+  
+  // interior details
+  drawFloorDetails();
+  
+  // spiral stair
+  drawSpiralStair();
+  
+  // mechanism area (Floor 3 - watch room)
+  drawMechanisms();
+  
+  // keeper
+  drawKeeper();
+}
+
+function drawFloorDetails(){
+  // Floor 1 - oil store
+  X.fillStyle=P.oil;
+  X.fillRect(150,10,30,15); // cask
+  X.fillRect(180,10,30,15); // cask
+  X.fillStyle=P.oilD;
+  X.fillRect(150,25,30,3); // shelf
+  X.fillRect(180,25,30,3); // shelf
+  
+  // Floor 2 - keeper's quarters
+  X.fillStyle=P.wood;
+  X.fillRect(150,35,30,40); // bed
+  X.fillStyle=P.oilD;
+  X.fillRect(150,35,30,3); // bed edge
+  X.fillStyle=P.wood;
+  X.fillRect(180,35,30,40);
+  // stove

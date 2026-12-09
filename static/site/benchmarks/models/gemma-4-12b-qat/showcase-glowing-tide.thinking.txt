@@ -1,0 +1,40 @@
+*   Theme: "THE GLOWING TIDE" - photorealistic 3D scene of a bioluminescent beach at night.
+    *   Technology: Three.js (single HTML file, no external assets like images/models).
+    *   Visual Style: Photorealistic, deep navy/black, electric blue bioluminescence, ACES filmic tone mapping, bloom, haze, film grain.
+    *   Key Elements:
+        *   Sky: Stars, Milky Way, airglow, no moon.
+        *   Waves: Choppy, breaking, glowing where disturbed (crest, foam, wash).
+        *   Sand: Wet, reflective, footprints with sparks.
+        *   Life: Fish trails, shooting stars, swaying grasses.
+        *   Camera: Floating diorama block, 45-degree angle, auto-rotate + user interaction.
+        *   Audio: Optional (Web Audio).
+    *   Constraints: No external textures/models, code-only, single file, high quality.
+
+    *   *Three.js* for the 3D engine.
+    *   *ShaderMaterial* for the water (crucial for the bioluminescence and wave physics).
+    *   *Post-processing* (UnrealBloomPass, FilmPass/ToneMapping) for the "glow" and "film" look.
+    *   *Geometry*: Plane for sand, Plane for water, Sphere/Points for stars, custom geometry for the "diorama" box.
+
+    *   *The Diorama:* A large box (transparent/wireframe or just a boundary) containing the beach.
+    *   *The Water:* A plane with a custom shader. The shader needs to calculate wave height (Gerstner waves or simple sine/cosine sums) and use the *derivative* of the height (slope/velocity) to determine the bioluminescence intensity.
+    *   *The Sand:* A plane with a slightly bumpy heightmap (procedural noise) and a reflective material.
+    *   *The Sky:* A large sphere or dome with a star field (points) and a procedural Milky Way (gradient/noise).
+    *   *Bioluminescence:* The shader will output a bright cyan/blue color based on the wave's movement.
+    *   *Reflections:* A simple reflection map or a second plane below the sand to catch the light.
+
+    *   *Water Shader:*
+        *   Vertex: Displacement based on time and position.
+        *   Fragment: Color = Base (Dark Navy) + (Motion * Intensity * Cyan).
+        *   Foam: If height > threshold, add white/blue foam.
+    *   *Sand:* Use a `MeshStandardMaterial` with high metalness/low roughness for the wet parts.
+    *   *Stars:* `BufferGeometry` with thousands of points.
+    *   *Shooting Stars:* A few moving points with a trail.
+
+    *   *Setup:* Scene, PerspectiveCamera, WebGLRenderer.
+    *   *Post-processing:* `EffectComposer`, `RenderPass`, `UnrealBloomPass`.
+    *   *Diorama:* A large cube that acts as the "container".
+    *   *Interaction:* `OrbitControls` (modified for the specific 45-degree/auto-rotate requirement).
+
+    *   *Issue:* How to make the water look "photorealistic" without textures?
+    *   *Solution:* Use high-quality procedural noise (Simplex or Perlin) inside the shader for the surface ripples.
+    *   *Issue:*

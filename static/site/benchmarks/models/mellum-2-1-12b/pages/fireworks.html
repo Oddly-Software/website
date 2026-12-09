@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fireworks Particle Simulator</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+    canvas {
+      display: block;
+    }
+    .controls {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.7);
+      padding: 10px;
+      border-radius: 5px;
+      z-index: 10;
+    }
+    button {
+      margin: 5px;
+      padding: 8px 12px;
+      background: #444;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <button id="firework">Firework</button>
+    <button id="explosion">Explosion</button>
+    <button id="attractor">Attractor</button>
+    <button id="repeller">Repeller</button>
+  </div>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let particles = [];
+    let effects = [];
+
+    class Particle {
+      constructor(x, y, type = 'normal') {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = (Math.random() - 0.5) * 4;
+        this.radius = Math.random() * 3 + 1;
+        this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+        this.life = 255;
+        this.decay = Math.random() * 3 + 1;
+        this.type = type;
+      }
+
+      update() {
+        // Apply effects
+        for (const effect of effects) {
+          if (effect.type === 'attractor') {
+            const dx = effect.x - this.x;
+            const dy = effect.y - this.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist > 0) {
+              const force = 0.5 / (dist * dist);
+              this.vx += dx * force;
+              this.vy += dy * force;
+            }
+          } else if (effect.type === 'repeller')

@@ -1,0 +1,1 @@
+Because each weight is limited to only three possible values, such as −1, 0, or 1, it can be stored in just 2 bits instead of full-precision floats. This also makes many weights zero, reducing the number of stored values and the overall file size.

@@ -6,7 +6,15 @@
       <ul>
         <li><a href="{{ nav.main.url }}"{% if nav.main.url == project.url %} aria-current="page"{% endif %}>Overview</a></li>
 {% for page in nav.pages %}
-        <li><a href="{{ page.url }}"{% if page.url == project.url %} aria-current="page"{% endif %}>{{ page.title }}</a></li>
+        <li><a href="{{ page.url }}"{% if page.url == project.url %} aria-current="page"{% endif %}>{{ page.title }}</a>
+{% if !page.children.is_empty() && page.url == side_open %}
+          <ul class="side-sub">
+{% for child in page.children %}
+            <li><a href="{{ child.url }}"{% if child.url == project.url %} aria-current="page"{% endif %}>{{ child.title }}</a></li>
+{% endfor %}
+          </ul>
+{% endif %}
+        </li>
 {% endfor %}
       </ul>
     </nav>

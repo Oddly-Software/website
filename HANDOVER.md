@@ -2,7 +2,7 @@
 
 Last updated 9 December 2026 (evening). Read this first, then `README.md`.
 
-**Start the next session with "Benchmarks: owner feedback to build" below.** It is the current focus; publishing (next steps 2 to 4) waits until it is done, unless the owner says otherwise.
+**Start the next session with the owner's review of the rebuilt Benchmarks pages** (see "Built 9 December 2026 (late evening)"), then publishing (next steps 2 to 4).
 
 ## Where things stand
 
@@ -65,7 +65,15 @@ The site at `oddly.oddsoul.net` is built but not published. The work is committe
 - **Prompt outputs (item 5):** web pages a model wrote are shown as a screenshot plus the source code in a fold-out box (not live). Include failed and cut-off answers (marked), the thinking text (fold-out), and the coding-test answers with pass or no-code. Models without saved answers get the plain line "Measured for speed and accuracy only; no test answers were recorded."
 - **What exists (helper inventory, 9 December 2026), under `llama-master/Testing/`:** Caveling: 9 showcase answers in `logs/cav-2-mini-20261208/D-cav-e0.1/results.json` (6 complete, glowing-tide and corvette cut, lighthouse empty), pages in `.../pages/*-caveling.*`, no screenshots yet. Inkling: `oddly-bench/showcase/inkling-2-mini/20261203-effort01/` (9 pages, raw and reasoning text, 18 PNG; lighthouse cut at 28k, a complete one in `20261204-lighthouse-64k/`) and quickset `oddly-bench/quickset/inkling-2-mini/20261204-first/` (6 of 11 pass). Ling 3.0 tiny: `logs/ling-tiny-20261209/ling-3.0-tiny/showcase/` (7 pages, 14 PNG, reasoning for all 9; falling-sand and spinning-balls produced no page) and `quickset/` (4 of 11). Mellum: `logs/v056-mellum-files-20261207/show-q5ks-*/results.json`, text only, cut at 768 tokens on 8 of 9 prompts, no thinking field. Gemma 4 12B QAT: `logs/u4-gemma12-helper-20261208/` (showcase answers empty, all cut; one merge-intervals chat question answered in `live/`). Bonsai 2.5 27B: two chat answers in `logs/u6-bonsai-decode-20261208/live-chat-reorder1.txt`. None for the other 7. About 8.4 MB in all.
 
-Suggested order: 1 (small), then questions for 3, 4 and 5 in one or two rounds, then 4 and 5 together (the model pages), then 2 (chart points link to those pages), then 3.
+### Built 9 December 2026 (late evening): items 2 to 5
+
+- **Site program:** pages can have child pages one folder down (`content/llama/benchmarks/<slug>.html` at `/llama/benchmarks/<slug>`), listed in the sidebar under their parent only while on it or a child. A page file may be `.html`: trusted HTML written only by our build script. The static files may include `.html` only for model-written pages under `static/site/benchmarks/models/*/pages/`; they are served with a locked-down policy (run their own code, load nothing from anywhere), also written into each file, and a test enforces both.
+- **Owner request, 9 December 2026:** each model page opens with a "See my work here!" banner linking every web page the model wrote (new tab, locked down). Pages that try to load an outside library (three.js from the internet) are marked "needs an outside library, so parts may not work here".
+- **Two scripts:** `tools/collect_benchmark_outputs.py --llama <llama-master>` copies answers, thinking and pages from the llama repo per the `outputs` list of each model in `tools/benchmarks.json`, takes missing screenshots with the llama repo's own tool, and writes `tools/benchmark_outputs.json`. Then `tools/build_benchmarks.py --models <models>` writes `content/llama/benchmarks.html` (cards with sort and filter, the linked accuracy chart with zooms under it and the key) and the 13 model pages. Answers and thinking load when their fold-out opens (`static/site/site.js`).
+- **Adapted from the mock-up:** the chart key sits under the chart, not beside it, because the text column is too narrow for both.
+- **Checked:** tests, clippy, export link check; Benchmarks page and Inkling's page rendered in Brave at 1280 px. **Not checked:** phone width, the model-written pages opening by hand, light mode.
+
+**Next:** owner review of the Benchmarks page and model pages; then publishing (next steps 2 to 4).
 
 ## Gotchas
 

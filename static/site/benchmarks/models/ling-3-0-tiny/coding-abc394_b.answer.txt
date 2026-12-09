@@ -1,0 +1,12 @@
+```python
+def main():
+    import sys
+    data = sys.stdin.read().splitlines()
+    n = int(data[0])
+    strings = data[1:n+1]
+    strings.sort(key=len)
+    print(''.join(strings))
+
+if __name__ == '__main__':
+    main()
+```

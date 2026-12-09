@@ -1,0 +1,368 @@
+We need to compute the final number of stones for each alien after N years, given that:
+
+- There are N aliens, indexed 1 to N.
+- Alien i has A_i stones initially and becomes an adult exactly i years later.
+- When someone becomes an adult, every adult at that time gives exactly one stone to the newly adult.
+- We need to compute the final number of stones for each alien after N years.
+
+The key observation: When alien i becomes an adult (at year i), the number of stones they receive is equal to the number of aliens who are already adults at that time. An alien j is an adult at year i if j >= i (since they become adult at year j, and they are adult for years i >= j). Wait, no. The alien i becomes adult exactly i years later. At year i, alien i becomes adult. At that time, which aliens are already adults? Aliens 1 through i-1 have become adults (since they become adult at years 1 through i-1). So the number of stones alien i receives at year i is (i-1). But wait, this is not the full story because the aliens might have accumulated stones over time.
+
+Actually, let's think about this more carefully. The process is:
+- At year i, alien i becomes adult.
+- At that time, every adult (i.e., aliens with index >= i) gives one stone to alien i.
+
+Wait, no. Let's re-read: "When someone becomes an adult on this planet, every adult who has at least one stone gives exactly one stone as a congratulatory gift to the alien who has just become an adult."
+
+So when alien i becomes adult, ALL adults give a stone to alien i. Who are the adults? Aliens who have already become adults, which are aliens 1 through i-1. So alien i receives i-1 stones at the moment they become adult (assuming all those i-1 aliens have at least one stone).
+
+But the aliens who haven't become adults yet don't give stones. And after alien i becomes adult, alien i becomes an adult and will later give stones to aliens j > i when they become adult.
+
+Also, there's a twist: the aliens who are adults (including alien i) can also give stones when they become adults. Wait, no, the rule is: "When someone becomes an adult on this planet, every adult who has at least one stone gives exactly one stone as a congratulatory gift to the alien who has just become an adult."
+
+So when alien i becomes adult, ALL aliens who are currently adults (including alien i? No, alien i just became adult, they are not yet an adult when they receive stones). So the adults are aliens 1 through i-1, and they each give one stone to alien i.
+
+So alien i receives (i-1) stones at the time they become adult, assuming all i-1 adults have at least one stone. But wait, if an adult has 0 stones, they don't give a stone.
+
+Actually, let me re-read: "every adult who has at least one stone gives exactly one stone". So an alien with 0 stones doesn't give.
+
+But here's the catch: aliens who are adults also give stones when they become adult. So when alien i becomes adult, aliens 1 through i-1 are adults and they each give a stone.
+
+Also, when alien j becomes adult, they receive stones from all adults j-1, j-2, ..., 1. But wait, they also might be giving stones to later aliens.
+
+Wait, I think I'm confusing the timing. Let's trace through the example:
+
+Initial: C = [5, 0, 9, 3] (1-indexed)
+
+Year 1: Alien 1 becomes adult.
+- Adults at year 1: alien 1? No, alien 1 just became adult, so they are not yet an adult for the purpose of giving stones.
+- Wait, is alien 1 an adult at the moment they become adult? The statement says "When someone becomes an adult... every adult who has at least one stone gives exactly one stone". The "adult" refers to those who are adults at that moment. At the moment alien 1 becomes adult, are there any other adults? No, alien 1 is just becoming adult. So no one gives.
+- So alien 1 gets 0 stones.
+- After year 1: C = [5, 0, 9, 3] (no change? Wait, let's check the example.)
+
+Actually, let me re-read the example trace:
+- Initially: (5, 0, 9, 3)
+- After 1 year: (5, 0, 9, 3)
+- After 2 years: (4, 1, 9, 3)
+- After 3 years: (3, 0, 11, 3)
+- After 4 years: (2, 0, 10, 5)
+
+So at year 2, alien 2 becomes adult.
+At that point, adults are alien 1. Alien 1 has 5 stones, so gives 1 stone to alien 2.
+Alien 2 receives 1 stone.
+Also, when alien 2 becomes adult, does alien 1 give a stone? Yes. So alien 2 gets 1 stone.
+And what about alien 2's own stones? They receive 1, so they go from 0 to 1.
+What about alien 1? At year 2, alien 1 was an adult, so they give 1 stone to alien 2. But do they also give stones when they become adult? When alien 1 became adult at year 1, they gave 0 stones (no one was adult yet).
+
+Now at year 2, what about the stones alien 1 gives? Alien 1 gave 1 stone to alien 2. So alien 1's stones decrease by 1: 5 -> 4.
+
+After year 2: (4, 1, 9, 3) - matches.
+
+After year 3, alien 3 becomes adult.
+Adults at year 3: alien 1 and alien 2.
+Alien 1 has 4 stones, gives 1 to alien 3.
+Alien 2 has 1 stone, gives 1 to alien 3.
+Alien 3 receives 2 stones. So alien 3's stones go from 9 to 11.
+Also, what about alien 1's and alien 2's stones?
+Alien 1 gives 1 stone to alien 3, so alien 1's stones go from 4 to 3.
+Alien 2 gives 1 stone to alien 3, so alien 2's stones go from 1 to 0.
+
+After year 3: (3, 0, 11, 3) - matches.
+
+After year 4, alien 4 becomes adult.
+Adults at year 4: alien 1, alien 2, alien 3.
+Alien 1 has 3 stones, gives 1 to alien 4.
+Alien 2 has 0 stones, doesn't give.
+Alien 3 has 11 stones, gives 1 to alien 4.
+Alien 4 receives 2 stones. Alien 4's stones go from 3 to 5.
+
+Also, alien 1 gives 1 to alien 4, so alien 1's stones go from 3 to 2.
+Alien 3 gives 1 to alien 4, so alien 3's stones go from 11 to 10.
+
+After year 4: (2, 0, 10, 5) - matches.
+
+So the rule is:
+When alien i becomes adult, every alien j with j < i who currently has at least one stone gives one stone to alien i.
+
+But also, when alien j becomes adult, it gives stones to aliens with index > j.
+
+So the process is:
+For each alien i from 1 to N:
+1. Alien i receives stones from all adults j < i who have at least 1 stone at the time alien i becomes adult.
+2. Alien i then becomes an adult and will give stones to aliens j > i.
+
+But wait, what about the timing of "when an alien becomes adult"? The process is sequential. At year i, alien i becomes adult. At that moment, all aliens 1 through i-1 are already adults. Each of them gives a stone to alien i, if they have at least one stone.
+
+So alien i gets a number of stones equal to the number of adults (j < i) with at least 1 stone at the time i becomes adult.
+
+Now, what happens to alien i's stones? They receive stones, but they also might give stones when they become adult.
+
+When alien i becomes adult, they give stones to aliens j > i. How many stones does alien i give? The number of aliens j > i that are adults at the time alien i becomes adult. But wait, alien i is just becoming adult, so the aliens j > i have not yet become adults. So alien i doesn't give any stones at the moment they become adult.
+
+Actually, wait. Let me re-read the rule: "When someone becomes an adult on this planet, every adult who has at least one stone gives exactly one stone as a congratulatory gift to the alien who has just become an adult."
+
+So the giving happens AT the moment of becoming adult. The aliens who give are the ones who were already adults. The alien who becomes adult receives from those adults. But the alien who becomes adult does NOT give stones at that moment, because they haven't become an adult yet.
+
+However, after becoming adult, they can give stones to later aliens when those aliens become adult. So when alien i becomes adult, they are now an adult. When alien j (j > i) becomes adult later, alien i (who is already an adult) will give a stone to alien j, provided alien i has at least one stone at that time.
+
+So the process is:
+For i from 1 to N:
+1. Alien i receives (i-1) stones if all i-1 adults have at least 1 stone? No, they receive a stone only from adults who have at least 1 stone.
+
+But actually, the number of stones alien i receives is the number of adults j < i who have at least 1 stone when alien i becomes adult.
+
+Now, the adults are 1 through i-1. But some of them might have given away all their stones and now have 0. They won't give more stones.
+
+Wait, but when alien i becomes adult, do aliens j < i give a stone to alien i regardless of whether they had stones? The rule says "every adult who has at least one stone". So only those with at least one stone give.
+
+So the total stones alien i receives at the moment they become adult is equal to the number of j < i such that alien j has at least 1 stone at that moment.
+
+But how do we track this efficiently?
+
+Let's think of the state of the system at each year. When alien i becomes adult:
+- All aliens j < i are already adults.
+- Alien i receives a stone from each j < i that has >= 1 stone at the time.
+- Then alien i becomes an adult and will participate in future gift-giving.
+
+So we need to track, for each alien, how many stones they have over time.
+
+A key observation: When alien i becomes adult, they receive (i - 1) - (number of aliens j < i who currently have 0 stones). But that's not exactly right because aliens j < i might not have given stones yet.
+
+Actually, let's think of it differently. Let's define:
+- Let adult[i] = 1 if alien i is an adult at the start of year i (or at the moment they become adult).
+- The number of stones alien i receives at year i is the number of aliens j < i such that alien j has >= 1 stone.
+
+Now, let's look at what happens to the stones over time:
+- Alien i receives stones from all adults j < i who have >= 1 stone.
+- Alien i then has its own stones, which may increase or decrease.
+
+Actually, let's think of the net effect on each alien. Let's define for each alien i:
+- Let A_i be their initial stones.
+- Let B_i be the number of stones they receive from aliens j < i who become adult and have at least 1 stone.
+- Let C_i be the number of stones alien i gives to aliens j > i who become adult later.
+
+Then the final stones for alien i would be:
+B_i - C_i + A_i.
+
+Because:
+- They start with A_i.
+- They receive B_i stones (from adults j < i).
+- They give C_i stones (to aliens j > i).
+
+But wait, does the number of stones alien i gives depend on their own stones? The rule says "every adult who has at least one stone gives exactly one stone". So alien i gives 1 stone to alien j for each alien j > i such that alien i has at least 1 stone when alien j becomes adult.
+
+So the total number of stones alien i gives is:
+- The number of aliens j > i such that alien i has >= 1 stone when alien j becomes adult.
+
+But the key question is: what determines whether alien i has >= 1 stone when alien j becomes adult?
+
+This is the tricky part. We need to track the cumulative effect.
+
+Let's think of it as a simulation:
+- For each alien i from 1 to N:
+  - First, alien i receives stones from all existing adults (1 through i-1) that have at least 1 stone.
+  - Then, alien i becomes an adult.
+
+But the issue is: how many stones do the existing adults give to alien i?
+
+The number of stones alien i receives is the number of j < i such that alien j has >= 1 stone at the moment alien i becomes adult.
+
+Now, the stones of alien j change over time. At year i, alien j is an adult and has been giving stones to aliens k > j (for all k > j).
+
+So alien j gives stones to aliens i > j. But when does alien j start giving?
+
+When alien j becomes adult (at year j), they have some number of stones. From year j onwards, for each year k > j, alien j will give 1 stone to alien k, provided alien j still has at least 1 stone at that time.
+
+So alien j gives 1 stone to alien k for each k > j, as long as alien j had at least 1 stone at the moment alien k becomes adult.
+
+Wait, but this is a bit different from what I was thinking. Let me re-read the rule once more:
+
+"When someone becomes an adult on this planet, every adult who has at least one stone gives exactly one stone as a congratulatory gift to the alien who has just become an adult."
+
+So when alien k becomes adult:
+- All adults j < k (or j such that alien j has >= 1 stone) give 1 stone to alien k.
+
+This is what I described. So alien j gives a stone to alien k if and only if:
+- alien j is an adult at the time alien k becomes adult (i.e., j < k)
+- alien j has at least 1 stone at that time.
+
+So alien j's stones can decrease over time.
+
+Now, let's think about how to compute this efficiently.
+
+Let's define for each alien i:
+- Let x_i = the number of stones alien i has at the start of the process (initial).
+- Let y_i = the number of stones alien i receives from aliens j < i when alien i becomes adult.
+- Let z_i = the number of stones alien i gives to aliens k > i when alien i becomes adult and remains an adult.
+
+Then the final stones for alien i:
+Final_i = x_i + y_i - z_i.
+
+Now, y_i: When alien i becomes adult, how many j < i have >= 1 stone?
+That's the number of adults j < i with at least 1 stone.
+
+But this is exactly the number of stones that alien i receives.
+
+Now, z_i: When alien i becomes adult, how many k > i are adults and have >= 1 stone?
+No wait, alien i is an adult when they become adult. But they don't give stones to aliens k > i at the moment they become adult. They give stones to aliens k > i when those aliens become adult.
+
+So z_i is the number of aliens k > i such that alien i has >= 1 stone when alien k becomes adult.
+
+But when does alien i give stones? Alien i gives stones to alien k whenever alien k becomes adult, provided alien i has at least 1 stone at that time.
+
+So the number of stones alien i gives is the number of aliens k > i such that alien i has >= 1 stone at the time alien k becomes adult.
+
+Now, how many stones does alien i have at the time alien k becomes adult?
+
+Let's trace the process:
+
+For each alien i, let's define the time when they become adult: year i.
+
+When alien i becomes adult, they receive stones from aliens j < i.
+
+So alien i's stones increase by the number of j < i with >= 1 stone at that time.
+
+Then, alien i becomes an adult. From this point on, alien i will give stones to aliens k > i.
+
+So the total number of stones alien i gives is the number of k > i such that alien i has >= 1 stone at the time alien k becomes adult.
+
+This is a chicken-and-egg problem. To determine z_i, we need to know alien i's stones at the time alien k becomes adult.
+
+But wait, we can think of this as follows:
+When alien k becomes adult, the number of stones alien i gives is 1 if alien i has >= 1 stone, and 0 otherwise.
+
+So z_i is the number of k > i such that alien i has >= 1 stone at the moment alien k becomes adult.
+
+Now, when does alien i become adult? At year i.
+
+At year i, alien i receives y_i stones. So alien i's stones become x_i + y_i after they receive y_i stones.
+
+But wait, do alien i's stones change before year i? Let's think carefully.
+
+Actually, the process is sequential:
+- Year 1: Alien 1 becomes adult. They receive 0 stones. Their stones remain x_1.
+- Year 2: Alien 2 becomes adult. They receive stones from aliens j < 2 who have >= 1 stone. That's alien 1. So alien 2 receives 1 stone if alien 1 has >= 1 stone. If alien 1's stones are still x_1, and they haven't given any stones yet (since they just became adult), then alien 2 receives 1 stone. Then alien 1 gives 1 stone to alien 2. So alien 1's stones decrease by 1.
+
+Wait, does alien 1 give a stone to alien 2 at year 2? Yes! Because alien 1 is an adult at year 2 and has at least 1 stone.
+
+So the process at year i:
+1. Alien i becomes adult.
+2. All adults j < i (i.e., aliens 1 through i-1) who have >= 1 stone give 1 stone to alien i.
+3. Alien i becomes an adult.
+
+So when alien i becomes adult, they receive stones from all j < i with >= 1 stone. But do they give stones at this time? No, they just became adult.
+
+But after becoming adult, they will give stones to aliens k > i.
+
+So at year i:
+- Alien i receives (i-1) - (number of j < i with 0 stones) stones.
+- Wait, no, that's not right either. Let me be more precise.
+
+Let's define the state of alien j (1-indexed) after each year.
+
+At the start (year 0):
+- All aliens are minors, not adults.
+- Alien i has A_i stones.
+
+Year 1:
+- Alien 1 becomes adult.
+- Adults at that time: no one yet (alien 1 just became adult).
+- Alien 1 receives 0 stones.
+- Alien 1 becomes an adult.
+
+Year 2:
+- Alien 2 becomes adult.
+- Adults at that time: alien 1 (who is an adult).
+- Alien 1 gives 1 stone to alien 2 if alien 1 has >= 1 stone.
+- Alien 2 receives 1 stone if alien 1 has >= 1 stone.
+- Alien 1 gives 1 stone to alien 2, so alien 1's stones decrease by 1.
+
+Year 3:
+- Alien 3 becomes adult.
+- Adults at that time: aliens 1 and 2 (both adults).
+- Aliens 1 and 2 give stones to alien 3 if they have >= 1 stone.
+- Alien 3 receives 2 stones.
+- Alien 1 gives 1 stone to alien 3, so alien 1's stones decrease by 1.
+- Alien 2 gives 1 stone to alien 3, so alien 2's stones decrease by 1.
+
+And so on.
+
+So the process is:
+For each alien i from 1 to N:
+- Alien i receives a number of stones equal to the number of aliens j < i who have >= 1 stone at that time.
+- Then alien i becomes an adult and will participate in future gift-giving.
+
+Now, what's the effect on alien i's stones?
+
+Let's define:
+- Let S_i be the number of stones alien i has at the moment they become adult (just before receiving stones? No, they receive stones, then they become adult).
+
+Wait, let me re-read: "When someone becomes an adult... every adult who has at least one stone gives exactly one stone... to the alien who has just become an adult."
+
+So at the moment alien i becomes adult, they receive stones from all adults j < i with >= 1 stone.
+
+The number of stones alien i receives is exactly the number of adults j < i with >= 1 stone.
+
+Now, after alien i becomes adult, they will give stones to aliens k > i when those aliens become adult.
+
+So the total stones alien i gives is the number of aliens k > i such that alien i has >= 1 stone at the moment alien k becomes adult.
+
+Now, to compute z_i (the total number of stones alien i gives), we need to know the state of alien i at the time alien k becomes adult.
+
+Let's think of this from the perspective of alien i:
+- Alien i starts with x_i = A_i stones.
+- They receive y_i stones at year i.
+- After receiving y_i stones, they have x_i + y_i stones.
+- Then, for each year k > i, if alien i has >= 1 stone at year k, they give 1 stone to alien k.
+
+But when does alien i give stones? They give stones at year k when alien k becomes adult, if alien i has >= 1 stone at that time.
+
+So alien i gives stones to alien k for each k > i such that:
+- alien i has >= 1 stone at year k, AND
+- alien k becomes adult at year k.
+
+Now, when does alien i have >= 1 stone at year k?
+- At year i, alien i receives y_i stones.
+- After year i, alien i's stones are x_i + y_i.
+- At year i+1, alien i gives 1 stone to alien i+1 (if i+1 > i, which is always true).
+- So after giving 1 stone, alien i has x_i + y_i - 1.
+
+Wait, no. Let's trace the process carefully:
+
+Year 1: Alien 1 becomes adult. No one gives to alien 1. Alien 1 has x_1 stones.
+Year 2: Alien 2 becomes adult. Alien 1 gives 1 stone to alien 2. Alien 2 receives 1 stone. Alien 1 gives 1 stone, so alien 1's stones go from x_1 to x_1 - 1 (assuming x_1 >= 1).
+Year 3: Alien 3 becomes adult. Aliens 1 and 2 give stones to alien 3. Alien 1 gives 1 stone if x_1 - 1 >= 1, i.e., if x_1 >= 2. Alien 2 gives 1 stone if x_2 >= 1 (x_2 = A_2 + 1 at year 2? Let me be more careful).
+
+Let me define the state of each alien at each year.
+
+Let's denote the state of alien i at year t as S_i(t), the number of stones they have at that point.
+
+At year 0 (initial): S_i(0) = A_i.
+
+Year 1: Alien 1 becomes adult.
+- No adults to give stones to alien 1.
+- Alien 1's state doesn't change.
+- Alien 1 becomes adult.
+
+Year 2: Alien 2 becomes adult.
+- Aliens who are adults: alien 1.
+- Alien 1 gives 1 stone to alien 2 (if S_1(2-) >= 1, where 2- is before year 2).
+- S_1(2-) = S_1(1) = x_1.
+- If x_1 >= 1, then alien 1 gives 1 stone, so S_1 decreases by 1.
+- Alien 2 receives 1 stone, so S_2(2) = S_2(1) + 1.
+- Also, alien 2 becomes adult.
+
+Wait, but after alien 2 gives the stone to alien 1, the stones of alien 1 decrease. And then alien 2 receives a stone. But does alien 2 also give stones at this point? No, alien 2 just became adult. The rule is: "When someone becomes an adult, every adult gives exactly one stone to the alien who has just become an adult." So alien 2 does not give any stones at the moment they become adult. They only give stones to aliens k > 2 when those aliens become adult.
+
+So at year 2:
+- Alien 1 gives 1 stone to alien 2.
+- Alien 2 receives 1 stone.
+- Alien 1's stones: S_1(2-) - 1.
+- Alien 2's stones: S_2(1) + 1.
+- Alien 2 becomes adult.
+
+Year 3: Alien 3 becomes adult.
+- Aliens who are adults: alien 1 and alien 2.
+- Alien 1 gives 1 stone to alien 3 if S_1(3-) >= 1. S_1(3-) = S_1(2) - 1 = x_1 - 1.
+- Alien 2 gives 1 stone to alien 3 if S_2(3-) >= 1. S_2(3-) = S_2(2) = S_2(1) + 1 = A_2 + 1 (assuming alien 2 received 1 stone at year 2).
+- Alien 3 receives 2 stones (from alien 1 and alien 2).
+-

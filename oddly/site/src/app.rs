@@ -59,6 +59,7 @@ pub fn router(site: Arc<Site>) -> Router {
         .route("/search-index.json", get(search_index))
         .route("/{section}", get(section))
         .route("/{section}/{slug}", get(section_page))
+        .route("/{section}/{slug}/{child}", get(section_child))
         .route("/static/{*path}", get(static_file));
     for icon in ROOT_ICONS {
         let path = format!("brand/icons/{icon}");
@@ -248,6 +249,9 @@ struct ContentPage<'a> {
     children: &'a [Project],
     /// The section, when it has sub-pages, for the sidebar.
     nav: Option<&'a Section>,
+    /// Address of the sub-page whose children the sidebar lists: the current sub-page, or the
+    /// parent of the current child page. Empty elsewhere.
+    side_open: &'a str,
     entries: Vec<Entry<'a>>,
     level: u8,
 }
@@ -338,6 +342,10 @@ fn project_render(
     } else {
         &[]
     };
+    let side_open = match parent {
+        Some(p) if p.slug != section.main.slug => p.url.as_str(),
+        _ => project.url.as_str(),
+    };
     render(
         StatusCode::OK,
         &ContentPage {
@@ -346,6 +354,7 @@ fn project_render(
             parent,
             children,
             nav: (!section.pages.is_empty()).then_some(section),
+            side_open,
             entries: entries(site, posts),
             level: 3,
         },
@@ -372,6 +381,22 @@ async fn section_page(
     }
 }
 
+async fn section_child(
+    State(site): State<Arc<Site>>,
+    Path((name, slug, child)): Path<(String, String, String)>,
+) -> Response {
+    let Some(section) = site.section(&name) else {
+        return not_found_page(&site);
+    };
+    let Some(page) = section.pages.iter().find(|p| p.slug == slug) else {
+        return not_found_page(&site);
+    };
+    match page.children.iter().find(|c| c.slug == child) {
+        Some(child) => project_render(&site, section, child, Some(page)),
+        None => not_found_page(&site),
+    }
+}
+
 async fn about(State(site): State<Arc<Site>>) -> Response {
     let about = &site.about;
     let meta = Meta::new(&site, &about.title, &about.tagline, &about.url, "");
@@ -383,6 +408,7 @@ async fn about(State(site): State<Arc<Site>>) -> Response {
             parent: None,
             children: &[],
             nav: None,
+            side_open: "",
             entries: Vec::new(),
             level: 3,
         },

@@ -1,0 +1,363 @@
+We need to write a Python solution for this problem.
+
+The problem: We have n houses in a line, even number n. We have cost[i][j] for house i, color j (0-indexed). Conditions:
+1. No two adjacent houses have the same color.
+2. Houses equidistant from the ends are not the same color. For n=6, pairs are (0,5), (1,4), (2,3). In general, for n even, pairs are (i, n-1-i) for i=0..n/2-1. Also note that for n=2, the only pair is (0,1). But if n=2, condition 1 already says adjacent houses different, so that's the only condition.
+
+So we need to assign colors to each house such that:
+- For all i, cost[i][color[i]] != cost[i+1][color[i+1]] (adjacent different)
+- For all i in 0..n-1, cost[i][color[i]] != cost[n-1-i][color[n-1-i]] (equidistant from ends)
+
+We want to minimize total cost.
+
+This is a dynamic programming problem. Since n can be up to 10^5, we need an efficient algorithm.
+
+Let's think about the constraints. The equidistant condition is symmetric. For i and n-1-i, we require their colors to be different.
+
+This is similar to a graph problem where we have constraints between pairs of houses. Since n is even, we can pair up houses: (0, n-1), (1, n-2), ..., (n/2 - 1, n/2).
+
+Let's define the pairs. Let m = n/2. So we have m pairs.
+
+For each pair (a, b) where a = i, b = n-1-i, we have:
+- cost[a][c] and cost[b][d] with c != d.
+- Also, adjacent constraint: cost[a][c] != cost[a+1][d'] etc.
+
+Wait, adjacent constraint connects house i to house i+1. So the pairing is not independent.
+
+But note that if we look at the problem from a different perspective: it's a graph coloring problem on a line with extra constraints.
+
+Let's think about the state. Since we have 3 colors, and adjacent houses must differ, the typical DP for this would be: dp[i][c] = minimum cost to paint first i+1 houses such that house i is colored c. But we have the extra constraint that houses equidistant from ends must differ.
+
+For n up to 10^5, we cannot do O(n * 3^2) naively if the extra constraint is complex. But maybe we can exploit the structure.
+
+Let's analyze the equidistant constraint:
+House i and house n-1-i must have different colors.
+This means for the sequence of colors [c0, c1, c2, ..., c_{n-1}], we require:
+c_i != c_{n-1-i} for all i.
+
+This is equivalent to: for each pair (i, n-1-i), the colors must be different.
+
+Let's define the pairs: for i = 0, ..., n/2 - 1, let a = i, b = n-1-i.
+Then we need c_a != c_b.
+
+Additionally, adjacent constraint: c_i != c_{i+1} for all i.
+
+So for a given pair (a, b), the colors must be different.
+
+Now, the problem is similar to "minimum cost to paint houses" but with an additional constraint that colors in symmetric positions must differ.
+
+Since n is even, we can think of the houses as m = n/2 pairs. For each pair, we choose two colors. The adjacency constraint connects each pair to its neighbors.
+
+Let's denote the pairs as P_0, P_1, ..., P_{m-1} where P_k = (k, n-1-k).
+For k from 0 to m-2, we have constraints:
+- c_k != c_{k+1} (adjacent)
+- c_{m-1-k} != c_{m-k} ? Wait, let's be careful.
+
+Actually, the adjacency constraint is c_i != c_{i+1} for all i.
+The equidistant constraint is c_i != c_{n-1-i}.
+
+So for i from 0 to n-1:
+- c_i != c_{i+1} (if i+1 < n)
+- c_i != c_{n-1-i}
+
+Since n is even, the pairs are (0,n-1), (1,n-2), ..., (n/2-1, n/2).
+
+Notice that c_{n/2-1} and c_{n/2} are in the same pair, so they must differ.
+
+Let's think about the DP state.
+Since we have 3 colors, we could think of DP[i][c] = minimum cost to paint up to house i, with house i colored c.
+But the equidistant constraint couples house i with house n-1-i. This means when we are at house i, we need to know the color of house n-1-i.
+
+Wait, we can process the houses in two passes:
+- First, process the first half: houses 0, 1, ..., m-1 (where m = n/2)
+- Then, process the second half: houses m, m+1, ..., n-1.
+
+But the equidistant constraint for house i (0 <= i < m) is house n-1-i.
+
+Actually, let's think of the structure differently. Since n is even, we have pairs:
+P_0 = (0, n-1)
+P_1 = (1, n-2)
+...
+P_{m-1} = (m-1, m)
+
+The adjacency constraint connects houses in consecutive pairs:
+P_0 connects to P_1: house 0 and house 1 are adjacent.
+Also, house n-1 and house n-2 are adjacent.
+And house m-1 and house m are adjacent (same pair).
+
+Wait, house m-1 is in P_{m-1}, and house m is also in P_{m-1}.
+Adjacent: house m-1 and house m are adjacent (in the same pair).
+But the condition says c_{m-1} != c_m? No, because they are in the same pair, and the equidistant constraint says they must differ. So that's already covered.
+
+Adjacent constraints:
+- house 0 and house 1 are adjacent (different pairs P_0 and P_1).
+- house 1 and house 2 are adjacent (P_1 and P_2).
+- ...
+- house m-1 and house m are adjacent (P_{m-1}).
+- house m and house m+1 are adjacent? Wait, house m is the first of pair P_{m-1}, and house m+1 is the second of P_{m-1}? No.
+
+Let's index carefully:
+n = 4, houses: 0, 1, 2, 3.
+Pairs: P_0 = (0, 3), P_1 = (1, 2).
+Adjacency: 0-1, 1-2, 2-3.
+Equidistant: 0-3, 1-2.
+So for P_0 and P_1:
+- 0 and 1 are adjacent (different pairs)
+- 1 and 2 are adjacent (but 1 is in P_1 and 2 is in P_1? Wait, P_1 = (1,2). So 1 and 2 are in the same pair, and equidistant constraint says c_1 != c_2.
+- 2 and 3 are adjacent (P_1 and P_0).
+
+Wait, so the adjacency constraint connects houses within the same pair too.
+But the equidistant constraint also requires c_1 != c_2. So for the pair P_1, the constraint c_1 != c_2 is both the equidistant condition and the adjacency condition? No, adjacency condition is c_1 != c_2, and equidistant condition is also c_1 != c_2? For n=4, P_1 is (1,2), so c_1 and c_2 must differ because they are equidistant? Actually, yes: 1 and 2 are equidistant from the ends? For n=4, ends are 0 and 3. Distances: 1 is distance 1 from 0, distance 2 from 3. 2 is distance 2 from 0, distance 1 from 3. They are not equidistant!
+
+Wait, let me reread the problem: "Houses equidistant from the ends of the row are not painted the same color. For example, if n = 6, houses at positions (0, 5), (1, 4), and (2, 3) are considered equidistant."
+
+So for n=4, the equidistant pairs are:
+Distance from 0: house 0 (dist 0), house 1 (dist 1), house 2 (dist 2), house 3 (dist 3).
+Ends: 0 and 3.
+House i and house j are equidistant from ends if: dist(i, 0) = dist(j, 3).
+dist(i, 0) = i.
+dist(j, 3) = 3 - j.
+So i = 3 - j, which means i + j = 3.
+
+So for n=4, pairs: (0,3) and (1,2).
+So for n=4, the equidistant pairs are (0,3) and (1,2).
+Adjacent houses: (0,1), (1,2), (2,3).
+
+So house 1 and house 2 are both in the pair (1,2), and they must have different colors because they are equidistant from the ends? Wait, the problem says houses equidistant from the ends. For house 1 and house 2, distance to ends: house 1 is distance 1 from 0 and distance 2 from 3. House 2 is distance 2 from 0 and distance 1 from 3. They are NOT equidistant.
+
+Wait, let's recalculate. For n=4:
+Ends are 0 and 3.
+House 1: distance to 0 is 1, distance to 3 is 2.
+House 2: distance to 0 is 2, distance to 3 is 1.
+Are they equidistant from the ends? No.
+
+So for n=4, the equidistant pairs are:
+- (0,3): dist to 0 = 0, dist to 3 = 3. Wait, 0 is distance 0 from 0, and distance 3 from 3. That's not equidistant either.
+
+Hmm, I need to re-read: "Houses equidistant from the ends of the row are not painted the same color. For example, if n = 6, houses at positions (0, 5), (1, 4), and (2, 3) are considered equidistant."
+
+For n=6:
+Ends are 0 and 5.
+House i is distance i from 0, distance 5-i from 5.
+For house i and house j to be equidistant: i = 5 - j => i + j = 5.
+So pairs are (0,5), (1,4), (2,3).
+
+For n=4:
+i + j = 3.
+Pairs are (0,3), (1,2).
+
+But wait, are (0,3) equidistant from ends?
+House 0: distance to 0 is 0, distance to 3 is 3.
+House 3: distance to 0 is 3, distance to 3 is 0.
+These are not the same!
+
+But the problem says: "Houses at positions (0, 5) are considered equidistant" for n=6.
+Let's check n=6, (0,5): dist to 0 = 0, dist to 5 = 5. These are not equidistant either.
+
+Wait, maybe "equidistant from the ends" means they have the same distance to the two ends, but measured in different directions?
+Distance from house i to end 0: i.
+Distance from house i to end 5: 5 - i.
+For these to be equal: i = 5 - i => 2i = 5 => i = 2.5. Not integer.
+
+So maybe it means the houses are symmetric around the center? i.e., their positions are mirror images of each other.
+For a line of length n, the center is between n/2 - 1 and n/2 (if n is even).
+House i and house n-1-i are symmetric.
+For n=6:
+(0,5): symmetric.
+(1,4): symmetric.
+(2,3): symmetric.
+
+For n=4:
+(0,3): symmetric.
+(1,2): symmetric.
+
+So "equidistant from the ends" probably means symmetric with respect to the center. The condition is: if you reflect house i across the center, you get house j, and they must have different colors.
+
+Let me re-read: "Houses equidistant from the ends of the row are not painted the same color."
+This might be a slightly ambiguous way to say "symmetric houses". For n=4, symmetric pairs are (0,3) and (1,2).
+For n=6, symmetric pairs are (0,5), (1,4), (2,3).
+
+But wait, for n=4:
+Adjacent: (0,1), (1,2), (2,3).
+Symmetric: (0,3), (1,2).
+For (1,2): they are adjacent AND symmetric. So c_1 != c_2 is required.
+For (0,3): they are not adjacent. They are at distance 3 from each other.
+
+So for n=4, the constraints are:
+1. c_0 != c_1, c_1 != c_2, c_2 != c_3.
+2. c_0 != c_3, c_1 != c_2.
+
+Notice that for n=4, c_1 != c_2 is required by both adjacency and symmetry (since 1 and 2 are symmetric).
+
+For n=6:
+Adjacent: (0,1), (1,2), (2,3), (3,4), (4,5).
+Symmetric: (0,5), (1,4), (2,3).
+
+For (2,3): adjacent, so c_2 != c_3.
+For (1,4): not adjacent. c_1 != c_4.
+For (0,5): not adjacent. c_0 != c_5.
+
+So for any pair (i, n-1-i):
+If i + 1 = n-1-i, i.e., 2i = n-2, i.e., i = n/2 - 1, then the houses are adjacent.
+Otherwise, they are not adjacent.
+
+So for the pair (n/2 - 1, n/2), we have c_{n/2-1} != c_{n/2} as a result of both adjacency and symmetry.
+
+The constraint is: c_i != c_{n-1-i} for all i.
+
+So the DP can be defined as:
+Let m = n // 2.
+
+We can think of the problem as a 2-layer DP or something.
+
+Let me think about the state more carefully.
+Since we need to know the colors of the "mirror" houses, we need to keep track of the colors of the first half.
+
+Let's denote the pairs:
+P_0 = (0, n-1)
+P_1 = (1, n-2)
+...
+P_{m-1} = (m-1, m)
+
+For each pair P_k = (k, n-1-k), let's denote the two colors as c_k and c_{n-1-k}.
+The constraint is c_k != c_{n-1-k}.
+
+Also, the adjacency constraints are:
+- c_k and c_{k+1} are adjacent.
+- c_{n-1-k} and c_{n-1-k-1} are adjacent.
+
+So if we process the houses from left to right, we need to know:
+- The color of the current house.
+- The color of the house that is its mirror.
+
+The mirror of house i is house n-1-i.
+When we are at house i, the mirror house is n-1-i.
+
+If we process the first half (i from 0 to m-1), we need to know the colors of the mirror houses (which are in the second half).
+But the mirror of i is n-1-i, which is in the second half.
+When we process i, we can look up the color of the mirror house.
+
+Wait, but the mirror of i is in the second half, and we process from left to right. So when we process i, the mirror house hasn't been processed yet? Actually, for i < m, n-1-i >= m, so it's in the second half.
+So if we process from left to right (0 to n-1), then when we get to house i, the mirror house n-1-i is to the right of i. So we can't have its color yet.
+
+Unless we process in two passes:
+1. First, assign colors to the first half (0 to m-1), but we don't know the colors of the second half.
+2. Then assign colors to the second half (m to n-1).
+
+But the adjacency constraint links the first half and second half. For example, house m-1 and house m are adjacent. And they are in the same pair P_{m-1}, so they must differ anyway.
+
+Also, adjacency between house m-1 and house m: since they are adjacent, c_{m-1} != c_m.
+But c_m is the second element of pair P_{m-1}, and c_{m-1} is the first element.
+So c_{m-1} != c_m is required.
+
+Now, house m-1's mirror is house m. And c_{m-1} != c_m is required (both by adjacency and symmetry).
+
+So for the pair P_{m-1}, the two colors must differ.
+
+Now, house m-2 and house m+1 are adjacent? 
+House m-2 and m-1 are adjacent.
+House m+1 and m are adjacent.
+Also, house m-2 and m+1 are in the same pair? P_{m-2} = (m-2, m+1). Yes! Because n-1-(m-2) = n-1-m+2 = (n/2-1) - m + 2 = m - m + 2 = 2. Wait.
+
+Let's do n=8:
+m = 4.
+Pairs: P_0=(0,7), P_1=(1,6), P_2=(2,5), P_3=(3,4).
+Adjacency: 0-1, 1-2, 2-3, 3-4, 4-5, 5-6, 6-7.
+Symmetry: 0-7, 1-6, 2-5, 3-4.
+
+So P_2 is (2,5). House 2 is adjacent to house 3. House 5 is adjacent to house 4.
+House 2 and house 5 are the pair. They are not adjacent.
+House 3 and house 4 are the pair. They are adjacent!
+
+So the adjacency constraint connects house 3 and 4 (in the pair P_3).
+And symmetry also requires house 3 and house 4 to differ (since they are in the same pair).
+
+So for the pair P_k = (k, n-1-k), the adjacency constraint means:
+- If k+1 = n-1-k, i.e., k = (n-2)/2, then the houses are adjacent.
+- Otherwise, they are not adjacent.
+
+When we process from left to right (0 to n-1), for the first half (0..m-1), we don't yet know the colors of the second half.
+But wait! The second half is just the mirror. And the adjacency constraint links the second half with the first half.
+
+For example, house i (first half) and house i+1 (first half or second half?)
+If i < m, i+1 <= m-1 (if i < m-1). Then both are in the first half, and we know both colors.
+If i = m-1, then i+1 = m, which is in the second half.
+
+So if we process the first half and keep track of the colors of the first half, we can't directly know the colors of the second half for the adjacency constraints.
+
+Alternative approach: We can process the houses in two passes, but with the idea that we "reflect" the problem.
+
+Since n is even, we can define a new array of length 2m, but the constraints are symmetric.
+
+Another way: Since the problem is symmetric, we can think of assigning colors to the first half, and the second half is determined by the mirror constraint (c_i != c_{n-1-i}), but then we must also satisfy adjacency constraints which cross the boundary.
+
+Let's try a DP where state is the colors of the current house and its mirror.
+
+If we process the houses from left to right:
+State: we are at house i (0 <= i < n). We need to know the color of house i, and also the color of house n-1-i (the mirror).
+
+But when i < m, the mirror n-1-i is in the second half. When we reach house i, we haven't assigned the color of the mirror yet (since it's to the right of i, but we haven't processed it).
+Wait, n-1-i = m + (m-1-i). For i < m, n-1-i >= m. So we are processing from left to right, so when i < m, the mirror is in the second half.
+But what if we process the first half from 0 to m-1, and the second half from m to n-1?
+In the second half, when we process house j (j >= m), its mirror is n-1-j < m. So when we process the second half, we know the color of the mirror (which is in the first half).
+
+This suggests a two-phase DP:
+Phase 1: Process houses 0 to m-1 (first half).
+For each house i in 0..m-1, we choose a color c_i.
+The mirror of i is house n-1-i (in the second half).
+But for the first half, we don't know the colors of the second half yet.
+However, for the adjacency constraint, house i is adjacent to house i+1.
+And house i is adjacent to house i-1.
+So for house i (first half), the constraint with house i+1: if i+1 < m, then both are in first half.
+If i+1 = m, then house i is adjacent to house m, which is the first house of the second half.
+But house m is the mirror of house n-1-m = n-1-m = m-1? Wait, n=2m.
+n-1-m = 2m-1-m = m-1.
+So house m is the mirror of house m-1.
+So for house m-1 in the first half, the mirror is house m in the second half.
+And house m-1 is adjacent to house m.
+So if we process the first half, when we reach house m-1, we know the color of house m-1, and we know the color of house m (the mirror of m-1) because the constraint c_{m-1} != c_m is required by both adjacency and symmetry.
+But wait, we haven't assigned c_m yet! The mirror of m-1 is m.
+
+So when we process house m-1 (last of the first half), we need to know the color of house m (the mirror), but that color is not yet assigned.
+
+Unless we assign the mirror colors as we go, but then they are determined by the adjacency constraints.
+
+Let's think about the structure differently.
+
+What if we process the houses in a specific order:
+We process pairs from left to right.
+For each pair P_k = (k, n-1-k), we need to assign two colors (c_k, c_{n-1-k}) such that:
+1. c_k != c_{n-1-k} (symmetry).
+2. The colors are adjacent to neighbors.
+
+Adjacent neighbors:
+- c_k is adjacent to c_{k-1} and c_{k+1}.
+- c_{n-1-k} is adjacent to c_{n-k} and c_{n-2-k}.
+
+So if we process the pairs from left to right (k=0 to m-1):
+- For k=0: c_0 is adjacent to c_1. But c_1 is not yet assigned.
+- Wait, c_{k-1} for k=0 doesn't exist. So c_0 only has adjacency to c_1.
+- c_{n-1-k} for k=0 is c_{n-1}, which is c_{2m-1}.
+
+This is getting complicated. Let's just look for a DP that works.
+
+Alternative: Since colors are only 3, we can do DP on the "state" of the two colors of a pair.
+
+Let's define the pair structure differently.
+For each i from 0 to m-1, let's think of the houses as:
+- House i (left side)
+- House n-1-i (right side)
+
+The left side houses are in order 0, 1, ..., m-1.
+The right side houses are in reverse order: n-1, n-2, ..., m.
+
+When we assign colors, the sequence of colors from left to right is:
+c_0, c_1, ..., c_{m-1}, c_m, c_{m+1}, ..., c_{n-1}.
+
+The adjacency constraint is c_i != c_{i+1} for all i.
+The symmetry constraint is c_i != c_{n-1-i} for all i.
+
+Let's think about the constraint on the sequence of colors.
+We can define a state at position i (0-indexed) that captures the "color of house i" and "color of house n-1-i".
+But since we process i from 0 to n-1, when i < m, n-1-i > m-1. So the mirror is in the future.
+When i >=

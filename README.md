@@ -70,6 +70,8 @@ order = 1                  # optional; position among the section's pages
 Markdown body.
 ```
 
+A sub-page can have child pages one level down: `content/llama/benchmarks/some-model.md` is served at `/llama/benchmarks/some-model`, needs a sub-page of the same name (`benchmarks.md`), and is listed in the sidebar under it while you are on that sub-page or one of its children. Children are not cards on the main page, and folders nest no deeper. A page file may be `.html` instead of `.md`, with the same front matter: its body is inserted exactly as written, with nothing dropped. Only `tools/build_benchmarks.py` writes these files, and it escapes any model text itself; `.html` bodies are trusted, so they must not hold inline `style` attributes or inline scripts, which the Content Security Policy blocks. A slug may not be used by both a `.md` and an `.html` file.
+
 Slugs are unique across all sections, so a dev log post's `project` can name any page. `content/about.md` is the about page; it uses the same fields. Table columns cannot be aligned with `:` in Markdown, because that writes an inline style the Content Security Policy blocks.
 
 ## Writing a dev log post

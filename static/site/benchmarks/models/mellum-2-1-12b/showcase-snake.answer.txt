@@ -1,0 +1,87 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Snake Game</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #f0f0f0;
+      font-family: Arial, sans-serif;
+      flex-direction: column;
+    }
+    canvas {
+      border: 2px solid #333;
+      background-color: #111;
+    }
+    #ui {
+      margin-top: 10px;
+      color: white;
+      font-size: 18px;
+    }
+    button {
+      margin-top: 10px;
+      padding: 8px 16px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="400" height="400"></canvas>
+  <div id="ui">
+    <div>Score: <span id="score">0</span></div>
+    <div>Best: <span id="best">0</span></div>
+  </div>
+  <button id="restartBtn" style="display:none;">Play Again</button>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreDisplay = document.getElementById('score');
+    const bestDisplay = document.getElementById('best');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const gridSize = 20;
+    const tileCount = 20;
+
+    let snake = [
+      {x: 10, y: 10}
+    ];
+    let food = {x: 15, y: 15};
+    let direction = {x: 0, y: 0};
+    let nextDirection = {x: 0, y: 0};
+    let score = 0;
+    let gameSpeed = 100;
+    let gameRunning = false;
+    let gameLoop;
+
+    // Best score for this session
+    let bestScore = localStorage.getItem('snakeBest') || 0;
+
+    function init() {
+      generateFood();
+      direction = {x: 1, y: 0};
+      nextDirection = {x: 1, y: 0};
+      score = 0;
+      gameSpeed = 100;
+      snake = [{x: 10, y: 10}];
+      gameRunning = true;
+      scoreDisplay.textContent = score;
+      bestDisplay.textContent = bestScore;
+      restartBtn.style.display = 'none';
+      if (gameLoop) clearInterval(gameLoop);
+      gameLoop = setInterval(gameStep, gameSpeed);
+    }
+
+    function generateFood() {
+      let x, y;
+      let onSnake;
+      do {
+        x = Math.floor(

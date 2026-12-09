@@ -1,0 +1,1664 @@
+{
+ "caveling-2-mini": [
+  {
+   "date": "8 December 2026",
+   "limit": 8192,
+   "items": [
+    {
+     "id": "fireworks",
+     "title": "Fireworks and particle simulator",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/fireworks-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 3389,
+     "seconds": 204.8,
+     "answer": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-fireworks.answer.txt",
+      "kb": 7
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-fireworks.thinking.txt",
+      "kb": 1
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-fireworks.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/pages/fireworks.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "falling-sand",
+     "title": "Falling sand physics",
+     "credit": "Unbiased Bob showcase prompt, written by luke",
+     "source": "https://unbiasedbob.com/showcase/luke-sand-physics-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 4709,
+     "seconds": 289.59,
+     "answer": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-falling-sand.answer.txt",
+      "kb": 11
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-falling-sand.thinking.txt",
+      "kb": 2
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-falling-sand.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/pages/falling-sand.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "lighthouse",
+     "title": "Pixel-art lighthouse cutaway",
+     "credit": "Unbiased Bob showcase prompt, idea by @loktar00",
+     "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 8192,
+     "seconds": 497.16,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-lighthouse.thinking.txt",
+      "kb": 15
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "navier-stokes",
+     "title": "Navier-Stokes fluid solver",
+     "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
+     "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 3068,
+     "seconds": 184.67,
+     "answer": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-navier-stokes.answer.txt",
+      "kb": 4
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-navier-stokes.thinking.txt",
+      "kb": 3
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-navier-stokes.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/pages/navier-stokes.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "glowing-tide",
+     "title": "The Glowing Tide beach",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 8,192-token limit",
+     "tokens": 8192,
+     "seconds": 492.92,
+     "answer": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-glowing-tide.answer.txt",
+      "kb": 15
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-glowing-tide.thinking.txt",
+      "kb": 4
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-glowing-tide.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/pages/glowing-tide.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "corvette",
+     "title": "1984 Corvette showroom kiosk",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 8,192-token limit",
+     "tokens": 8192,
+     "seconds": 500.02,
+     "answer": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-corvette.answer.txt",
+      "kb": 17
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-corvette.thinking.txt",
+      "kb": 2
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-corvette.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/pages/corvette.html",
+      "outside": true
+     }
+    },
+    {
+     "id": "pelican-svg",
+     "title": "Pelican riding a bicycle",
+     "credit": "Community test popularised by Simon Willison",
+     "source": "https://simonwillison.net/tags/pelican-riding-a-bicycle/",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 1236,
+     "seconds": 74.57,
+     "answer": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-pelican-svg.answer.txt",
+      "kb": 2
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-pelican-svg.thinking.txt",
+      "kb": 1
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-pelican-svg.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/pages/pelican-svg.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "spinning-balls",
+     "title": "Balls in a spinning heptagon",
+     "credit": "Community test, Oddly wording",
+     "source": "",
+     "prompt": "Write a single HTML file that shows 20 numbered balls bouncing inside a spinning heptagon.\n- All balls drop from the centre of the heptagon when the page starts.\n- The heptagon spins around its centre at a steady 360 degrees every 5 seconds.\n- The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other.\n- Each ball shows its number, and the number rotates as the ball spins.\n- The heptagon is large enough to contain all the balls.\n- Write the physics and collision handling yourself in plain JavaScript on a canvas. Do not use any library.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 3330,
+     "seconds": 202.34,
+     "answer": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-spinning-balls.answer.txt",
+      "kb": 5
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-spinning-balls.thinking.txt",
+      "kb": 3
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-spinning-balls.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/pages/spinning-balls.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "snake",
+     "title": "Snake",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Make a playable Snake game in a single HTML file using a canvas.\n- Arrow keys and WASD steer the snake. The snake cannot reverse into itself.\n- Eating food grows the snake by one segment, adds to the score and slightly increases the speed.\n- Hitting a wall or the snake's own body ends the game.\n- Show the score and the best score of this session, a start screen, a pause on the space bar, and a game over screen with a key to restart.\n- Make it look polished: a clear grid, a distinct head, and a small effect when food is eaten.\n- Use plain JavaScript with no libraries.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 4146,
+     "seconds": 249.72,
+     "answer": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-snake.answer.txt",
+      "kb": 8
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-snake.thinking.txt",
+      "kb": 1
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-snake.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/caveling-2-mini/pages/snake.html",
+      "outside": false
+     }
+    }
+   ],
+   "set": "showcase",
+   "name": "Showcase prompts",
+   "note": "The run that chose Caveling as the everyday model: low thinking effort (0.1), temperature 0, room for 8,192 tokens per answer. The screenshots were taken for this page with the same tool as the other models' screenshots."
+  }
+ ],
+ "inkling-2-mini": [
+  {
+   "date": "3 December 2026",
+   "limit": 28000,
+   "items": [
+    {
+     "id": "fireworks",
+     "title": "Fireworks and particle simulator",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/fireworks-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 7075,
+     "seconds": 516.9,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-fireworks.answer.txt",
+      "kb": 15
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-fireworks.thinking.txt",
+      "kb": 2
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-fireworks.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/fireworks.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "falling-sand",
+     "title": "Falling sand physics",
+     "credit": "Unbiased Bob showcase prompt, written by luke",
+     "source": "https://unbiasedbob.com/showcase/luke-sand-physics-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 7497,
+     "seconds": 561.6,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-falling-sand.answer.txt",
+      "kb": 17
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-falling-sand.thinking.txt",
+      "kb": 5
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-falling-sand.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/falling-sand.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "lighthouse",
+     "title": "Pixel-art lighthouse cutaway",
+     "credit": "Unbiased Bob showcase prompt, idea by @loktar00",
+     "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 28,000-token limit",
+     "tokens": 28000,
+     "seconds": 2089.0,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-lighthouse.answer.txt",
+      "kb": 23
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-lighthouse.thinking.txt",
+      "kb": 39
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-lighthouse.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/lighthouse.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "navier-stokes",
+     "title": "Navier-Stokes fluid solver",
+     "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
+     "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 17489,
+     "seconds": 1301.9,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-navier-stokes.answer.txt",
+      "kb": 21
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-navier-stokes.thinking.txt",
+      "kb": 23
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-navier-stokes.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/navier-stokes.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "glowing-tide",
+     "title": "The Glowing Tide beach",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 14917,
+     "seconds": 1116.9,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-glowing-tide.answer.txt",
+      "kb": 30
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-glowing-tide.thinking.txt",
+      "kb": 7
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-glowing-tide.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/glowing-tide.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "corvette",
+     "title": "1984 Corvette showroom kiosk",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 24471,
+     "seconds": 1850.3,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-corvette.answer.txt",
+      "kb": 51
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-corvette.thinking.txt",
+      "kb": 6
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-corvette.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/corvette.html",
+      "outside": true
+     }
+    },
+    {
+     "id": "pelican-svg",
+     "title": "Pelican riding a bicycle",
+     "credit": "Community test popularised by Simon Willison",
+     "source": "https://simonwillison.net/tags/pelican-riding-a-bicycle/",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 2410,
+     "seconds": 180.4,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-pelican-svg.answer.txt",
+      "kb": 4
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-pelican-svg.thinking.txt",
+      "kb": 2
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-pelican-svg.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/pelican-svg.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "spinning-balls",
+     "title": "Balls in a spinning heptagon",
+     "credit": "Community test, Oddly wording",
+     "source": "",
+     "prompt": "Write a single HTML file that shows 20 numbered balls bouncing inside a spinning heptagon.\n- All balls drop from the centre of the heptagon when the page starts.\n- The heptagon spins around its centre at a steady 360 degrees every 5 seconds.\n- The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other.\n- Each ball shows its number, and the number rotates as the ball spins.\n- The heptagon is large enough to contain all the balls.\n- Write the physics and collision handling yourself in plain JavaScript on a canvas. Do not use any library.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 5263,
+     "seconds": 391.7,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-spinning-balls.answer.txt",
+      "kb": 8
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-spinning-balls.thinking.txt",
+      "kb": 6
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-spinning-balls.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/spinning-balls.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "snake",
+     "title": "Snake",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Make a playable Snake game in a single HTML file using a canvas.\n- Arrow keys and WASD steer the snake. The snake cannot reverse into itself.\n- Eating food grows the snake by one segment, adds to the score and slightly increases the speed.\n- Hitting a wall or the snake's own body ends the game.\n- Show the score and the best score of this session, a start screen, a pause on the space bar, and a game over screen with a key to restart.\n- Make it look polished: a clear grid, a distinct head, and a small effect when food is eaten.\n- Use plain JavaScript with no libraries.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 4173,
+     "seconds": 312.5,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-snake.answer.txt",
+      "kb": 8
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-snake.thinking.txt",
+      "kb": 1
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-snake.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/pages/snake.html",
+      "outside": false
+     }
+    }
+   ],
+   "set": "showcase",
+   "name": "Showcase prompts",
+   "note": "Low thinking effort (0.1), the studio's sampling settings, room for 28,000 tokens per answer. The lighthouse page was finished in a second try with room for 64,000 tokens on 4 December; this page shows the first try."
+  },
+  {
+   "date": "4 December 2026",
+   "limit": 6144,
+   "passed": 6,
+   "items": [
+    {
+     "id": "abc399_b",
+     "title": "Ranking with Ties",
+     "credit": "Easy, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 44 of 44 tests",
+     "tokens": 321,
+     "seconds": 27.1,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-abc399_b.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-abc399_b.thinking.txt",
+      "kb": 1
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "abc394_b",
+     "title": "cat",
+     "credit": "Easy, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 42 of 42 tests",
+     "tokens": 160,
+     "seconds": 12.7,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-abc394_b.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-abc394_b.thinking.txt",
+      "kb": 1
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3704",
+     "title": "count-partitions-with-even-sum-difference",
+     "credit": "Easy, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 34 of 34 tests",
+     "tokens": 358,
+     "seconds": 24.3,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3704.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3704.thinking.txt",
+      "kb": 1
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3778",
+     "title": "transform-array-by-parity",
+     "credit": "Easy, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 33 of 33 tests",
+     "tokens": 179,
+     "seconds": 13.6,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3778.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3778.thinking.txt",
+      "kb": 1
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "abc388_d",
+     "title": "Coming of Age Celebration",
+     "credit": "Medium, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 43 of 43 tests",
+     "tokens": 5843,
+     "seconds": 337.2,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-abc388_d.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-abc388_d.thinking.txt",
+      "kb": 13
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "abc391_d",
+     "title": "Gravity",
+     "credit": "Medium, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 359.7,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-abc391_d.thinking.txt",
+      "kb": 19
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3805",
+     "title": "maximize-active-section-with-trade-i",
+     "credit": "Medium, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 359.3,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3805.thinking.txt",
+      "kb": 20
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3737",
+     "title": "paint-house-iv",
+     "credit": "Medium, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 42 of 42 tests",
+     "tokens": 2102,
+     "seconds": 127.3,
+     "answer": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3737.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3737.thinking.txt",
+      "kb": 4
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "abc389_g",
+     "title": "Odd Even Graph",
+     "credit": "Hard, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 366.1,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-abc389_g.thinking.txt",
+      "kb": 23
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3783",
+     "title": "permutations-iv",
+     "credit": "Hard, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 361.6,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3783.thinking.txt",
+      "kb": 20
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3784",
+     "title": "longest-common-prefix-of-k-strings-after-removal",
+     "credit": "Hard, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 361.0,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/inkling-2-mini/coding-3784.thinking.txt",
+      "kb": 21
+     },
+     "shot": null,
+     "page": null
+    }
+   ],
+   "set": "coding",
+   "name": "Coding problems",
+   "note": "Eleven Python problems from LiveCodeBench, newest part, easy to hard. Room for 6,144 tokens per answer; each answer's code is run against the problem's tests."
+  }
+ ],
+ "mellum-2-1-12b": [
+  {
+   "date": "7 December 2026",
+   "limit": 768,
+   "items": [
+    {
+     "id": "fireworks",
+     "title": "Fireworks and particle simulator",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/fireworks-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 768-token limit",
+     "tokens": 768,
+     "seconds": 9.38,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-fireworks.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/fireworks.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "falling-sand",
+     "title": "Falling sand physics",
+     "credit": "Unbiased Bob showcase prompt, written by luke",
+     "source": "https://unbiasedbob.com/showcase/luke-sand-physics-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 768-token limit",
+     "tokens": 768,
+     "seconds": 9.08,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-falling-sand.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/falling-sand.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "lighthouse",
+     "title": "Pixel-art lighthouse cutaway",
+     "credit": "Unbiased Bob showcase prompt, idea by @loktar00",
+     "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 768-token limit",
+     "tokens": 768,
+     "seconds": 9.98,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-lighthouse.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/lighthouse.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "navier-stokes",
+     "title": "Navier-Stokes fluid solver",
+     "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
+     "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 768-token limit",
+     "tokens": 768,
+     "seconds": 8.41,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-navier-stokes.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/navier-stokes.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "glowing-tide",
+     "title": "The Glowing Tide beach",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 768-token limit",
+     "tokens": 768,
+     "seconds": 9.33,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-glowing-tide.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/glowing-tide.html",
+      "outside": true
+     }
+    },
+    {
+     "id": "corvette",
+     "title": "1984 Corvette showroom kiosk",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 768-token limit",
+     "tokens": 768,
+     "seconds": 9.84,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-corvette.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/corvette.html",
+      "outside": true
+     }
+    },
+    {
+     "id": "pelican-svg",
+     "title": "Pelican riding a bicycle",
+     "credit": "Community test popularised by Simon Willison",
+     "source": "https://simonwillison.net/tags/pelican-riding-a-bicycle/",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 456,
+     "seconds": 5.23,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-pelican-svg.answer.txt",
+      "kb": 1
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/pelican-svg.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "spinning-balls",
+     "title": "Balls in a spinning heptagon",
+     "credit": "Community test, Oddly wording",
+     "source": "",
+     "prompt": "Write a single HTML file that shows 20 numbered balls bouncing inside a spinning heptagon.\n- All balls drop from the centre of the heptagon when the page starts.\n- The heptagon spins around its centre at a steady 360 degrees every 5 seconds.\n- The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other.\n- Each ball shows its number, and the number rotates as the ball spins.\n- The heptagon is large enough to contain all the balls.\n- Write the physics and collision handling yourself in plain JavaScript on a canvas. Do not use any library.",
+     "state": "cut",
+     "label": "Cut off at the 768-token limit",
+     "tokens": 768,
+     "seconds": 8.6,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-spinning-balls.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/spinning-balls.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "snake",
+     "title": "Snake",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Make a playable Snake game in a single HTML file using a canvas.\n- Arrow keys and WASD steer the snake. The snake cannot reverse into itself.\n- Eating food grows the snake by one segment, adds to the score and slightly increases the speed.\n- Hitting a wall or the snake's own body ends the game.\n- Show the score and the best score of this session, a start screen, a pause on the space bar, and a game over screen with a key to restart.\n- Make it look polished: a clear grid, a distinct head, and a small effect when food is eaten.\n- Use plain JavaScript with no libraries.",
+     "state": "cut",
+     "label": "Cut off at the 768-token limit",
+     "tokens": 768,
+     "seconds": 8.28,
+     "answer": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/showcase-snake.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": null,
+     "page": {
+      "url": "/static/site/benchmarks/models/mellum-2-1-12b/pages/snake.html",
+      "outside": false
+     }
+    }
+   ],
+   "set": "showcase",
+   "name": "Showcase prompts",
+   "note": "The accepted setup (Q5_K_S with the draft helper), temperature 0. This run measured answer speed, so each answer had room for only 768 tokens: eight of the nine stop part-way, which says nothing about Mellum's quality. Mellum does not write separate thinking text."
+  }
+ ],
+ "ling-3-0-tiny": [
+  {
+   "date": "9 December 2026",
+   "limit": 28000,
+   "items": [
+    {
+     "id": "fireworks",
+     "title": "Fireworks and particle simulator",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/fireworks-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 22383,
+     "seconds": 364.8,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-fireworks.answer.txt",
+      "kb": 22
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-fireworks.thinking.txt",
+      "kb": 46
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-fireworks.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/fireworks.html",
+      "outside": true
+     }
+    },
+    {
+     "id": "falling-sand",
+     "title": "Falling sand physics",
+     "credit": "Unbiased Bob showcase prompt, written by luke",
+     "source": "https://unbiasedbob.com/showcase/luke-sand-physics-prompt.txt",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 28000,
+     "seconds": 463.6,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-falling-sand.thinking.txt",
+      "kb": 103
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "lighthouse",
+     "title": "Pixel-art lighthouse cutaway",
+     "credit": "Unbiased Bob showcase prompt, idea by @loktar00",
+     "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 28,000-token limit",
+     "tokens": 28000,
+     "seconds": 465.6,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-lighthouse.answer.txt",
+      "kb": 12
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-lighthouse.thinking.txt",
+      "kb": 69
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-lighthouse.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/lighthouse.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "navier-stokes",
+     "title": "Navier-Stokes fluid solver",
+     "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
+     "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 6263,
+     "seconds": 102.1,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-navier-stokes.answer.txt",
+      "kb": 16
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-navier-stokes.thinking.txt",
+      "kb": 5
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-navier-stokes.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/navier-stokes.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "glowing-tide",
+     "title": "The Glowing Tide beach",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 28,000-token limit",
+     "tokens": 28000,
+     "seconds": 483.9,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-glowing-tide.answer.txt",
+      "kb": 27
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-glowing-tide.thinking.txt",
+      "kb": 72
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-glowing-tide.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/glowing-tide.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "corvette",
+     "title": "1984 Corvette showroom kiosk",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
+     "prompt": "",
+     "state": "cut",
+     "label": "Cut off at the 28,000-token limit",
+     "tokens": 28000,
+     "seconds": 488.9,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-corvette.answer.txt",
+      "kb": 30
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-corvette.thinking.txt",
+      "kb": 58
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-corvette.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/corvette.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "pelican-svg",
+     "title": "Pelican riding a bicycle",
+     "credit": "Community test popularised by Simon Willison",
+     "source": "https://simonwillison.net/tags/pelican-riding-a-bicycle/",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 7392,
+     "seconds": 120.5,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-pelican-svg.answer.txt",
+      "kb": 3
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-pelican-svg.thinking.txt",
+      "kb": 13
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-pelican-svg.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/pelican-svg.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "spinning-balls",
+     "title": "Balls in a spinning heptagon",
+     "credit": "Community test, Oddly wording",
+     "source": "",
+     "prompt": "Write a single HTML file that shows 20 numbered balls bouncing inside a spinning heptagon.\n- All balls drop from the centre of the heptagon when the page starts.\n- The heptagon spins around its centre at a steady 360 degrees every 5 seconds.\n- The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other.\n- Each ball shows its number, and the number rotates as the ball spins.\n- The heptagon is large enough to contain all the balls.\n- Write the physics and collision handling yourself in plain JavaScript on a canvas. Do not use any library.",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 28000,
+     "seconds": 474.3,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-spinning-balls.thinking.txt",
+      "kb": 102
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "snake",
+     "title": "Snake",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Make a playable Snake game in a single HTML file using a canvas.\n- Arrow keys and WASD steer the snake. The snake cannot reverse into itself.\n- Eating food grows the snake by one segment, adds to the score and slightly increases the speed.\n- Hitting a wall or the snake's own body ends the game.\n- Show the score and the best score of this session, a start screen, a pause on the space bar, and a game over screen with a key to restart.\n- Make it look polished: a clear grid, a distinct head, and a small effect when food is eaten.\n- Use plain JavaScript with no libraries.",
+     "state": "cut",
+     "label": "Cut off at the 28,000-token limit",
+     "tokens": 28000,
+     "seconds": 498.0,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-snake.answer.txt",
+      "kb": 3
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-snake.thinking.txt",
+      "kb": 84
+     },
+     "shot": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-snake.webp",
+      "width": 960,
+      "height": 600
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/snake.html",
+      "outside": false
+     }
+    }
+   ],
+   "set": "showcase",
+   "name": "Showcase prompts",
+   "note": "Ling's recommended sampling (temperature 1.0), room for 28,000 tokens per answer."
+  },
+  {
+   "date": "9 December 2026",
+   "limit": 6144,
+   "passed": 4,
+   "items": [
+    {
+     "id": "abc399_b",
+     "title": "Ranking with Ties",
+     "credit": "Easy, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 44 of 44 tests",
+     "tokens": 1495,
+     "seconds": 25.8,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-abc399_b.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-abc399_b.thinking.txt",
+      "kb": 3
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "abc394_b",
+     "title": "cat",
+     "credit": "Easy, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 42 of 42 tests",
+     "tokens": 149,
+     "seconds": 3.3,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-abc394_b.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-abc394_b.thinking.txt",
+      "kb": 1
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3704",
+     "title": "count-partitions-with-even-sum-difference",
+     "credit": "Easy, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 34 of 34 tests",
+     "tokens": 707,
+     "seconds": 12.1,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-3704.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-3704.thinking.txt",
+      "kb": 2
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3778",
+     "title": "transform-array-by-parity",
+     "credit": "Easy, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Pass: 33 of 33 tests",
+     "tokens": 163,
+     "seconds": 3.2,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-3778.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-3778.thinking.txt",
+      "kb": 1
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "abc388_d",
+     "title": "Coming of Age Celebration",
+     "credit": "Medium, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 116.8,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-abc388_d.thinking.txt",
+      "kb": 21
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "abc391_d",
+     "title": "Gravity",
+     "credit": "Medium, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 100.0,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-abc391_d.thinking.txt",
+      "kb": 20
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3805",
+     "title": "maximize-active-section-with-trade-i",
+     "credit": "Medium, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 98.8,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-3805.thinking.txt",
+      "kb": 19
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3737",
+     "title": "paint-house-iv",
+     "credit": "Medium, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 112.5,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-3737.thinking.txt",
+      "kb": 18
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "abc389_g",
+     "title": "Odd Even Graph",
+     "credit": "Hard, from AtCoder via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 98.5,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-abc389_g.thinking.txt",
+      "kb": 21
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3783",
+     "title": "permutations-iv",
+     "credit": "Hard, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 98.1,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-3783.thinking.txt",
+      "kb": 21
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "3784",
+     "title": "longest-common-prefix-of-k-strings-after-removal",
+     "credit": "Hard, from LeetCode via LiveCodeBench",
+     "source": "",
+     "prompt": "",
+     "state": "none",
+     "label": "No code: ran out of room while thinking",
+     "tokens": 6144,
+     "seconds": 98.8,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/ling-3-0-tiny/coding-3784.thinking.txt",
+      "kb": 21
+     },
+     "shot": null,
+     "page": null
+    }
+   ],
+   "set": "coding",
+   "name": "Coding problems",
+   "note": "The same eleven Python problems as Inkling, room for 6,144 tokens per answer."
+  }
+ ],
+ "qwen-3-8-27b": [],
+ "ternary-bonsai-2-5-27b": [
+  {
+   "date": "8 December 2026",
+   "limit": 0,
+   "items": [
+    {
+     "id": "merge-intervals",
+     "title": "Merge overlapping intervals (Python)",
+     "credit": "A short question from our chat check",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ternary-bonsai-2-5-27b/chat-merge-intervals.answer.txt",
+      "kb": 1
+     },
+     "thinking": null,
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "ternary-weights",
+     "title": "Why ternary weights make a model small",
+     "credit": "A short question from our chat check",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/ternary-bonsai-2-5-27b/chat-ternary-weights.answer.txt",
+      "kb": 1
+     },
+     "thinking": null,
+     "shot": null,
+     "page": null
+    }
+   ],
+   "set": "chat",
+   "name": "Chat questions",
+   "note": "A two-question chat check through the server; the code in the first answer was run and its tests passed. Only the answers were kept, not the thinking."
+  }
+ ],
+ "gemma-4-12b-qat": [
+  {
+   "date": "8 December 2026",
+   "limit": 768,
+   "items": [
+    {
+     "id": "fireworks",
+     "title": "Fireworks and particle simulator",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/fireworks-prompt.txt",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 18.82,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-fireworks.thinking.txt",
+      "kb": 3
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "falling-sand",
+     "title": "Falling sand physics",
+     "credit": "Unbiased Bob showcase prompt, written by luke",
+     "source": "https://unbiasedbob.com/showcase/luke-sand-physics-prompt.txt",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 20.18,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-falling-sand.thinking.txt",
+      "kb": 3
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "lighthouse",
+     "title": "Pixel-art lighthouse cutaway",
+     "credit": "Unbiased Bob showcase prompt, idea by @loktar00",
+     "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 20.43,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-lighthouse.thinking.txt",
+      "kb": 2
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "navier-stokes",
+     "title": "Navier-Stokes fluid solver",
+     "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
+     "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 17.3,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-navier-stokes.thinking.txt",
+      "kb": 3
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "glowing-tide",
+     "title": "The Glowing Tide beach",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 19.34,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-glowing-tide.thinking.txt",
+      "kb": 3
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "corvette",
+     "title": "1984 Corvette showroom kiosk",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 21.99,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-corvette.thinking.txt",
+      "kb": 3
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "pelican-svg",
+     "title": "Pelican riding a bicycle",
+     "credit": "Community test popularised by Simon Willison",
+     "source": "https://simonwillison.net/tags/pelican-riding-a-bicycle/",
+     "prompt": "",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 17.3,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-pelican-svg.thinking.txt",
+      "kb": 2
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "spinning-balls",
+     "title": "Balls in a spinning heptagon",
+     "credit": "Community test, Oddly wording",
+     "source": "",
+     "prompt": "Write a single HTML file that shows 20 numbered balls bouncing inside a spinning heptagon.\n- All balls drop from the centre of the heptagon when the page starts.\n- The heptagon spins around its centre at a steady 360 degrees every 5 seconds.\n- The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other.\n- Each ball shows its number, and the number rotates as the ball spins.\n- The heptagon is large enough to contain all the balls.\n- Write the physics and collision handling yourself in plain JavaScript on a canvas. Do not use any library.",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 17.6,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-spinning-balls.thinking.txt",
+      "kb": 3
+     },
+     "shot": null,
+     "page": null
+    },
+    {
+     "id": "snake",
+     "title": "Snake",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Make a playable Snake game in a single HTML file using a canvas.\n- Arrow keys and WASD steer the snake. The snake cannot reverse into itself.\n- Eating food grows the snake by one segment, adds to the score and slightly increases the speed.\n- Hitting a wall or the snake's own body ends the game.\n- Show the score and the best score of this session, a start screen, a pause on the space bar, and a game over screen with a key to restart.\n- Make it look polished: a clear grid, a distinct head, and a small effect when food is eaten.\n- Use plain JavaScript with no libraries.",
+     "state": "none",
+     "label": "Ran out of room while thinking: no answer",
+     "tokens": 768,
+     "seconds": 17.66,
+     "answer": null,
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/showcase-snake.thinking.txt",
+      "kb": 3
+     },
+     "shot": null,
+     "page": null
+    }
+   ],
+   "set": "showcase",
+   "name": "Showcase prompts",
+   "note": "A speed check with room for only 768 tokens per answer, temperature 0. Gemma spent all of it thinking on every prompt, so there are no answers, only the thinking."
+  },
+  {
+   "date": "8 December 2026",
+   "limit": 0,
+   "items": [
+    {
+     "id": "merge-intervals",
+     "title": "Merge overlapping intervals (Python)",
+     "credit": "A short coding question from our chat check",
+     "source": "",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": 1178,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/chat-merge-intervals.answer.txt",
+      "kb": 1
+     },
+     "thinking": {
+      "url": "/static/site/benchmarks/models/gemma-4-12b-qat/chat-merge-intervals.thinking.txt",
+      "kb": 2
+     },
+     "shot": null,
+     "page": null
+    }
+   ],
+   "set": "chat",
+   "name": "Chat questions",
+   "note": "A short chat check through the server, as a person would use it."
+  }
+ ],
+ "gemma-4-12b-ud": [],
+ "gemma-4-e4b": [],
+ "ornith-1-5-9b": [],
+ "qwen3-vl-8b": [],
+ "lfm2-5-24b-a2b": [],
+ "minicpm5-15b-a2-5b": []
+}

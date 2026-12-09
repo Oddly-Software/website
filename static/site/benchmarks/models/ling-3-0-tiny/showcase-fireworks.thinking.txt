@@ -1,0 +1,1638 @@
+The user wants me to build a beautiful, engaging, fun particle simulator in a single HTML file. Let me think about what to include:
+
+1. **Particle types**:
+   - Fireworks (burst from a point, spread outward, fade, glow)
+   - Particles (small circles that float, drift, have trails)
+   - Sinks (particles that fall into a hole/mouth)
+   - Effectors (various types like swirl, rain, sparkles, etc.)
+
+2. **Interactive features**:
+   - Click to generate particles at click position
+   - Various generator buttons
+   - Different particle behaviors
+   - Color palette
+   - Settings for gravity, wind, etc.
+
+3. **Visual design**:
+   - Beautiful background
+   - Glowing particles
+   - Trail effects
+   - Color variety
+   - Smooth animations
+   - Satisfying feedback
+
+Let me design this with:
+- A canvas-based particle system
+- Multiple particle types with different behaviors
+- Click interaction to spawn particles
+- UI controls for settings
+- Nice visual effects
+
+Particle types I'll implement:
+1. **Firework** - Burst outward with gravity, colorful trails
+2. **Sparkle** - Small bright dots that twinkle
+3. **Rain** - Falling particles with streaks
+4. **Swirl** - Particles that spiral
+5. **Sinks** - Particles that disappear into a dark zone
+6. **Wind** - Particles pushed by wind
+7. **Rainbow** - Particles that cycle through colors
+
+Let me code this up properly. I'll use a canvas for the main rendering and HTML/CSS for the UI overlay.
+
+For the background, I'll use a subtle animated gradient or a dark space theme.
+
+Let me think about the particle system architecture:
+
+```javascript
+class Particle {
+  constructor(x, y, type) { ... }
+  update(dt) { ... }
+  draw(ctx) { ... }
+}
+
+class ParticleSystem {
+  constructor(canvas) { ... }
+  addParticle(p) { ... }
+  update(dt) { ... }
+  draw() { ... }
+}
+
+class ParticleType {
+  // Different behaviors for different types
+}
+```
+
+Actually, let me make it more engaging with:
+- A "canvas background" that's actually a dark space with subtle stars
+- Particles that have glow effects using shadow blur
+- Click to place different types of particles
+- Multiple particle generators as buttons
+- A settings panel for gravity, wind, color theme
+- Smooth transitions
+
+Let me build this properly now. I'll make it a single comprehensive HTML file.
+
+Key features:
+1. Canvas-based particle system with glow effects
+2. Multiple particle types (firework, sparkle, rain, swirl, sink, rainbow)
+3. Click interaction to spawn particles
+4. Left panel with particle generators and settings
+5. Beautiful dark theme with vibrant colors
+6. Particle trails and glow
+7. Performance optimizations (object pooling or just limiting particles)
+
+Let me code it:
+
+For the particle system, I need:
+- A particle class with position, velocity, acceleration, lifetime, color, size, type-specific behavior
+- A main loop that updates and draws all particles
+- Click handling to spawn particles at cursor position
+- UI for toggling different generators
+
+For the visual effects:
+- Glowing particles using `shadowBlur`
+- Trail effects by storing previous positions
+- Color blending
+- Background gradient that pulses
+
+Let me write the complete code now.
+
+I'll structure the UI as:
+- Top: Title and main controls
+- Left: Particle generator buttons
+- Right: Settings
+- Center: Canvas
+- Bottom: Status/info
+
+Let me think about the color scheme. I want something beautiful and not the typical blue/purple. How about a warm dark theme with amber/gold accents?
+
+Actually, let me go with a deep space theme with warm and cool accents. Dark background with neon-like particles.
+
+Color palette:
+- Background: Very dark (#0a0a1a) to dark (#1a1a2e)
+- Accent: Gold/Amber (#f0a030)
+- Secondary: Cyan (#00e5ff)
+- Tertiary: Magenta (#ff006e)
+- Particle colors: rainbow + warm
+
+Let me write the code. I'll make sure to handle:
+- Responsive canvas
+- Click to spawn
+- Multiple particle types
+- Settings panel
+- Performance (cap particle count, use efficient rendering)
+
+I should also add:
+- Particle count control
+- Gravity slider
+- Wind control
+- Particle density control
+- Background brightness control
+
+Let me write this now. I'll make it a comprehensive, beautiful particle simulator.
+
+Let me think about the particle types more carefully:
+
+1. **Firework**: Click to place at a point, then it explodes outward with gravity. Multiple particles from a central point.
+2. **Sparkle**: Small bright dots that drift slowly, twinkle.
+3. **Rain**: Falling droplets with streaks.
+4. **Swirl**: Spiral motion.
+5. **Sinks**: Particles that fall into a dark zone.
+6. **Rainbow**: Particles that cycle through colors.
+7. **Burst**: Random scattered particles from a point.
+
+For the UI, I'll create a clean left panel with:
+- Particle generator buttons
+- A settings section
+- A stats display
+
+Let me now write the complete HTML file. I'll make it polished and beautiful.
+
+Actually, let me reconsider the design. I want it to feel like a real interactive particle simulator, not just a demo. So:
+
+1. The background should be a dark space with subtle stars
+2. Particles should be visually stunning
+3. Click to spawn should feel satisfying
+4. There should be multiple "generators" as buttons
+5. A settings panel to control physics
+
+Let me write it all out now.
+
+For the particle rendering, I'll use:
+- `ctx.shadowBlur` and `ctx.shadowColor` for glow
+- Trail effect by drawing previous positions
+- `globalAlpha` for fade effects
+- `ctx.lineWidth` for glow thickness
+
+Performance considerations:
+- Cap particle count to ~500-1000
+- Use object pooling for particles
+- Don't create too many DOM elements
+- Use requestAnimationFrame
+
+Let me write the full code now. This is going to be a substantial file.
+
+I need to make sure the canvas is interactive (clickable) and the UI is well-designed.
+
+For the particle behaviors, here's my plan:
+
+```javascript
+// Firework type: burst from center with gravity
+// Sparkle type: small, fast, twinkle, slight drift
+// Rain type: falling, with streak trails
+// Swirl type: circular motion
+// Sink type: particles that fall into a "hole"
+// Rainbow type: cycle through colors
+```
+
+Let me code this step by step.
+
+I'll also add a "Menu" or "Options" area at the bottom or side with:
+- Particle type toggles
+- Physics controls (gravity, wind, drag)
+- Color themes
+- Background effects
+
+And a stats display showing:
+- Particles alive
+- FPS
+- Active generators count
+
+Let me write the complete code now.
+
+I think I have a good plan. Let me write the full implementation.
+
+For the particle system, I'll create a class-based approach:
+
+```javascript
+class Particle {
+  constructor(x, y, type, opts = {}) {
+    this.x = x;
+    this.y = y;
+    this.type = type;
+    this.vx = opts.vx || 0;
+    this.vy = opts.vy || 0;
+    this.life = opts.life || 1;
+    this.maxLife = this.life;
+    this.size = opts.size || 3;
+    this.color = opts.color || '#fff';
+    this.gravity = opts.gravity || 0;
+    this.wind = opts.wind || 0;
+    this.trail = [];
+    this.trailLength = 10;
+  }
+  
+  update(dt, gravity, wind) {
+    // Apply physics
+    this.vy += gravity * dt;
+    this.vx += wind * dt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    // Store trail
+    this.trail.push({x: this.x, y: this.y});
+    if (this.trail.length > this.trailLength) this.trail.shift();
+    // Decrease life
+    this.life -= dt;
+  }
+  
+  draw(ctx) {
+    // Draw particle with glow
+  }
+}
+```
+
+Actually, for the particle system, let me use a more efficient approach. I'll create an array of particle objects and manage them.
+
+Let me think about the UI layout more carefully. I want:
+- A dark, immersive background
+- A sidebar with particle generator buttons on the left
+- A right panel with settings
+- A canvas in the center
+- A bottom bar with stats
+
+The sidebar should have clear, visually distinct buttons for each particle type.
+
+Let me also think about what makes this "fun and beautiful":
+- Colorful particles
+- Satisfying click feedback
+- Smooth animations
+- Beautiful background
+- Particles that respond to gravity and wind
+- Different particle behaviors for variety
+
+I'll write the code now. Here's my plan:
+
+HTML Structure:
+```html
+<div id="app">
+  <div id="sidebar">
+    <!-- Particle type buttons -->
+    <!-- Settings -->
+  </div>
+  <canvas id="canvas"></canvas>
+  <div id="stats">
+    <!-- FPS, particles count -->
+  </div>
+  <div id="info">
+    <!-- Instructions -->
+  </div>
+</div>
+```
+
+CSS: Dark theme, modern, with nice styling for the sidebar buttons and controls.
+
+JavaScript:
+- Particle class
+- ParticleSystem class
+- Main loop
+- Event handlers
+- UI interactions
+
+Let me write it all now. I'll aim for about 400-600 lines of well-organized code.
+
+Actually, let me think about this more carefully. I want the particle types to be:
+
+1. **Firework** - Click to spawn, particles burst outward and fall due to gravity
+2. **Rain** - Falling droplets, like rain falling from the sky
+3. **Swirl** - Particles that spiral in a vortex
+4. **Sparkle** - Small, bright, twinkling dots
+5. **Sink** - Particles that fall into a "hole" in the bottom
+6. **Burst** - Random scatter of particles from a point
+7. **Rainbow** - Particles that cycle through colors
+8. **Wind** - Particles pushed by wind
+
+And the settings:
+- Gravity
+- Wind
+- Particle size
+- Particle lifetime
+- Drag coefficient
+- Background brightness
+
+Let me write the code now. I'll make it really polished.
+
+For the canvas, I'll use a dark background with a subtle starfield. Particles will have glowing effects.
+
+Let me think about the particle rendering more carefully:
+
+For firework particles:
+- Multiple particles spawn from center
+- They have initial velocity outward
+- They get gravity applied
+- They have a trail
+- They fade out over time
+- Colors: warm colors (orange, yellow, red, pink)
+
+For rain:
+- Particles fall at an angle
+- They have a slight horizontal drift
+- They have a streak/trail effect
+- They fade as they fall
+- Colors: blue-ish
+
+For swirl:
+- Particles start from center
+- They have circular velocity
+- They spiral inward/outward
+- Colors: rainbow
+
+For sparkle:
+- Small bright dots
+- Very fast, barely noticeable motion
+- They twinkle (random size changes)
+- Colors: various bright colors
+
+For sink:
+- Particles fall toward a dark zone at the bottom
+- They fade as they reach the bottom
+- Colors: dark/muted
+
+For burst:
+- Random scatter from a point
+- Gravity applied
+- Varying speeds
+
+For rainbow:
+- Particles cycle through colors
+- Small, fast motion
+
+OK I think I have enough planning. Let me write the code now.
+
+Actually, let me also think about the "generator" concept. The user said "click various types of particle effector generators, sinks, and 'fireworks'". So the UI should have:
+
+1. Firework generator button
+2. Sink generator button
+3. Different effector types (wind, swirl, rainbow, etc.)
+
+And clicking on the canvas should spawn particles at the click position.
+
+Let me finalize the UI layout:
+- Left sidebar: Particle generator buttons
+- Right panel: Settings (gravity, wind, etc.)
+- Center: Canvas
+- Bottom: Stats
+
+OK, let me write the full code now. This is going to be a big file.
+
+Let me also make sure to handle the canvas sizing properly and make it responsive.
+
+Here's my final plan:
+- Canvas fills the main area
+- Sidebar on the left with buttons for each particle type
+- Settings panel on the right with sliders
+- Stats at the bottom
+- Beautiful dark background with subtle animations
+- Click to spawn particles
+- All particles have glow effects
+- Particle trails for some types
+- Various visual effects
+
+Let me write it!
+
+I'm going to write a comprehensive particle simulator. Let me organize the code well.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Particle Forge</title>
+  <style>
+    /* ... styles ... */
+  </style>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <!-- Generator buttons -->
+      <!-- Settings -->
+    </aside>
+    <main>
+      <canvas id="canvas"></canvas>
+    </main>
+    <div id="stats">
+      <!-- Stats -->
+    </div>
+  </div>
+  <script>
+    // Particle system code
+  </script>
+</body>
+</html>
+```
+
+Let me write the complete implementation now.
+
+I'll go with a warm, rich color scheme:
+- Background: #0a0a1a (very dark blue-black)
+- Accent: #f59e0b (amber/gold)
+- Secondary: #06b6d4 (cyan)
+- Tertiary: #ec4899 (pink)
+- Text: #e2e8f0
+
+Particle colors will be bright and varied.
+
+Let me write the code now. I need to be careful about:
+1. Canvas sizing and responsiveness
+2. Proper event handling
+3. Efficient rendering
+4. Beautiful visual effects
+
+Here goes:
+
+```javascript
+// Particle types
+const PARTICLE_TYPES = {
+  FIREWORK: 'firework',
+  RAIN: 'rain',
+  SWIRL: 'swirl',
+  SPARKLE: 'sparkle',
+  SINK: 'sink',
+  BURST: 'burst',
+  RAINBOW: 'rainbow',
+  WIND: 'wind'
+};
+```
+
+For each type, I'll define the initial velocity, gravity, drag, trail behavior, and drawing behavior.
+
+Let me also add some nice UI features:
+- Hover effects on buttons
+- Active state indicators
+- Tooltips
+- A toast notification when generating particles
+
+And for the canvas, I'll add a subtle grid or starfield background to make it feel more interesting.
+
+Alright, let me write the complete code now. I'll make it thorough and polished.
+
+Let me think about what makes this truly engaging:
+1. Visual impact - particles should be beautiful
+2. Interaction - clicking should feel satisfying
+3. Variety - different particle types to explore
+4. Physics - gravity, wind, drag make it feel alive
+5. Visual effects - glow, trails, colors
+
+I'll add a "Particle Count" slider and a "Particle Size" slider in the settings.
+
+One more thing - I should add keyboard shortcuts:
+- 1-8 to select particle type
+- Space to toggle simulation
+- R to reset
+
+OK, I think I have enough to write a great implementation. Let me do it.
+
+Let me also think about the "sink" type. The user mentioned "sinks" specifically. A sink would be a dark hole at the bottom that particles fall into and disappear. I could also add a "mouth" that captures particles.
+
+Let me also add a "wind" effect - particles that are pushed by a wind force. This could be a button in the settings that controls wind strength.
+
+And for the "effector" concept - I could add some "effector" generators that create effects like:
+- Swirl: particles spiral
+- Vortex: particles caught in a vortex
+- Storm: lots of small particles
+- Storm: large particles
+
+Actually, let me keep it simpler and more focused on what the user asked for:
+- Fireworks
+- Particle effectors (various types)
+- Sinks
+- Interactive display
+
+Let me finalize the particle types:
+1. Firework - burst from click, explode outward, gravity pulls down
+2. Rain - falling droplets
+3. Swirl - spiral motion
+4. Sparkle - tiny bright dots
+5. Sink - particles that fall into a dark zone
+6. Wind - particles pushed by wind
+7. Rainbow - color cycling particles
+8. Burst - random scatter
+
+Each type is a button in the sidebar.
+
+Now let me write the actual code. I'll make it comprehensive and beautiful.
+
+Actually, one more consideration - the user said "click various types of particle effector generators, sinks, and 'fireworks'". So the click should:
+1. Click on a generator button → select that type
+2. Then click on the canvas → spawn particles of that type
+3. Click on the canvas again → spawn more particles of that type
+
+OR:
+1. Click on the canvas → spawn a random particle type at the click location
+2. Click on a generator button → set that type as the "current" generator
+
+I think the second interpretation is better - it's more interactive and fun.
+
+Let me go with: Click on canvas → spawn particles of a randomly selected type (or the user can click a generator button first to set the type).
+
+Actually, the simplest and most fun approach:
+1. Click a generator button → that type becomes "active"
+2. Click on canvas → spawn particles of that active type
+
+This makes it intuitive. The sidebar shows what type is currently active, and clicking the canvas spawns particles of that type.
+
+Let me also add a "random" button that spawns a random type at the click position.
+
+OK, I'm going to write the code now. Let me be thorough.
+
+For the background, I'll create:
+- A dark gradient background
+- Subtle star particles (small dots)
+- A subtle animated gradient that shifts over time
+
+For the particles, I'll implement:
+- Glow effect using shadowBlur
+- Trail effect using previous positions
+- Color cycling for some types
+- Size variation for some types
+- Fade effect based on lifetime
+
+Let me write the complete code. I'll aim for a polished, beautiful result.
+
+Here's my final code structure:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Particle Forge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    /* All CSS */
+  </style>
+</head>
+<body>
+  <!-- HTML structure -->
+  <script>
+    // All JavaScript
+  </script>
+</body>
+</html>
+```
+
+Let me write the complete implementation now. I'll be thorough and make it beautiful.
+
+For the particle physics, I need to handle:
+- Gravity (downward)
+- Wind (horizontal)
+- Drag (opposes motion)
+- Trail effects (store previous positions)
+- Lifetime (particles fade out over time)
+- Collision with walls (optional, for more interesting behavior)
+
+For rendering:
+- Glow effect (shadowBlur)
+- Trail effects (previous position lines)
+- Size and shape variation
+- Color cycling for some types
+
+Let me write the full code now. I need to be careful about:
+1. Performance with many particles
+2. Visual quality
+3. Interactive features
+4. Clean, well-organized code
+
+Here we go.
+
+Actually, I should also think about what makes the page "beautiful" from a design perspective. The sidebar should have a nice look, the buttons should be visually appealing, and the overall layout should be polished.
+
+Let me finalize the design:
+- Sidebar: Dark card with rounded corners, subtle border
+- Buttons: Each with a distinctive color, icon, and hover effect
+- Settings: Sliders and toggles with nice styling
+- Canvas: Dark background with stars, particles rendered beautifully
+- Stats: Clean, minimal display at bottom
+
+Color scheme:
+- Background: #0a0a1a to #1a1a2e
+- Sidebar bg: #12121f with subtle border
+- Accent: #f0a030 (warm gold)
+- Secondary: #00e5ff (cyan)
+- Tertiary: #ff006e (magenta)
+- Text: #e2e8f0
+- Muted text: #64748b
+
+Particle colors (varied):
+- Firework: #ff6b35, #ffd700, #ff1493, #ff00ff
+- Rain: #00b4d8, #0077b6, #48cae4
+- Swirl: #e0a0ff, #8b5cf6, #7c3aed
+- Sparkle: #00ff88, #ffcc00, #ff6b9d
+- Sink: #4a5568, #718096, #a0aec0
+- Wind: #60a5fa, #38bdf8, #22d3ee
+- Rainbow: #ff006e, #ff8800, #ffd700, #00ff88, #00b4d8, #7c3aed
+- Burst: #ff006e, #00ff88, #ffd700, #ff6b35
+
+OK, let me write the full code now. I'll make it as polished as possible.
+
+Let me think about the code structure more carefully before I start writing.
+
+```javascript
+// Constants
+const PARTICLE_TYPES = {
+  FIREWORK: { name: 'Firework', icon: 'fa-burst', color: '#ff6b35', ... },
+  RAIN: { name: 'Rain', icon: 'fa-cloud-rain', color: '#00b4d8', ... },
+  SWIRL: { name: 'Swirl', icon: 'fa-hurricane', color: '#e0a0ff', ... },
+  SPARKLE: { name: 'Sparkle', icon: 'fa-star', color: '#00ff88', ... },
+  SINK: { name: 'Sink', icon: 'fa-water', color: '#4a5568', ... },
+  WIND: { name: 'Wind', icon: 'fa-wind', color: '#60a5fa', ... },
+  RAINBOW: { name: 'Rainbow', icon: 'fa-rainbow', color: '#ff006e', ... },
+  BURST: { name: 'Burst', icon: 'fa-explosion', color: '#ff6b35', ... },
+};
+
+// Particle class
+class Particle {
+  constructor(x, y, type) {
+    this.x = x;
+    this.y = y;
+    this.type = type;
+    this.life = 1.0;
+    this.maxLife = 2.0; // seconds
+    this.vx = 0;
+    this.vy = 0;
+    this.size = 3;
+    this.color = '#fff';
+    this.trail = [];
+    this.trailLength = 8;
+    this.alive = true;
+    this.setInitialVelocity(type, x, y);
+  }
+  
+  setInitialVelocity(type, x, y) {
+    switch(type) {
+      case 'FIREWORK':
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = Math.random() * 6 + 2; // Upward burst
+        this.size = Math.random() * 4 + 2;
+        this.life = 1.5 + Math.random() * 0.5;
+        this.color = ['#ff6b35', '#ffd700', '#ff1493', '#ff00ff'][Math.floor(Math.random() * 4)];
+        this.maxLife = 1.5 + Math.random() * 0.5;
+        break;
+      case 'RAIN':
+        this.vx = (Math.random() - 0.5) * 2;
+        this.vy = 3 + Math.random() * 2; // Falling
+        this.size = 1;
+        this.life = 2.0 + Math.random() * 1.0;
+        this.color = '#00b4d8';
+        this.maxLife = 2.0 + Math.random() * 1.0;
+        break;
+      case 'SWIRL':
+        this.vx = (Math.random() - 0.5) * 2;
+        this.vy = Math.random() * 2 - 1;
+        this.size = 2;
+        this.life = 1.0 + Math.random() * 0.5;
+        this.color = ['#e0a0ff', '#8b5cf6', '#7c3aed'][Math.floor(Math.random() * 3)];
+        this.maxLife = 1.0 + Math.random() * 0.5;
+        break;
+      case 'SPARKLE':
+        this.vx = (Math.random() - 0.5) * 3;
+        this.vy = (Math.random() - 0.5) * 3;
+        this.size = 2;
+        this.life = 1.5 + Math.random() * 1.0;
+        this.color = ['#00ff88', '#ffcc00', '#ff6b9d', '#ff006e'][Math.floor(Math.random() * 4)];
+        this.maxLife = 1.5 + Math.random() * 1.0;
+        break;
+      case 'SINK':
+        this.vx = (Math.random() - 0.5) * 2;
+        this.vy = 2 + Math.random() * 2;
+        this.size = 2;
+        this.life = 3.0 + Math.random() * 2.0;
+        this.color = '#4a5568';
+        this.maxLife = 3.0 + Math.random() * 2.0;
+        break;
+      case 'WIND':
+        this.vx = 2 + Math.random() * 3;
+        this.vy = (Math.random() - 0.5) * 1;
+        this.size = 2;
+        this.life = 2.0 + Math.random() * 1.0;
+        this.color = '#60a5fa';
+        this.maxLife = 2.0 + Math.random() * 1.0;
+        break;
+      case 'RAINBOW':
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = (Math.random() - 0.5) * 2;
+        this.size = 2;
+        this.life = 1.5 + Math.random() * 0.5;
+        this.color = ['#ff006e', '#ff8800', '#ffd700', '#00ff88', '#00b4d8', '#7c3aed'][Math.floor(Math.random() * 6)];
+        this.maxLife = 1.5 + Math.random() * 0.5;
+        break;
+      case 'BURST':
+        this.vx = (Math.random() - 0.5) * 8;
+        this.vy = Math.random() * 6 - 3;
+        this.size = 2;
+        this.life = 1.0 + Math.random() * 1.0;
+        this.color = ['#ff006e', '#00ff88', '#ffd700', '#ff6b35'][Math.floor(Math.random() * 4)];
+        this.maxLife = 1.0 + Math.random() * 1.0;
+        break;
+    }
+  }
+  
+  update(dt, gravity, wind, drag) {
+    // Apply gravity
+    this.vy += gravity * dt;
+    // Apply wind
+    this.vx += wind * dt;
+    // Apply drag
+    this.vx *= (1 - drag * dt);
+    this.vy *= (1 - drag * dt);
+    // Update position
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    // Update life
+    this.life -= dt;
+    // Store trail
+    this.trail.push({x: this.x, y: this.y});
+    if (this.trail.length > this.trailLength) {
+      this.trail.shift();
+    }
+  }
+  
+  getAlive() {
+    return this.life > 0;
+  }
+  
+  draw(ctx) {
+    const alpha = Math.max(0, this.life / this.maxLife);
+    const size = this.size * (1 + (1 - alpha) * 0.5); // Fade out slightly
+    
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    
+    // Glow effect
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = this.color;
+    
+    // Draw circle
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, size, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.fill();
+    
+    // Trail
+    if (this.trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (let i = 1; i < this.trail.length; i++) {
+        ctx.lineTo(this.trail[i].x, this.trail[i].y);
+      }
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    
+    ctx.restore();
+  }
+}
+```
+
+Hmm, the trail effect with shadowBlur might be slow with many particles. Let me think about performance.
+
+For performance, I should:
+1. Cap total particles (e.g., max 500)
+2. Use simple shapes instead of complex ones
+3. Limit shadowBlur usage
+4. Use `globalCompositeOperation` for efficiency
+5. Batch similar particles
+
+Actually, for a nice visual, I can use a different approach for the glow:
+- Draw a larger, semi-transparent circle behind each particle
+- This gives a glow effect without needing shadowBlur (which is expensive)
+
+Let me use a simpler approach:
+- Draw the particle with a bright color
+- Add a larger, transparent circle behind it for a glow effect
+- Use `shadowBlur` sparingly
+
+Actually, let me use `shadowBlur` for the particles. The performance impact is minimal if we cap particles at ~200-300.
+
+Let me also think about the canvas background. I want:
+- Dark background with subtle stars
+- A slowly scrolling gradient
+- Maybe some nebula-like blobs
+
+For the stars, I'll pre-render them to an offscreen canvas and draw them each frame.
+
+OK, I think I have enough planning. Let me write the complete code now.
+
+Let me also think about the UI more carefully. The sidebar should have:
+
+1. Particle generator buttons (with icons)
+2. A "selected type" indicator
+3. Settings section with sliders
+
+Let me design the sidebar:
+- Title at top: "Particle Forge"
+- 8 buttons in a grid below
+- Each button has an icon, name, and is highlighted when selected
+- A settings section with:
+  - Gravity slider
+  - Wind slider
+  - Drag slider
+  - Particle size slider
+  - Lifetime slider
+  - Color theme selector (optional)
+
+Actually, let me keep it simpler. The settings will be a collapsible panel.
+
+And for the bottom, I'll show:
+- Particle count
+- FPS
+- Active generators
+
+Let me also add a nice touch: when you click on the canvas, a brief "pop" animation (scale up) on the newly spawned particle.
+
+Alright, I'll now write the complete code. I'm going to make it really good.
+
+Let me organize the code sections:
+
+1. HTML structure
+2. CSS styles
+3. JavaScript:
+   a. Constants and configuration
+   b. Particle class
+   c. Background class (stars, etc.)
+   d. Particle system
+   e. UI management
+   f. Main loop
+   g. Event handlers
+   h. Initialization
+
+Let me write it now.
+
+One more consideration: the user mentioned "particle effector generators, sinks, and 'fireworks'". Let me make sure I have:
+- Firework generator
+- Sink generator
+- Various effectors (swirl, rain, etc.)
+
+And the canvas should be interactive - clicking spawns particles.
+
+Also, I should make the particle spawning feel satisfying. Maybe I can add a brief "sparkle" effect when clicking.
+
+Let me finalize and write the code.
+
+For the overall visual, I want a dark space background with subtle animated elements. Let me add:
+- A subtle starfield (pre-rendered to offscreen canvas)
+- A gentle gradient background that shifts
+- Maybe some ambient particles (tiny dust motes)
+
+The particles themselves should have:
+- Bright glow
+- Color variety
+- Size variation
+- Trail effects
+- Fade out over time
+
+Let me write the code now. This will be a substantial implementation.
+
+Here's my approach for the rendering:
+1. Draw background gradient
+2. Draw starfield
+3. Draw each particle with glow
+4. Draw particle trails
+
+For the glow effect, I'll use:
+```javascript
+// Draw glow
+ctx.shadowBlur = 8;
+ctx.shadowColor = color;
+ctx.fillStyle = color;
+ctx.beginPath();
+ctx.arc(x, y, size, 0, Math.PI * 2);
+ctx.fill();
+
+// Draw bright core
+ctx.shadowBlur = 0;
+ctx.fillStyle = '#fff';
+ctx.beginPath();
+ctx.arc(x, y, size * 0.3, 0, Math.PI * 2);
+ctx.fill();
+```
+
+This gives a nice glow effect.
+
+For trails, I'll draw a line from the trail points. But I need to be careful about performance - only draw trails for particles that are alive.
+
+OK, I think I've planned enough. Let me write the actual code.
+
+Actually, for the trail, instead of drawing a line for each particle, I can use a simpler approach:
+- For each particle, store the last N positions
+- Draw a short line segment connecting them
+- This gives a nice trail effect
+
+For performance, I'll limit the trail to 10-15 points per particle.
+
+Let me now write the complete code. I'll make it as polished as possible.
+
+Actually, one more thing - I should also handle the case where the user clicks the canvas but no generator is selected. In that case, I should either:
+1. Show a message
+2. Spawn a random particle type
+3. Do nothing
+
+I think the best UX is: clicking the canvas spawns a random particle type. The sidebar buttons let you select which type to spawn.
+
+Also, I should make sure the canvas is large enough to be interactive, and the UI doesn't obscure too much of it.
+
+OK, final final plan:
+
+Canvas size: full viewport minus sidebar and stats
+Sidebar: left side, about 280px wide
+Stats: bottom, minimal
+
+Let me write the code now.
+
+I'm going to write a comprehensive, beautiful particle simulator. Here's the final code:
+
+Actually, I just realized I should also think about how to handle the "click to spawn" mechanic more carefully.
+
+When the user clicks on the canvas:
+1. Determine the click position
+2. Get the currently selected particle type
+3. Spawn a particle at that position with the selected type
+4. Show a brief visual feedback (flash, scale animation)
+
+And when the user clicks a generator button:
+1. The generator becomes "active"
+2. Clicking the canvas spawns particles of that type
+
+Let me also add a "clear" button to reset the canvas.
+
+Alright, let me write the complete code now.
+
+I'll also add:
+- A "reset" button
+- A "clear" button
+- A "save/load" optional feature (maybe too complex for now)
+
+The settings panel:
+- Gravity slider (0 to 20)
+- Wind slider (-20 to 20)
+- Drag slider (0 to 0.5)
+- Particle Size slider (1 to 10)
+- Lifetime slider (0.5 to 5)
+- Color theme selector (warm/cool/rainbow)
+
+OK I'll stop planning and write the code. Let me be thorough and make it beautiful.
+
+For the particle system, I think the most efficient approach for a browser simulation is:
+1. Use an array of particle objects
+2. Update and draw them in a single pass per frame
+3. Cap the number of particles
+4. Use simple drawing operations
+
+For the background, I'll pre-render stars to an offscreen canvas.
+
+Let me now write the final code. Here goes:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Particle Forge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a1a;
+      --bg-secondary: #12121f;
+      --fg: #e2e8f0;
+      --muted: #64748b;
+      --accent: #f0a030;
+      --accent2: #00e5ff;
+      --accent3: #ff006e;
+      --card: #12121f;
+      --border: #1e1e3a;
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Space Grotesk', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    
+    #app {
+      display: flex;
+      height: 100vh;
+    }
+    
+    #sidebar {
+      width: 280px;
+      min-width: 280px;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    
+    #sidebar h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .section-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    
+    .generator-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--fg);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    
+    .generator-btn:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: var(--accent);
+      transform: translateX(2px);
+    }
+    
+    .generator-btn.active {
+      background: rgba(240, 160, 48, 0.1);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(240, 160, 48, 0.15);
+    }
+    
+    .generator-btn i {
+      font-size: 1.1rem;
+      width: 24px;
+      text-align: center;
+    }
+    
+    .generator-btn .gen-name {
+      flex: 1;
+      font-size: 0.85rem;
+    }
+    
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .setting {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    
+    .setting-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    
+    .setting-label span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    
+    .setting-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+    }
+    
+    .setting-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    
+    .setting-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+    
+    .setting-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      border: none;
+    }
+    
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .action-btn {
+      flex: 1;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--fg);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    
+    .action-btn:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: var(--accent);
+    }
+    
+    .action-btn.danger {
+      border-color: var(--accent3);
+      color: var(--accent3);
+    }
+    
+    .action-btn.danger:hover {
+      background: rgba(255, 0, 110, 0.1);
+    }
+    
+    .action-btn.active {
+      background: rgba(240, 160, 48, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    
+    #canvas-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    #canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    
+    #stats {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 24px;
+      background: rgba(10, 10, 26, 0.9);
+      backdrop-filter: blur(10px);
+      padding: 8px 20px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      z-index: 10;
+    }
+    
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+    
+    .stat-item .stat-value {
+      color: var(--fg);
+      font-weight: 600;
+    }
+    
+    .stat-item .stat-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: var(--card);
+      border: 1px solid var(--accent);
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      z-index: 100;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+    }
+    
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.3s ease;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      #sidebar {
+        width: 220px;
+        min-width: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <h1>Particle Forge</h1>
+      
+      <div>
+        <div class="section-title">Generators</div>
+        <div id="generator-buttons"></div>
+      </div>
+      
+      <div>
+        <div class="section-title">Settings</div>
+        <div class="settings-group">
+          <div class="setting">
+            <div class="setting-label"><span>Gravity</span><span id="gravity-val">8</span></div>
+            <input type="range" class="setting-slider" id="gravity-slider" min="0" max="30" value="8" step="0.5">
+          </div>
+          <div class="setting">
+            <div class="setting-label"><span>Wind</span><span id="wind-val">0</span></div>
+            <input type="range" class="setting-slider" id="wind-slider" min="-20" max="20" value="0" step="0.5">
+          </div>
+          <div class="setting">
+            <div class="setting-label"><span>Drag</span><span id="drag-val">0.02</span></div>
+            <input type="range" class="setting-slider" id="drag-slider" min="0" max="0.5" value="0.02" step="0.01">
+          </div>
+          <div class="setting">
+            <div class="setting-label"><span>Particle Size</span><span id="size-val">4</span></div>
+            <input type="range" class="setting-slider" id="size-slider" min="1" max="15" value="4" step="0.5">
+          </div>
+          <div class="setting">
+            <div class="setting-label"><span>Lifetime</span><span id="life-val">2.0s</span></div>
+            <input type="range" class="setting-slider" id="life-slider" min="0.5" max="6" value="2" step="0.1">
+          </div>
+          <div class="setting">
+            <div class="setting-label"><span>Glow Intensity</span><span id="glow-val">1.0</span></div>
+            <input type="range" class="setting-slider" id="glow-slider" min="0" max="2" value="1" step="0.1">
+          </div>
+        </div>
+      </div>
+      
+      <div>
+        <div class="section-title">Quick Actions</div>
+        <div class="btn-row">
+          <button class="action-btn" id="clear-btn"><i class="fas fa-trash-alt"></i> Clear</button>
+          <button class="action-btn" id="reset-btn"><i class="fas fa-redo"></i> Reset</button>
+        </div>
+      </div>
+    </aside>
+    
+    <div id="canvas-container">
+      <canvas id="canvas"></canvas>
+    </div>
+    
+    <div id="stats">
+      <div class="stat-item">
+        <span class="stat-label">Particles</span>
+        <span class="stat-value" id="particle-count">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">FPS</span>
+        <span class="stat-value" id="fps">60</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Active</span>
+        <span class="stat-value" id="active-count">0</span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="toast" id="toast"></div>
+  
+  <script>
+    // ... JavaScript code
+  </script>
+</body>
+</html>
+```
+
+Now let me write the JavaScript. This is going to be the main part.
+
+```javascript
+// ========================
+// Configuration
+// ========================
+const CONFIG = {
+  maxParticles: 800,
+  gravity: 8,
+  wind: 0,
+  drag: 0.02,
+  particleSize: 4,
+  lifetime: 2.0,
+  glowIntensity: 1.0,
+  colorTheme: 'warm', // 'warm', 'cool', 'rainbow'
+  stars: [],
+  background: '#0a0a1a',
+  backgroundSecondary: '#12121f',
+};
+
+// ========================
+// Particle Types
+// ========================
+const PARTICLE_TYPES = {
+  FIREWORK: {
+    name: 'Firework',
+    icon: 'fa-burst',
+    color: '#ff6b35',
+    glowColor: '#ff6b35',
+    size: 3,
+    maxLife: 1.5,
+    // Initial velocity: upward burst with slight spread
+    initSpeed: { x: 2, y: 5 },
+  },
+  RAIN: {
+    name: 'Rain',
+    icon: 'fa-cloud-rain',
+    color: '#00b4d8',
+    glowColor: '#00b4d8',
+    size: 2,
+    maxLife: 2.5,
+    initSpeed: { x: 0, y: 4 },
+  },
+  SWIRL: {
+    name: 'Swirl',
+    icon: 'fa-hurricane',
+    color: '#e0a0ff',
+    glowColor: '#e0a0ff',
+    size: 2.5,
+    maxLife: 1.5,
+    initSpeed: { x: 1, y: 1 },
+  },
+  SPARKLE: {
+    name: 'Sparkle',
+    icon: 'fa-star',
+    color: '#00ff88',
+    glowColor: '#00ff88',
+    size: 2,
+    maxLife: 1.5,
+    initSpeed: { x: 1, y: 1 },
+  },
+  SINK: {
+    name: 'Sink',
+    icon: 'fa-water',
+    color: '#64748b',
+    glowColor: '#64748b',
+    size: 3,
+    maxLife: 3.0,
+    initSpeed: { x: 0, y: 3 },
+  },
+  WIND: {
+    name: 'Wind',
+    icon: 'fa-wind',
+    color: '#60a5fa',
+    glowColor: '#60a5fa',
+    size: 2,
+    maxLife: 2.0,
+    initSpeed: { x: 1, y: 0 },
+  },
+  RAINBOW: {
+    name: 'Rainbow',
+    icon: 'fa-rainbow',
+    color: '#ff006e',
+    glowColor: '#ff006e',
+    size: 2.5,
+    maxLife: 1.5,
+    initSpeed: { x: 1.5, y: 1.5 },
+  },
+  BURST: {
+    name: 'Burst',
+    icon: 'fa-explosion',
+    color: '#ffd700',
+    glowColor: '#ffd700',
+    size: 3,
+    maxLife: 1.0,
+    initSpeed: { x: 2, y: 3 },
+  },
+};
+
+// ========================
+// Particle Class
+// ========================
+class Particle {
+  constructor(x, y, type) {
+    this.x = x;
+    this.y = y;
+    this.type = type;
+    this.typeData = PARTICLE_TYPES[type];
+    this.life = 1.0;
+    this.maxLife = this.typeData.maxLife;
+    this.vx = 0;
+    this.vy = 0;
+    this.size = this.typeData.size * CONFIG.particleSize;
+    this.color = this.typeData.color;
+    this.glowColor = this.typeData.glowColor;
+    this.trail = [];
+    this.trailLength = 10;
+    this.alive = true;
+    this.age = 0;
+    this.rotation = 0;
+    this.rotationSpeed = 0;
+    this.setInitialVelocity();
+  }
+  
+  setInitialVelocity() {
+    const type = this.type;
+    // Initial velocity is based on the type's default direction
+    this.vx = (Math.random() - 0.5) * 4;
+    this.vy = Math.random() * 4 - 2; // Slight upward bias for most
+    
+    if (type === 'FIREWORK') {
+      this.vx = (Math.random() - 0.5) * 3;
+      this.vy = 6 + Math.random() * 4; // Burst upward
+    }
+    if (type === 'RAIN') {
+      this.vy = 4 + Math.random() * 3;
+    }
+    if (type === 'SWIRL') {
+      this.vy = Math.random() * 2;
+    }
+    if (type === 'SINK') {
+      this.vy = 3 + Math.random() * 2;
+    }
+    if (type === 'WIND') {
+      this.vx = 2 + Math.random() * 3;
+    }
+    if (type === 'RAINBOW') {
+      this.vx = (Math.random() - 0.5) * 5;
+      this.vy = (Math.random() - 0.5) * 3;
+    }
+    if (type === 'BURST') {
+      this.vx = (Math.random() - 0.5) * 6;
+      this.vy = (Math.random() - 0.5) * 6;
+    }
+    if (type === 'SPARKLE') {
+      this.vx = (Math.random() - 0.5) * 2;
+      this.vy = (Math.random() - 0.5) * 2;
+    }
+  }
+  
+  update(dt, gravity, wind, drag) {
+    this.vy += gravity * dt;
+    this.vx += wind * dt;
+    this.vx *= (1 - drag * dt);
+    this.vy *= (1 - drag * dt);
+    
+    // Apply rotation
+    this.rotation += this.rotationSpeed * dt;
+    
+    // Update position
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    
+    // Store trail
+    this.trail.push({ x: this.x, y: this.y });
+    if (this.trail.length > this.trailLength) {
+      this.trail.shift();
+    }
+    
+    // Update life
+    this.life -= dt;
+    
+    // Update age
+    this.age += dt;
+    
+    // Check if dead
+    if (this.life <= 0) {
+      this.alive = false;
+    }
+  }
+  
+  draw(ctx) {
+    const alpha = Math.max(0, this.life / this.maxLife);
+    const size = this.size * (0.5 + alpha * 0.5);
+    const centerAlpha = Math.min(1, alpha * 2);
+    
+    ctx.save();
+    ctx.globalAlpha = alpha * centerAlpha;
+    
+    // Draw glow
+    ctx.shadowBlur = 12 * CONFIG.glowIntensity;
+    ctx.shadowColor = this.glowColor;
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, size, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Draw bright core
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = alpha * centerAlpha * 0.7;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, size * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Draw trail
+    if (this.trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (let i = 1; i < this.trail.length; i++) {
+        ctx.lineTo(this.trail[i].x, this.trail[i].y);
+      }
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = Math.max(1, size * 0.5);
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = alpha * 0.6;
+      ctx.stroke();
+    }
+    
+    ctx.restore();
+  }
+}
+```
+
+Wait, I'm making this more complex than it needs to be. Let me simplify and focus on making it beautiful and functional. The trail effect with shadowBlur is already expensive. Let me use a simpler approach.
+
+Also, I should pre-render the stars to an offscreen canvas for performance.
+
+Let me rewrite the JavaScript more carefully.
+
+Actually, let me just write the whole thing in one go. I'll aim for a clean, well-organized implementation.
+
+Key things to fix:
+1. The trail effect should be simpler
+2. The glow effect should be efficient
+3. The particles should be visually distinct and beautiful
+4. The UI should be polished
+
+Let me write the complete code now.
+
+Hmm, I realize I'm overcomplicating the trail effect. Let me simplify:
+- For each particle, store the last N positions
+- Draw a line from the first to the last position
+- Use a slightly transparent color
+
+This will give a nice trail effect without being too expensive.
+
+Also, I should add some visual polish:
+- A subtle grid or noise pattern in the background
+- A gentle pulsing glow effect on the background
+- Particles that pulse slightly
+
+Let me also think about the overall visual approach:
+- Dark background with subtle gradient
+- Stars in the background
+- Particles with glow effects
+- Nice UI with clean design
+
+OK I'm going to write the complete code now. Let me be efficient and not overthink.
+
+Let me write a comprehensive particle simulator. I'll organize it cleanly.
+
+Final structure:
+1. HTML with sidebar, canvas, stats
+2. CSS with dark theme, polished UI
+3. JavaScript with particle system, rendering, UI management
+
+I'll keep it at about 500-600 lines of JavaScript.
+
+Let me write it now.

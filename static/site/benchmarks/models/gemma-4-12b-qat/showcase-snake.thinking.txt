@@ -1,0 +1,49 @@
+*   Game: Snake.
+    *   Platform: Single HTML file (HTML5 Canvas + Vanilla JS).
+    *   Controls: Arrow keys and WASD.
+    *   Mechanics:
+        *   Snake grows by 1 segment per food.
+        *   Score increases per food.
+        *   Speed increases slightly per food.
+        *   Game over on wall collision or self-collision.
+        *   No reversing into self.
+    *   UI Requirements:
+        *   Score and Best Score (session-based).
+        *   Start Screen.
+        *   Pause (Space bar).
+        *   Game Over Screen (with restart).
+    *   Aesthetics:
+        *   Polished look (clear grid, distinct head, food effect).
+    *   Constraints: No libraries, single code block.
+
+    *   *HTML:* `<canvas>`, `<div>` for overlays (Start, Pause, Game Over).
+    *   *CSS:* Styling for the canvas (centered), overlays (centered, semi-transparent), and fonts.
+    *   *JavaScript:*
+        *   Constants: Grid size, initial speed, colors.
+        *   State variables: `snake` (array of coordinates), `food` (coordinate), `direction`, `nextDirection`, `score`, `highScore`, `gameState` (START, PLAYING, PAUSED, GAMEOVER), `speed`.
+        *   Game Loop: `requestAnimationFrame` with a timer to control frame rate (since Snake is grid-based, we don't want it running at 60fps constantly).
+        *   Input Handling: Event listeners for `keydown`.
+        *   Logic:
+            *   Move snake: `newHead = {x: head.x + dx, y: head.y + dy}`.
+            *   Collision check: Wall, Self.
+            *   Food check: If head == food, don't pop tail, increase score/speed, spawn new food.
+            *   Rendering: Clear canvas, draw grid (optional but requested), draw snake (head vs body), draw food.
+
+    *   *Grid:* Let's use a 20x20 grid.
+    *   *Snake:* Array of objects `{x, y}`.
+    *   *Movement:* Use a `direction` object `{x, y}`. Prevent 180-degree turns (e.g., if moving right, can't move left).
+    *   *Speed:* Start at 100ms per move, decrease by a small amount (e.g., 2ms) every time food is eaten, with a floor.
+    *   *Food Effect:* A simple "particle" or just a quick flash/scale? A "pop" effect (briefly growing the food or a small particle) is nice. Let's go with a simple "pulse" or just a clear visual distinction.
+    *   *Polishing:*
+        *   Snake head: Different color/shape.
+        *   Snake body: Slightly different color.
+        *   Food: A distinct color (e.g., red/green).
+        *   Grid: Subtle lines.
+
+    *   *Setup:* Canvas context, resize logic (or fixed size).
+    *   *Input:* `keydown` listener.
+    *   *Loop:* `update()` and `draw()`.
+    *   *State Management:*
+        *   `gameState = 'START'`
+        *   `gameState = 'PLAYING'`
+        

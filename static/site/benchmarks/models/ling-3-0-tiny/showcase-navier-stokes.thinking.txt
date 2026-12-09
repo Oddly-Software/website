@@ -1,0 +1,138 @@
+We are going to implement a real-time Navier-Stokes fluid solver in the style of Jos Stam.
+ The key features we need:
+  1. A grid-based solver for the Navier-Stokes equations (staggered grid or uniform grid)
+  2. Mouse-driven dye injection (we'll add dye to the fluid by setting the velocity at the mouse position)
+  3. Vorticity confinement (we'll use a technique to confine vortices)
+
+ We'll use a uniform grid and the following steps:
+  - Initialize the velocity and pressure fields.
+  - Perform the advection step (advect the velocity field).
+  - Perform the vorticity confinement step.
+  - Perform the pressure Poisson equation.
+  - Perform the projection step.
+
+ We'll use a simple finite difference method and a Jacobi solver for the pressure Poisson equation.
+
+ Steps:
+  1. Create an HTML5 canvas to render the fluid.
+  2. Use JavaScript to handle the mouse events (to inject dye and for mouse-driven vorticity confinement).
+  3. Use a setInterval or requestAnimationFrame to run the solver.
+
+ We'll structure the code as follows:
+  - Initialize the grid.
+  - Define the solver functions.
+  - Render the fluid.
+
+ Let's break down the steps:
+
+  1. Initialize the velocity and pressure fields (u, v, p) as 2D arrays.
+  2. Initialize the vorticity field (omega) and a field for vorticity confinement (kappa).
+  3. The solver steps:
+        a. Advect the velocity field.
+        b. Compute the vorticity.
+        c. Apply vorticity confinement.
+        d. Solve the pressure Poisson equation.
+        e. Project the velocity field.
+
+  4. For dye injection, we set the velocity at the mouse position (or the dye directly by setting a dye field).
+  5. We also want to capture the mouse position to control vorticity confinement.
+
+ We'll use the following for the advection step:
+
+  u^{n+1} = u^n - u^n * dt * (dx * du/dx + dy * du/dy) - v^n * dt * (dx * du/dx + dy * du/dy)
+  but we need to compute the derivatives.
+
+  We'll use a simple upwind method for advection.
+
+ For pressure Poisson equation:
+
+  Laplacian of p = (1/dx^2) * (u_{i+1,j} - 2 u_{i,j} + u_{i-1,j}) + (1/dy^2) * (v_{i,j+1} - 2 v_{i,j} + v_{i,j-1})
+
+  We'll solve it with Jacobi iteration.
+
+  The projection step:
+      u_{i,j} = u_{i,j} - dt/2 * (p_{i+1,j} - p_{i-1,j}) / dx
+      v_{i,j} = v_{i,j} - dt/2 * (p_{i,j+1} - p_{i,j-1}) / dy
+      p_{i,j} = p_{i,j} + (1/dx^2) * (u_{i+1,j} - 2 u_{i,j} + u_{i-1,j}) + (1/dy^2) * (v_{i,j+1} - 2 v_{i,j} + v_{i,j-1})
+
+  Then we subtract the gradient of p from the velocity.
+
+  We'll also implement vorticity confinement as described in the original paper:
+
+      omega = curl(u) = du/dy - dv/dx
+
+      Then we compute the vorticity confinement:
+      kappa = 0.5 * (1 - (omega^2) / (2 * max_omega^2))
+
+      Then we update the velocity using a source term that is the gradient of kappa.
+
+  However, note that the vorticity confinement is typically done after advection and before pressure projection.
+
+  We'll also need to handle the boundary conditions (no-slip).
+
+  We'll use a simple time stepping: dt = 0.1 (for example) and grid size 256x256.
+
+  Let's code step by step.
+
+  Note: We are going to use a single canvas and draw the color based on the velocity field (or a dye field).
+
+  We'll use the following colors:
+    - For dye: we set the velocity to the dye color.
+
+  We'll also render the velocity field as a color map.
+
+  We'll implement the dye injection by setting a separate array for dye (which is a 2D array of colors) and then color the fluid based on the velocity and dye.
+
+  However, for simplicity, we can set the velocity to a dye color at the mouse position and then use the velocity to color the fluid.
+
+  Let's do:
+    - We have a `dye` array (0 or 1) to mark if a pixel is dyed.
+    - When the mouse is clicked, we set the dye to 1 at the mouse position.
+
+  We'll also use vorticity confinement to create vortices.
+
+  We'll structure the code in the following functions:
+
+  1. `initGrid()`: Initialize the velocity, pressure, dye, etc.
+  2. `advect()`: Advect the velocity.
+  3. `vorticityConfinement()`: Apply vorticity confinement.
+  4. `solvePressure()`: Solve the pressure Poisson equation.
+  5. `project()`: Project the velocity field.
+  6. `solve()`: The main solver step.
+
+  We'll use a fixed time step and run the solver every frame.
+
+  We'll use `requestAnimationFrame` for the rendering loop.
+
+  Let's write the code accordingly.
+
+  Note: We'll use a simple Jacobi iteration for the pressure Poisson equation.
+
+  We'll also use a boundary condition for the pressure: no normal flow (so the normal derivative of pressure is zero).
+
+  We'll use the following for the pressure Poisson equation:
+
+      For each cell:
+        p_{i,j} = (1/4) * (p_{i+1,j} + p_{i-1,j} + p_{i,j+1} + p_{i,j-1}) + (1/4) * (
+          (u_{i+1,j} - u_{i-1,j})/(2*dx) + (v_{i,j+1} - v_{i,j-1})/(2*dy)
+        )
+
+      But note: the original pressure Poisson equation is:
+
+        -Laplacian(p) = (1/dx^2)*(u_{i+1,j} - 2u_{i,j} + u_{i-1,j}) + (1/dy^2)*(v_{i,j+1} - 2v_{i,j} + v_{i,j-1})
+
+      and we solve for p with the condition that the normal derivative of p is zero at the boundaries.
+
+      We'll use a simple Jacobi iteration with a relaxation.
+
+  We'll also need to compute the divergence of the velocity.
+
+  Let's code accordingly.
+
+  We'll use a fixed grid size and time step.
+
+  We'll also add a way to inject dye by clicking and dragging.
+
+  We'll also have a vorticity confinement radius that can be controlled by the mouse.
+
+  Let's code the HTML file.

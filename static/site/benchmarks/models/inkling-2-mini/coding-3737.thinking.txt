@@ -1,0 +1,44 @@
+We need to solve: n even up to 1e5, 3 colors. Need assign color c_i for i=0..n-1, with constraints:
+- adjacent: c_i != c_{i+1}
+- equidistant: c_i != c_{n-1-i} for i < n/2.
+
+Minimize sum cost[i][c_i].
+
+This is a path with additional constraints. Since n even, pair (i, n-1-i). The middle? n even so no fixed point; pairs i=0..n/2-1 with counterpart j=n-1-i, j>i.
+
+We can do DP over i from 0 to n/2-1? But constraints with adjacent across the middle: between positions n/2-1 and n/2 (adjacent) and equidistant constraints each pair.
+
+Alternative: brute force over the first half and last half? 3^(n/2) too big.
+
+Standard technique: For pairs, consider symmetric. Define first half positions 0..m-1 (m=n/2). For each i in first half, pair with m varies? Actually counterpart n-1-i. i in 0..m-1, j=n-1-i in m..n-1.
+
+For each pair, choose color a (left) and b (right), a != b (equidistant constraint). Costs c_i[a]+c_j[b], and also adjacent constraints: within left half between i and i+1 (for i=0..m-2): a_i != a_{i+1}; within right half between j and j+1 (i.e., counterpart of i-1 and i?) right half positions m..n-1 correspond to left positions m-1..0. Adjacent constraint between right positions j and j+1 corresponds to between left positions (n-1-j) and (n-1-(j+1)) = ... Let's define left colors x_0..x_{m-1} for positions 0..m-1. Right colors y_k for positions m..n-1; let y_k = color at position m-1-k? Simpler: y_r for r=0..m-1 corresponding to position n-1-r (i.e., paired with x_r). So y_r is color of position n-1-r, paired with x_r. Equidistant constraint: x_r != y_r.
+
+Adjacency:
+- Left side: x_{r} != x_{r+1} for r=0..m-2.
+- Positions m-1 (left end) and m (right start) adjacent: x_{m-1} != y_{m-1}? position m corresponds to r = n-1-m = m-1 (since n=2m, n-1-m = m-1). So x_{m-1} != y_{m-1}, which is same as equidistant constraint? Equidistant constraint for r=m-1: x_{m-1} != y_{m-1}, and adjacency between positions m-1 and m: x_{m-1} != y_{m-1}. Same pair of constraints! Indeed for r=m-1, the pair is (m-1, m), which are adjacent. So both constraints coincide, just x_{m-1} != y_{m-1}.
+- Right side: positions m..n-1 adjacent: for r=0..m-2, position n-1-r adjacent to position n-1-(r+1)? position n-1-(r+1) = n-2-r, which is left of n-1-r? Let's just: for positions p and p+1, with p >= m. p = n-1-r, p+1 = n-r =? Hmm, alternatively right-side adjacency corresponds to y_r != y_{r-1}? Let's test with example n=6, m=3. r=0: pos 5 and pos 0. r=1: pos 4 and pos 1. r=2: pos 3 and pos 2. x = colors at pos 0,1,2. y = colors at pos 5,4,3 respectively (y_0 at pos5, y_1 at pos4, y_2 at pos3).
+
+Right-side adjacency: pos3-pos4 (y_2 vs y_1), pos4-pos5 (y_1 vs y_0). So y_r != y_{r-1} for r=1..m-1. Same as left: x_r != x_{r-1}? Left side adjacency pos0-pos1 (x_0 vs x_1), pos1-pos2 (x_1 vs x_2): x_r != x_{r-1} for r=1..m-1.
+
+So DP over first half with state (x_r, y_r)? Adjacency constraints link x's sequentially and y's sequentially. y_r connects to y_{r-1} via adjacency constraint, and x_r connects to x_{r-1}. So DP state needs (x_r, y_r): 3*3=9 states (with x_r != y_r). Transition: from (x_{r-1}, y_{r-1}), choose x_r != x_{r-1}, y_r != y_{r-1}, x_r != y_r. Costs add cost[r][x_r] + cost[n-1-r][y_r]. Base r=0: cost[0][x]+cost[n-1][y], x != y.
+
+Complexity O(m * 9 * 9 * something) = O(n). Fine.
+
+Edge: m=1 (n=2): x_0 != y_0 (equidistant, also adjacent same constraint). DP handles: r=0 base, no transitions.
+
+Implement DP.
+
+Implementation: dp[(x,y)] = min cost considering positions 0..r (left index r). Wait y_r is at position n-1-r, which is on right side, but r increasing means right positions decreasing. That's fine; constraints all within same r indexing.
+
+Base: dp = {}; for a in range(3): for b in range(3): if a != b: dp[(a,b)] = cost[0][a] + cost[n-1][b].
+
+Transition for r in 1..m-1: new dict; for (a,b), val in dp.items(): for x in range(3): if x == a: continue; for y in range(3): if y == b or y == x: continue; new = val + cost[r][x] + cost[n-1-r][y]; relax.
+
+Answer: min(dp.values()).
+
+Complexity: m*9*9 = fine.
+
+Then class Solution with method minCost(n, cost). Return int.
+
+Need to import List from typing. Provide code block only? The user expects answer with backticks. Provide brief explanation maybe. Keep answer concise.

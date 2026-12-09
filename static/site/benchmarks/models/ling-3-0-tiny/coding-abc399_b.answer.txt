@@ -1,0 +1,27 @@
+Looking at this problem, I need to implement a ranking system where:
+1. Repeatedly find the maximum score among undetermined people
+2. Assign that rank to all people with that score
+3. Increment the rank counter by the count of people with that score
+
+Let me trace through the examples to verify:
+- Example 1: P=[3,12,9,9] → ranks: 4,1,2,2 ✓
+- Example 3: P=[100,100,100,100] → ranks: 1,1,1,1 ✓
+
+```python
+N = int(input())
+P = list(map(int, input().split()))
+
+rank = [0] * N
+r = 1
+
+while any(rank[i] == 0 for i in range(N)):
+    max_score = max(P[i] for i in range(N) if rank[i] == 0)
+    count = sum(1 for i in range(N) if rank[i] == 0 and P[i] == max_score)
+    for i in range(N):
+        if rank[i] == 0 and P[i] == max_score:
+            rank[i] = r
+    r += count
+
+for i in range(N):
+    print(rank[i])
+```

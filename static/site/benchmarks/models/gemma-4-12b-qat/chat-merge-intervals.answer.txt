@@ -1,0 +1,35 @@
+To merge overlapping intervals, sort the list by the start times and iterate through them, merging the current interval with the previous one if they overlap.
+
+```python
+def merge_intervals(intervals):
+    if not intervals:
+        return []
+
+    # Sort intervals based on the start time
+    intervals.sort(key=lambda x: x[0])
+    
+    merged = [intervals[0]]
+    
+    for i in range(1, len(intervals)):
+        current_start, current_end = intervals[i]
+        last_merged_start, last_merged_end = merged[-1]
+        
+        # If current start is <= previous end, there is an overlap
+        if current_start <= last_merged_end:
+            # Update the end of the last merged interval
+            merged[-1][1] = max(last_merged_end, current_end)
+        else:
+            # No overlap, add the current interval to the list
+            merged.append([current_start, current_end])
+            
+    return merged
+
+# Assert tests
+assert merge_intervals([[1, 3], [2, 6], [8, 10]]) == [[1, 6], [8, 10]]
+assert merge_intervals([[1, 4], [4, 5]]) == [[1, 5]]
+assert merge_intervals([[1, 10], [2, 5], [6, 12]]) == [[1, 12]]
+assert merge_intervals([[1, 2], [3, 4], [5, 6]]) == [[1, 2], [3, 4], [5, 6]]
+assert merge_intervals([]) == []
+
+print("All tests passed!")
+```

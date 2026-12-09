@@ -1,0 +1,500 @@
+The user wants a real-time Navier-Stokes fluid solver in one HTML file. Need to produce complete code in a code block. Let me write a well-known style implementation: needs to be a single file with WebGL2 or plain 2D canvas advection/diffusion/projection. I'll implement a typical Jos Stam style using WebGL fragment shaders in a single file. Alternative: plain Canvas2D CPU implementation — simpler to guarantee correctness, but performance may be fine at lower res. Jos Stam style uses WebGL. I'll do WebGL2/fragment shader with ping-pong textures.
+
+Plan:
+- Grid 256x256 (or dynamic).
+- Shaders: advection, diffusion (pressure solve — Helmholtz via Jacobi), projection, gradient, vorticity confinement, update.
+- Mouse drag injects velocity and dye.
+- Render dye as color overlay.
+
+I'll write compact but complete code.
+
+Simplifications: implement in WebGL1 with float textures. Components:
+- velocity (two textures: velocityR and velocityB?), dye texture.
+- Ping-pong for velocity components, dye.
+- Pressure solve: Laplacian via fixed iteration count from 0, subtract gradient.
+- Vorticity confinement: compute vorticity, layer mask, advect velocity.
+
+This is somewhat long but fine. Let me write it carefully.
+
+Structure:
+- Vertex shader fullscreen triangle.
+- Programs:
+  - advect(tex): advects a texture (dye or velocity components)
+  - diffuse(tex): blur
+  - divergence, projection via Jacobi iterations
+  - vorticity
+  - combine/render
+
+Let me define a helper class texture/program.
+
+Simplex approach used in many demos:
+
+Uniforms: u_tex, u_step (delta time), u_resolution, u_dissipation, u_vorticity, dyes rgba.
+
+Shaders:
+
+advection_frag:
+```
+uniform sampler2D u_tex; uniform vec2 u_velocity_tex... 
+```
+Standard Stam: advect dye using velocity field. Need velocity as RG texture (vx,vy stored). Advection:
+```
+vec2 coord = gl_FragCoord.xy/u_res;
+vec2 w = texture2D(u_vel, coord).xy * u_dt * u_res; // in texels
+vec2 c = coord - w/u_res; // actually coord - velocity*dt (in uv units)
+```
+Better: sample at coord - vel*dt where vel is in pixels/sec. Use vel in texel units: uv vel = texture2D(u_vel,c).xy (pixels per second). c_next = coord - vel * u_dt / u_res.
+
+diffuse: standard 9-tap blur for velocity (diffusion) and dye.
+
+divergence: sample velocity at neighbors: (vx at right - left + vy at bottom - top)/2.
+pressure set: fill 0, iterate Jacobi: p = (pL+pR+pB+pT - div)/4.
+gradient: dp/dx, dp/dy.
+velocity update: v = v - dt * gradient.
+vorticity: compute curl, then add force pushing toward vorticity.
+
+Render dye: color = mix(bg, dye), with slight tint.
+
+I'll keep resolution 128x128 or 160x160 for performance. Canvas full window, textures power-of-two 256. Use 128 to be fast. Let's use 128x128 with float textures via EXT_color_buffer_float — fallback half float. Use `EXT_color_buffer_float` extension and `OES_texture_float`. Fine.
+
+Mouse: track pointer, on move inject velocity: add gaussian blob of force. Signed: inject along mouse direction, and dye.
+
+Implement injection as texture update: create small "impulse" canvas? Simpler: in a shader pass, set velocity by adding splatter. Do injection on CPU-side into velocity texture? WebGL readbacks costly. Alternative: an injection shader with uniform mouse position and strength, applied each frame for a few frames / while mouse down. Good.
+
+Injection shader: given velocity texture and mouse (u_pos in uv, u_dir, u_strength), add gaussian-weighted vector to velocity. Also inject dye similarly.
+
+Let's code:
+
+Textures: velA, velB (RG float), dyeA, dyeB (RGBA), pressureA/pressureB (R). Uniforms.
+
+Passes per frame:
+1. Diffuse velocity (vel -> velDiffused)
+2. Divergence: div from velDiffused
+3. Pressure: fill to 0; iterate N=30 Jacobi pressure from div
+4. Gradient: grad from pressure
+5. Vorticity: compute from velDiffused (or vel) -> force texture
+6. Velocity update: velDst = velDiffused - grad*dt + vorticityForce
+7. Advect velocity (velDst) using velocity (previous) — actually advect then diffuse; standard order: advect velocity, diffuse velocity, divergence, pressure, subtract gradient, add vorticity.
+8. Advect dye using velocity
+9. Render dye to screen.
+
+Injection: before velocity advect, apply mouse injection to velDst or advect velocity. Simplest: after advect+diffuse, add injection shader (velocity). Dyest: dye advect then add dye injection.
+
+Pressure Jacobi iterations: run N iterations of shader pass, each a full render — fine.
+
+Use float textures: create with gl.RGBA + gl.HALF_FLOAT_OES? Use EXT_color_buffer_float with RGBA16F via gl.getExtension('EXT_color_buffer_float'); internalFormat RGBA16F requires WebGL2. In WebGL1, for render target need RGBA/FLOAT or RGBA/HALF_FLOAT. Simpler: use WebGL2 with RGBA16F — but EXT may still be needed for EXT_color_buffer_float... In WebGL2, color rendering to RGBA16F requires EXT_color_buffer_float. Could just use half float (HALF_FLOAT in internalFormat requires EXT_texture_half_float_linear / OES for render? In WebGL2, RGBA16F needs EXT_color_buffer_float). Use WebGL1-style: create framebuffer texture as RGBA/FLOAT (internalFormat RGBA4F requires half?). Keep simple: use EXT_texture_float and EXT_float_blend? Not needed. Use `gl.getExtension('OES_texture_float')` and `gl.getExtension('EXT_color_buffer_float')`. In most browsers this works (Chrome/Firefox). Safari too.
+
+Fine. Write code.
+
+Vertex shader: pass uv attribute.
+
+Now write the shader strings carefully.
+
+Vertex:
+```
+attribute vec2 a_position; attribute vec2 a_uv;
+varying vec2 v_uv;
+void main(){ v_uv = a_uv; gl_Position = vec4(a_position,0.0,1.0); }
+```
+Fullscreen triangle: 3 vertices (-1,-1),(3,-1),(-1,3), uv (0,0),(2,0),(0,2).
+
+Advect frag:
+```
+precision highp float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+uniform sampler2D u_vel;
+uniform vec2 u_vel_res; // not needed
+uniform float u_dt;
+uniform vec2 u_resolution;
+void main(){
+  vec2 v = texture2D(u_vel, v_uv).xy; // pixels/sec
+  vec2 c = v_uv - v * u_dt / u_resolution;
+  vec4 col = texture2D(u_tex, c);
+  gl_FragColor = col;
+}
+```
+Note: vel stored as texel-units per second (e.g., pixels/sec). texture vel components each store pixels/sec. Good. Note gl_FragCoord not needed since we use v_uv.
+
+Diffuse frag: 9-tap Gaussian, `uniform sampler2D u_tex; uniform vec2 u_resolution; fixed 9 taps`.
+
+Divergence frag:
+```
+vec2 uv = v_uv;
+float l = texture2D(u_vel, uv - vec2(1.0/res.x,0.0)).r;
+float r = texture2D(u_vel, uv + ...).r;
+float t = texture2D(u_vel, uv - 0.0,y...)... careful: y in uv is flipped? Our texture Y matches uv; use symmetric sampling.
+div = 0.5*(r - l + b - t)/res? Actually divide by res: dp/dx ~ (r - l)/(2*delta) with delta in pixels? Standard simpler: div = 0.5*( (vx(right)-vx(left))/dx + (vy(bottom)-vy(top))/dy ) where dx=1 pixel. Use 0.5*(r-l + b-t) — keep it simple (standard implementations do that).
+```
+
+Pressure Jacobi:
+```
+uniform float u_dt; uniform vec2 u_resolution;
+float pL = texture2D(u_p, uv - vec2(dx,0)).r; ... 
+float p = (pL+pR+pT+pB - u_div_r*? )/4.0;
+```
+We need div value: store divergence in alpha channel of pressure texture? Common approach: divergence texture separate; jacobi reads it as alpha.
+
+Simplify: divergence texture = RGBA where .r used (div). Then jacobi: p = (neighbors - div)/4. Iterate.
+
+Gradient:
+```
+dx = (texture2D(u_p, uv+vec2(e,0)).r - texture2D(u_p, uv-vec2(e,0)).r) * scale
+```
+scale 1; store p in arbitrary scale. To keep pressure stable, multiply gradient by dt in velocity update. Standard: vel = vel - dt * grad.
+
+Vorticity:
+```
+vx = t.r, vy = t.g... compute:
+tvx = sample vel at (uv+dy).r, lvy = ... typical:
+float tvx = texture2D(u_vel, uv + vec2(0.0, 1.0/res.y)).r;
+float bvy = texture2D(u_vel, uv - vec2(0.0, 1.0/res.y)).g; // with uv y up? uv y flips; fine either way.
+float lory = texture2D(u_vel, uv - vec2(1.0/res.x,0.0)).g;
+float rtvy = texture2D(u_vel, uv + vec2(1.0/res.x,0.0)).r;
+curl = rtvy - bvy - tvx + lory;
+```
+Then force = curl * clamped alpha * some vector: `vec2 f = vec2(rtvy - bvy - (tvx - lory)? ...` Standard Stam vorticity confinement:
+force = v * (dvdu dx + dvdy dy)? The standard: vorticity ω = (d vy / dx - d vx / dy). Force = ω * (d vx / dy - d vy / dx) — direction of "level curves". Implementation:
+```
+float tvx = sample(uv+dy).r; float bvy = sample(uv-dy).g; float lory = sample(uv-dx).g; float rtvy = sample(uv+dx).r;
+div = ... 
+```
+Simpler known code from Stam/WebGL demos:
+
+```
+float vort = tvx - rtvy + bvy - lory; // signs
+vec2 force = vec2(bvy - rtvy, tvx - lory) * vort * uniform.u;
+```
+I'll inline a reasonable version:
+```
+float curl = (rtvy - bvy) - (tvx - lory); // ~ 2 times
+vec2 force = vec2(rtvy - lory, tvx - bvy) * curl * u_strength * layer;
+layer = ... distance falloff based on velocity magnitude magnitude.
+```
+Fine. I'll do:
+```
+float tvx = texture2D(u_vel, v_uv + vec2(0., dy)).r;
+float bvy = texture2D(u_vel, v_uv - vec2(0., dy)).g;
+float lory = texture2D(u_vel, v_uv - vec2(dx, 0.)).g;
+float rtvy = texture2D(u_vel, v_uv + vec2(dx, 0.)).r;
+float curl = (rtvy - bvy) - (tvx - lory);
+float mag = length(texture2D(u_vel,v_uv).xy);
+float layer = clamp(mag / u_thresh, 0.0, 1.0);
+vec2 force = vec2(rtvy - lory, tvx - bvy) * curl * layer * u_amt;
+gl_FragColor = vec4(force, 0., 1.);
+```
+Velocity update: vel' = vel - grad*dt + force*u_vorticity_amt... but force already includes magnitude; add scaled.
+
+Injection shader:
+```
+uniform sampler2D u_vel; uniform vec2 u_mouse; uniform vec2 u_vel_dir; uniform float u_strength; uniform vec2 u_resolution; uniform float u_dt;
+vec2 d = v_uv - u_mouse; d.x *= u_resolution.x/u_resolution.y; // aspect
+float g = exp(-dot(d,d)*u_sigma); // in aspect-corrected uv
+vec2 v = texture2D(u_vel, v_uv).xy + vec2(u_vel could be pixels/sec) ... add g * u_vel_dir * u_strength;
+gl_FragColor = vec4(v,0,1);
+```
+σ: exp(-d^2 * k) with d in aspect-corrected uv (0..1). k ~ 8000? For blob radius ~0.05 uv, sigma: exp(-(0.05)^2*k) = exp(-k*0.0025). For k=1000, exp(-2.5)=0.082 ok. Use k=1500.
+
+Dye injection shader: add dye color: color uniform or pick by hue shift: `vec4 dye = texture2D(u_dye, v_uv); float g=...; vec4 c = vec4(1.0, 0.3, 0.8, 1.0);` maybe cycle hue by time. dye.rgb += c.rgb * g.
+
+Velocity update combining gradient+vorticity: pass velocity (after advect/diffuse), grad, force: new = in*? Standard: new = in - dt * grad*?? plus force*dt. I'll do:
+
+```
+vec2 v = texture2D(u_v, v_uv).xy;
+vec2 g = texture2D(u_g, v_uv).xy;
+vec2 f = texture2D(u_f, v_uv).xy;
+v = v - g * u_dt + f;
+gl_FragColor = vec4(v, 0, 1);
+```
+Force computed as (pixels/sec) per frame already.
+
+Renderer dye:
+```
+vec4 dye = texture2D(u_dye, v_uv);
+float d = dye.r + dye.g + dye.b; // or luminance
+vec3 col = mix(bg, dye.rgb, smoothstep(0.0,0.2, d));
+```
+Simple: col = dye.rgb + vec3(0.02). bg dark. Use dye.rgb directly, floor at dark bg.
+
+Also hue shift: dye color could vary; keep constant magenta/orange.
+
+Now the render loop: allocate textures once; use two-frame ping-pong.
+
+Implementation details:
+- `makeTexture(w,h)` returns {tex, fbo}.
+- Programs with uniform locations cached.
+
+Steps per frame (dt clamped):
+1. If mouse down and moving, injected.
+2. Advect velocity (vel -> velT) using vel (same as previous — velocity used for advection is previous velocity, store previous).
+3. Diffuse velT -> velT2 (or in place).
+4. Injection into velocity (shader): velT2 -> velT3 (copy while adding force).
+5. Divergence from velT2... let's define chain:
+
+Let G = current velocity.
+- Step A: advect(vel=G, dye) -> tmp velocity & tmp dye.
+- Advect dye: tmp_dye.
+- Step B: diffuse velocity tmp -> tmp2.
+- Inject velocity (if mouse down): tmp2 -> tmp3 (or in-place frag shader reading tmp2 writing tmp3; simple render to tmp3).
+- Step C: divergence(velT3) -> div (render to single channel texture).
+- Step D: clear pressure (render solid 0), then 30 Jacobi iterations p = (pL+pR+pT+pB - div)/4.
+- Step E: gradient(p) -> gradTex.
+- Step F: vorticity(velT3) -> forceTex.
+- Step G: velUpdate(velT3, grad, force) -> Gnew.
+- Step H: injection dye: tmp_dye + dyeInject(mouse) -> dyeNew; dye is thhe render texture. Dye injection only when mouse down & moved.
+- Swap G = Gnew, dye.
+
+Then render dye to screen with final pass.
+
+Total passes per frame: 2 advect + 1 diffuse + 1 inject + 1 div + 1 clear + 30 jacobi + 1 grad + 1 vort + 1 update + 1 dyeInject + 1 render = ~42; each on 128x128 = trivial.
+
+Handling y-flip: keep v_uv as texture coords with y up in shader, and mouse coords from canvas with y already flipped when computing uv: mouseY_uv = 1 - y/height.
+
+Clear pressure: just fill pressure texture by rendering fullscreen quad with a tiny shader or use gl.clearColor on pressure FBO with clear. Do: bind pressureFBO first texture (pA), gl.clearColor(0,0,0,0); gl.clear(COLOR_BUFFER_BIT); Then jacobi writes to pB then swap. Use ping-pong pA/pB.
+
+Block append. Write HTML with dark UI: title overlay, instructions, fps counter. Keep modest CSS.
+
+Handle resize? Keep fixed canvas with CSS display block, set canvas width/height to texture lattice (256) scaled by CSS to window size with `image-rendering: pixelated` and preserve aspect? Simpler: canvas sized to window, textures 128x128 — mapping pressure uv fine. Canvas displayed at CSS size but actual pixel size = 128? Advect uses u_resolution = texture size, not canvas size. Render pass draws dye texture onto full canvas. Canvas bitmap size could be window size; shader uv = v_uv (same). Fine. Set canvas.width = innerWidth etc.
+
+Resolution: use 160x160? Choose 128. Performance OK.
+
+Now write code carefully with correct GLSL.
+
+GLSL boilerplate:
+
+```
+precision highp float;
+varying vec2 v_uv;
+```
+
+Vertex:
+```
+attribute vec2 a_position;
+attribute vec2 a_uv;
+varying vec2 v_uv;
+void main(){ v_uv = a_uv; gl_Position = vec4(a_position, 0.0, 1.0); }
+```
+
+Advect:
+```
+precision highp float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+uniform sampler2D u_vel;
+uniform float u_dt;
+uniform vec2 u_resolution;
+void main(){
+  vec2 v = texture2D(u_vel, v_uv).xy;
+  vec2 c = v_uv - v * u_dt / u_resolution;
+  gl_FragColor = texture2D(u_tex, c);
+}
+```
+
+Diffuse:
+```
+precision highp float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+uniform vec2 u_resolution;
+void main(){
+  vec2 dl = 1.0 / u_resolution;
+  vec4 acc = vec4(0);
+  float total = 0.0;
+  // weights
+  float w = 0.227027;
+  acc += w * texture2D(u_tex, v_uv);
+  total += w;
+  const float c = 0.244228;  // radius 1
+  ... typical gaussian:
+```
+I'll implement standard Stam diffuse with 16 taps radius sqrt(0.5):
+Actually simpler: 9-tap using gaussian approx. Use code from a known demo:
+
+```
+acc += 0.227027*tex(v_uv);
+acc += 0.244228*(tex(v_uv+l*4)+tex(v_uv-l*4));
+acc += 0.121684*(tex(v_uv+r*2)+tex(v_uv-r*2));
+total = 0.227027 + 0.488456 + 0.485684*? ...
+```
+Careful. Easier: hardcode normalized weights:
+```
+float w = 0.227027;
+float w2 = 0.244228 / 2 = ... 
+```
+Standard from Stam (9-tap):
+```
+acc = 0.227027 * center
+     + 0.244228 * (left_right? ) ...
+```
+I'll use simple 5-tap with 1/(4 dissipation) alpha-blend approach:
+```
+uniform float u_alpha;
+uniform sampler2D u_tex;
+void main(){
+  float c = 0.5; // actually use alpha
+  vec4 v = texture2D(u_tex,v_uv);
+  vec2 dx = 1.0/u_resolution;
+  gl_FragColor = vec4(
+    v.rgb*? ...)
+}
+```
+Simpler: separable blur — but we need single pass to avoid extra passes; we can do two iterations of 5-tap zero-padding:
+```
+gl_FragColor = (texture2D(u_tex, v_uv) +
+  texture2D(u_tex, v_uv + vec2(-dx,0)) +
+  texture2D(u_tex, v_uv + vec2(dx,0)) +
+  texture2D(u_tex, v_uv + vec2(0,-dy)) +
+  texture2D(u_tex, v_uv + vec2(0,dy))) / 5.0;
+```
+Normalize weights = 0.2 each, plus internal tweak: `gl_FragColor = mix(texture2D(u_tex,v_uv), avg, 0.5)` — standard: velocity diffusion is `v = mix(v, blur(v), 0.5)`? I'll do:
+```
+vec4 blur = avg;
+gl_FragColor = mix(v, blur, u_damp); // u_damp ~ 0.4
+```
+With u_damp normalized-based. Simple enough. Use mix with 0.5.
+
+Divergence frag:
+```
+varying vec2 v_uv;
+uniform sampler2D u_vel;
+uniform vec2 u_resolution;
+void main(){
+  vec2 dx = vec2(1.0/u_resolution.x, 0.0);
+  vec2 dy = vec2(0.0, 1.0/u_resolution.y);
+  float vxL = texture2D(u_vel, v_uv - dx).r;
+  float vxR = texture2D(u_vel, v_uv + dx).r;
+  float vyB = texture2D(u_vel, v_uv - dy).g;
+  float vyT = texture2D(u_vel, v_uv + dy).g;
+  float div = 0.5 * (vxR - vxL + vyT - vyB);
+  gl_FragColor = vec4(div, 0.0, 0.0, 1.0);
+}
+```
+(uv y up—g is up velocity; vyT - vyB when y up: better match consistency; sign affects sign of force but it's symmetric so ok.)
+
+Jacobi:
+```
+uniform sampler2D u_p; uniform sampler2D u_div; uniform vec2 u_resolution;
+vec2 dxy = 1.0/u_resolution;
+float pL = texture2D(u_p, v_uv - vec2(dxy.x,0)).r;
+... p = (pL+pR+pT+pB - texture2D(u_div, v_uv).r) / 4.0;
+gl_FragColor = vec4(p, 0, 0, 1);
+```
+
+Gradient:
+```
+float dx = ...
+vec2 g = vec2(
+ texture2D(u_p, v_uv + vec2(dxy.x,0.)).r - texture2D(u_p, v_uv - vec2(dxy.x,0.)).r,
+ texture2D(u_p, v_uv + vec2(0.,dxy.y)).r - texture2D(u_p, v_uv - vec2(0.,dxy.y)).r);
+gl_FragColor = vec4(g, 0, 1);
+```
+
+Vorticity as earlier.
+
+Composite velocity:
+```
+vec2 v = texture2D(u_v, v_uv).xy;
+vec2 g = texture2D(u_g, v_uv).xy;
+vec2 f = texture2D(u_f, v_uv).xy;
+v = v - g * u_dt + f;
+gl_FragColor = vec4(v, 0, 1);
+```
+
+Injection velocity:
+```
+uniform sampler2D u_vel; uniform vec2 u_mouse; uniform vec2 u_dir; uniform float u_strength; uniform float u_sigma; uniform vec2 u_resolution;
+vec2 d = v_uv - u_mouse;
+d.x *= u_resolution.x / u_resolution.y; // adjust aspect (uv.x in 0..1 vs same aspect as canvas? canvas is w x h pixels; resolution square).
+float g = exp(-dot(d,d) * u_sigma);
+vec2 v = texture2D(u_vel, v_uv).xy + g * u_dir * u_strength;
+gl_FragColor = vec4(v, 0, 1);
+```
+u_dir = (dx, dy)/|.| in uv space scaled by dt*strength etc. Since velocity unit is pixels/sec, we want the force to be pixels/sec added per frame. u_dir normalized, u_strength ~ (6 * strength?) Maybe scale dir by 4 * frames... Use u_strength = 30 (pixels per second) — hmm strength accumulate regrab: each frame mouse moves adds g*strength where strength ~ 120? That would accumulate quickly. We inject while mouse moving; each frame add e.g. 8 pixels/sec along dir. It's fine.
+
+Dye injection:
+```
+uniform sampler2D u_dye; uniform vec2 u_mouse; uniform float u_sigma; uniform vec2 u_resolution; uniform float u_hue;
+uniform vec3 u_dye_color;
+vec2 d = v_uv - u_mouse; d.x *= u_res.x / u_res.y;
+float g = exp(-dot(d,d) * u_sigma);
+vec4 dye = texture2D(u_dye, v_uv);
+dye.rgb = min(dye.rgb + u_dye_color * g, 1.0 /*? clamp*/) // clamp composition to avoid exceeding
+gl_FragColor = vec4(dye.rgb, 1.0);
+```
+dye clamps via min after add (only add once per frame while moving).
+
+Render shader:
+```
+varying vec2 v_uv; uniform sampler2D u_dye; uniform vec3 u_bg; uniform float u_time;
+vec4 d = texture2D(u_dye, v_uv);
+vec3 col = u_bg + d.rgb * 1.2; // additive
+gl_FragColor = vec4(col, 1.0);
+```
+Maybe use saturation look: col = u_bg + d.rgb; d.rgb near zero => dark background. Good.
+
+Now the main file. Also show fps and "click & drag".
+
+Canvas resize: listen, set canvas.width/height.
+
+On resize also textures fixed size.
+
+Mouse handling: pointerdown starts, pointermove updates, track velocity dir based on pointer movement normalized (px/frame), plus always add small amount while moving. Keep last position; on move compute delta; velocity dir in uv space flipped y.
+
+Injection strength: dir * speed; typical demo: v += dir * 35 * (0.5 + speed*?) Keep constant: magnitude = 40. And also dye injected at mouse each move.
+
+Alpha: track total dye brightness, decay dt.
+
+Now the full code. Let me also handle `pointercancel`.
+
+Textures allocation: velA/velB, dyeA/dyeB, divTex(pr resolution 128), pressureA/B, gradTex, vortTex, tmpVel (after advect), out? Let's simplify with minimal ping-pong count by writing passes into preallocated buffers:
+
+Buffers:
+- velA, velB (current & scratch)
+- dyeA, dyeB
+- tmpVel (scratch)
+- divTex
+- pressA, pressB
+- gradTex
+- vortTex
+
+Frame chain:
+1. advect(vel: velA -> tmpVel) (u_vel=velA, u_tex=velA)
+   advect(dye: dyeA -> tmpDye1?) — need extra buffer tmpDye, plus injection then output. So allocate dyeTmp.
+2. diffuse(tmpVel -> velA') : render tmpVel into velB (else alias problem when velA also read as u_vel? velA no longer needed after advect; we can write tmpVel into velA directly: render tmpVel -> velA (read tmpVel, write velA fine).
+So: tmpVel -> diffuse -> velA. Dye: advect dyeA -> dyeB; diffuse dyeB? Dye doesn't need diffusion; advect with dt and slight decay.
+3. inject velocity: velA -> velB (read velA, write velB). Use velB now.
+   Actually simpler naming after injection: V = velB (current post-injection velocity, pre-force).
+4. Divergence(Vbar -> divTex).
+5. Clear pressA=0. Jacobi: read pressA write pressB; ping-pong 30 times.
+   Implementation: for i in 30: render pressA -> pressB; swap(pressA, pressB). After loop, pressure in pressA.
+6. Gradient(pressA -> gradTex)
+7. Vorticity(Vbar -> vortTex) — vorticity from injected velocity (Vbar). Good.
+8. Velocity update: read Vbar, gradTex, vortTex -> velA'. (write to velA, which is scratch since we wrote V=velB; velA still holds tmpVel after diffuse, safe to overwrite.)
+   Wait: injected velocity V = velB. velA = post-diffusive pre-injection. We can overwrite velA with the new velocity — but did anything else need old velA? After diffuse, velA not read anymore. OK write new velocity into velA.
+   Then swap velA/velB for next frame (so old velocity vs current). Actually just keep references: frameStart uses velA as current; after computation, current = velB? Let's set: after update, new velocity written to velA, so velA = current. Every frame: advect from velA to tmpVel; diffuse to velA (overwrite! read from tmpVel, write velA — safe), inject to velB, divergence from velB... gradient/vorticity... compute new velocity into velB? wait velB is Vbar, need to write to something not Vbar or misc reads. velA is free. Compute new vel -> velA, rename velA current.
+
+But careful: Dye advect. dyeA current. tmpDye = dyeB. dyeB <- dyeA. dye injection renders dyeB <- dyeB (read and write same target texture)? gl can't render to the texture you sample. Use a temp: dyeB -> dyeA, dye injected into dyeA (write to dyeA, read dyeB? but then dyeA written and then current = ?). Simplest flow:
+
+1. advect velA -> tmpVel; advect dyeB <- dyeA (tmp dye).
+2. diffuse tmpVel -> velA.
+3. inject velA -> velB (velocity injection). V = velB.
+4. dyeInject: read dyeB, write dyeA. dye current becomes dyeA (but injection reads dyeB writes dyeA: dyeA is overwritten with dyeB+injection — no conflict). Dye current = dyeA.
+   Actually store current dye = dyeA.
+   Dye decay? Could multiply by (1-0.01) per frame. Add mild decay in dye advect shader: multiply col.rgb by 0.96. Do that inside advectDye: `col *= 0.95`.
+5. divergence velB -> divTex.
+6. Jacobi ping-pong (use pressA/pressB).
+7. gradient pressA -> gradTex.
+8. vorticity velB -> vortTex.
+9. velocity update: velB -> newVel (vec4). Write new velocity to velB? target velB conflicts with read. Write to velA. Then current = velA. Good, keep dye current = dyeA.
+
+Render pass draws dye current (dyeA).
+
+Swap handling is not needed in this scheme since roles are static; just uses fixed textures.
+
+Note the first frame velA is zeroed. Zero: render to velA with border clear 0.
+
+Max dt clamp 0.033. Move mouse velocity: track delta.
+
+Now UI text: instructions. Write complete file.
+
+Let's write it.

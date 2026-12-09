@@ -1,0 +1,26 @@
+```python
+import sys
+
+def main():
+    data = sys.stdin.read().split()
+    if not data:
+        return
+    n = int(data[0])
+    p = list(map(int, data[1:1 + n]))
+    rank = [None] * n
+    remaining = set(range(n))
+    r = 1
+    while remaining:
+        x = max(p[i] for i in remaining)
+        group = [i for i in remaining if p[i] == x]
+        for i in group:
+            rank[i] = r
+        r += len(group)
+        for i in group:
+            remaining.remove(i)
+    out = "\n".join(str(x) for x in rank)
+    sys.stdout.write(out + "\n")
+
+if __name__ == "__main__":
+    main()
+```
