@@ -85,6 +85,7 @@ The site is deployed from `github.com/Oddly-Software/website` (public, remote `g
 
 ## Gotchas
 
+- A plain `git push` goes to `origin` (the Gitea) only. The live site deploys from GitHub, so also run `git push github main`.
 - Markdown tables must not use `:` alignment: it writes an inline style the security policy blocks.
 - `serve` answers search at `/search`; Pages and `python3 -m http.server` use `/search/`.
 - The `*.woff2`, `*.png` and `*.webm` files are in Git LFS. The workflow pulls only `static/**` and `content/**`, so the 40 MB of design mock-ups do not use up the free LFS allowance.
