@@ -648,3 +648,34 @@ async fn section_pages_share_a_sidebar() {
         "no sub-pages, no sidebar"
     );
 }
+
+#[tokio::test]
+async fn the_benchmarks_page_shows_its_charts() {
+    let addr = start().await;
+    let page = get(addr, "/llama/benchmarks").await;
+    assert_eq!(page.status, 200);
+    assert!(page.body.contains("<h1 class=\"head\">Benchmarks</h1>"));
+    for chart in [
+        "answer-speed",
+        "prompt-speed",
+        "accuracy-speed",
+        "before-after",
+    ] {
+        assert!(
+            page.body
+                .contains(&format!("src=\"/static/site/benchmarks/{chart}.svg\"")),
+            "{chart} chart"
+        );
+    }
+    assert!(page.body.contains("Best in each category"));
+    assert!(page.body.contains(">Active<") || page.body.contains(">Archived<"));
+    let llama = get(addr, "/llama").await;
+    assert!(
+        llama.body.contains(
+            "<a href=\"/llama/benchmarks\"><img src=\"/static/site/benchmarks/benchmarks.webp\""
+        ),
+        "the picture on the Oddly llama page opens the benchmarks"
+    );
+    let svg = get(addr, "/static/site/benchmarks/accuracy-speed.svg").await;
+    assert_eq!(svg.header("content-type"), Some("image/svg+xml"));
+}

@@ -30,3 +30,9 @@ Everything is measured on one ordinary desktop: an Intel Arc B580 12 GB (which a
 | 5 | Qwen 3.8 27B | Not yet optimised |
 
 Before Gemma 4 12B comes a side-by-side comparison with another engine, Strata, on the same card.
+
+## Benchmarks
+
+[![Oddly llama: A.I Model Benchmarks. Open the results for every model we have run on the card.](/static/site/benchmarks/benchmarks.webp)](/llama/benchmarks)
+
+Speed and accuracy for every model we have run on the card, with the best in each category.

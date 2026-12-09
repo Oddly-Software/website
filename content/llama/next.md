@@ -3,7 +3,7 @@ title = "What's next"
 kind = "Roadmap"
 tagline = "The models still to come, and what each one will test."
 status = "Planned"
-order = 3
+order = 4
 +++
 The next targets are taken one at a time, in this order. None is optimised yet.
 

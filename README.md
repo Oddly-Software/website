@@ -32,6 +32,17 @@ Search reads `/search-index.json` in the visitor's browser: every word must matc
 | `content/devlog/` | One Markdown file per dev log post; images in `content/devlog/media/` |
 | `.github/workflows/pages.yml` | Tests, exports and publishes the site to GitHub Pages on every push to `main` |
 | `tools/sync_brand.py` | Copies the brand outputs in and writes `static/brand/MANIFEST.txt` |
+| `tools/benchmarks.json`, `tools/build_benchmarks.py` | The Oddly llama benchmark figures, and the script that writes the Benchmarks page and its charts from them; see "Benchmarks" |
+
+## Benchmarks
+
+`content/llama/benchmarks.md` and `static/site/benchmarks/` are written by a script; do not edit them by hand. Change the figures in `tools/benchmarks.json` (copied from the Oddly llama records, each with its source), then:
+
+```sh
+python3 tools/build_benchmarks.py --models /path/to/models   # or set ODDLY_MODELS_DIR
+```
+
+The models folder is only read: a model whose file is still there is marked Active, otherwise Archived, and its results stay on the page. The picture comes from `design/benchmarks-logo/`.
 
 ## Brand files
 

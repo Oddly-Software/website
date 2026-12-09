@@ -1,0 +1,306 @@
+{
+ "_about": "Benchmark results for the Oddly llama Benchmarks page. Edit this file, then run tools/build_benchmarks.py --models <models folder>. Figures are copied from the Oddly llama records named in each entry's source; prompt and answer speeds are llama-bench PP512 and TG128 at the release precision (F32), in tokens per second; top is the share of words where the card picks the same next word as a processor-only run of the same file, batched unless noted.",
+ "as_of": "9 December 2026",
+ "measured": [
+  {
+   "name": "Caveling 2 Mini",
+   "short": "Caveling",
+   "file": "caveman-so/Caveling-2-Mini/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf",
+   "format": "IQ2_S",
+   "size_gb": 9.28,
+   "prompt": 137.0,
+   "answer": 17.2,
+   "top": 98.47,
+   "kl": 0.003,
+   "pass": true,
+   "status": "Everyday model",
+   "dx": 12,
+   "dy": 14,
+   "source": "MODEL-CANDIDATES.md, Caveling result, 8-9 December 2026"
+  },
+  {
+   "name": "Inkling 2 Mini",
+   "short": "Inkling",
+   "file": "ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf",
+   "format": "UD-Q2_K_XL",
+   "size_gb": 9.14,
+   "prompt": 139.8,
+   "answer": 17.83,
+   "top": 98.51,
+   "kl": 0.0044,
+   "pass": true,
+   "status": "Optimised",
+   "dx": 12,
+   "dy": -8,
+   "source": "PROJECT-HANDOVER.md, v0.5.9 re-check, 7 December 2026"
+  },
+  {
+   "name": "Mellum 2.1 12B",
+   "short": "Mellum",
+   "file": "JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf",
+   "format": "Q5_K_S",
+   "size_gb": 8.96,
+   "prompt": 2104,
+   "answer": 89.0,
+   "top": 99.04,
+   "kl": 0.0026,
+   "pass": true,
+   "status": "Optimised",
+   "dx": -12,
+   "dy": -10,
+   "anchor": "end",
+   "source": "PROJECT-HANDOVER.md, v0.5.6 and the Q5_1 route, 7 December 2026"
+  },
+  {
+   "name": "Ling 3.0 tiny",
+   "short": "Ling tiny",
+   "file": "inclusionAI/Ling-3.0-tiny/Ling-3.0-tiny-Q6_K.gguf",
+   "format": "Q6_K",
+   "size_gb": 6.84,
+   "prompt": 1360,
+   "answer": 67,
+   "top": 98.4,
+   "kl": 0.0037,
+   "pass": true,
+   "status": "Not yet optimised",
+   "approx": true,
+   "dx": 10,
+   "dy": -12,
+   "anchor": "start",
+   "source": "MODEL-CANDIDATES.md, Ling 3.0 tiny result, 9 December 2026 (ranges 1,350-1,370 and 66-68)"
+  },
+  {
+   "name": "Qwen 3.8 27B",
+   "short": "Qwen 3.8",
+   "file": "Qwen/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf",
+   "format": "UD-Q2_K_XL",
+   "size_gb": 9.95,
+   "prompt": 203.5,
+   "answer": 15.2,
+   "top": 98.21,
+   "kl": 0.0028,
+   "pass": true,
+   "status": "Not yet optimised",
+   "dx": 12,
+   "dy": 30,
+   "source": "overnight-20261208 summary; batched accuracy after review item U3, CODE-REVIEW-20261208.md"
+  },
+  {
+   "name": "Ternary Bonsai 2.5 27B",
+   "short": "Bonsai",
+   "file": "PrismML/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
+   "format": "Q2_0",
+   "size_gb": 7.67,
+   "prompt": 229.7,
+   "answer": 34.9,
+   "top": 99.83,
+   "kl": 8e-05,
+   "pass": true,
+   "status": "Not yet optimised",
+   "dx": 12,
+   "dy": 4,
+   "source": "overnight-20261208 summary; answer speed after the Q2_0 reorder (U6) and batched accuracy after U3, MODEL-SUPPORT-MATRIX.md"
+  },
+  {
+   "name": "Gemma 4 12B (QAT)",
+   "short": "Gemma 12B QAT",
+   "file": "Google/Gemma-4-12B-it-QAT/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+   "format": "Q4_0 (QAT)",
+   "size_gb": 6.72,
+   "prompt": 450.6,
+   "answer": 47.5,
+   "top": 93.29,
+   "kl": 0.101,
+   "pass": false,
+   "status": "Not yet optimised",
+   "dx": 12,
+   "dy": 4,
+   "source": "overnight-20261208 summary"
+  },
+  {
+   "name": "Gemma 4 12B (UD)",
+   "short": "Gemma 12B UD",
+   "file": "Google/Gemma-4-12B-it-UD/gemma-4-12b-it-UD-Q5_K_XL.gguf",
+   "format": "UD-Q5_K_XL",
+   "size_gb": 8.61,
+   "prompt": 511.1,
+   "answer": 39.7,
+   "top": 92.16,
+   "kl": 0.135,
+   "pass": false,
+   "status": "Not yet optimised",
+   "note": "one word at a time",
+   "dx": 12,
+   "dy": 4,
+   "source": "overnight-20261208 summary"
+  },
+  {
+   "name": "Gemma 4 E4B",
+   "short": "Gemma E4B",
+   "file": "Google/Gemma-4-E4B/gemma-4-E4B-it-UD-Q4_K_XL.gguf",
+   "format": "UD-Q4_K_XL",
+   "size_gb": 5.13,
+   "prompt": 2197.8,
+   "answer": 65.8,
+   "top": 98.17,
+   "kl": 0.0044,
+   "pass": false,
+   "status": "Not a target",
+   "note": "fails one word at a time: 97.65%",
+   "dx": -10,
+   "dy": 24,
+   "anchor": "end",
+   "source": "overnight-20261208 summary; PROJECT-HANDOVER.md accuracy note"
+  },
+  {
+   "name": "Ornith 1.5 9B",
+   "short": "Ornith",
+   "file": "Ornith-AI/Ornith-1.5-9B/Ornith-1.5-9B-Q6_K.gguf",
+   "format": "Q6_K",
+   "size_gb": 7.56,
+   "prompt": 789.8,
+   "answer": 53.7,
+   "top": 96.86,
+   "kl": 0.0104,
+   "pass": false,
+   "status": "Not a target",
+   "dx": 12,
+   "dy": 4,
+   "source": "overnight-20261208 summary"
+  },
+  {
+   "name": "Qwen3-VL 8B",
+   "short": "Qwen3-VL",
+   "file": "Qwen/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf",
+   "format": "UD-Q4_K_XL",
+   "size_gb": 5.15,
+   "prompt": 816.9,
+   "answer": 67.6,
+   "top": 97.14,
+   "kl": 0.0075,
+   "pass": false,
+   "status": "Not a target",
+   "dx": 12,
+   "dy": 4,
+   "source": "overnight-20261208 summary"
+  },
+  {
+   "name": "LFM2.5 24B-A2B",
+   "short": "LFM2.5",
+   "file": "LiquidAI/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf",
+   "format": "UD-Q2_K_XL",
+   "size_gb": 8.04,
+   "prompt": 963.6,
+   "answer": 80.1,
+   "top": 95.69,
+   "kl": 0.0147,
+   "pass": false,
+   "status": "Not yet optimised",
+   "dx": -12,
+   "dy": 4,
+   "anchor": "end",
+   "source": "overnight-20261208 summary"
+  },
+  {
+   "name": "MiniCPM5 15B-A2.5B",
+   "short": "MiniCPM5",
+   "file": "OpenBMB/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+   "format": "Q4_K_M",
+   "size_gb": 9.12,
+   "prompt": 870.5,
+   "answer": 74.9,
+   "top": 96.37,
+   "kl": 0.0136,
+   "pass": false,
+   "status": "Not yet optimised",
+   "dx": -12,
+   "dy": 4,
+   "anchor": "end",
+   "source": "overnight-20261208 summary"
+  }
+ ],
+ "not_measured": [
+  {
+   "name": "Gemma 4 26B-A4B",
+   "file": "Google/Gemma-4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf",
+   "format": "UD-Q3_K_XL",
+   "size_gb": 12.91,
+   "why": "Larger than the card's memory; the first run stopped with a card reset. On hold."
+  },
+  {
+   "name": "Qwen 3.6 35B-A3B",
+   "file": "Qwen/Qwen3.6-35B-A3B/Qwen3.6-35B-A3B-UD-IQ3_S.gguf",
+   "format": "UD-IQ3_S",
+   "size_gb": 13.68,
+   "why": "Larger than the card's memory. On hold."
+  },
+  {
+   "name": "Qwen 4 35B-A3B",
+   "file": "Qwen/Qwen4-35B-A3B/UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf",
+   "format": "UD-IQ2_M and UD-IQ1_M",
+   "size_gb": null,
+   "why": "Waiting for the comparison with the Strata engine. On hold."
+  },
+  {
+   "name": "MiniCPM-V 4.7 35B-A3B",
+   "file": "OpenBMB/MiniCPM-V-4.7-35B-A3B/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf",
+   "format": "IQ3_M",
+   "size_gb": 15.44,
+   "why": "Larger than the card's memory. Not tested yet."
+  },
+  {
+   "name": "Small models (Ternary Bonsai 2 9B, Qwen3.5 4B, LFM3 1.7B, MiniCPM5 2B, LFM2.5 8B-A1B)",
+   "file": "PrismML/Ternary-Bonsai-2-9B/Ternary-Bonsai-2-9B-Q2_0.gguf",
+   "format": "various",
+   "size_gb": null,
+   "why": "Tried in a short side study for a smaller second card on 7 December 2026; their answers were too weak to pursue, and the figures are not on this page."
+  }
+ ],
+ "before_after": [
+  {
+   "name": "Inkling 2 Mini",
+   "measure": "Answer writing",
+   "before": 12.85,
+   "after": 16.14,
+   "before_label": "attention on processor",
+   "after_label": "attention on card",
+   "source": "Inkling 2 Mini page (content/llama/inkling.md): 256-token answers, same build, change off and on"
+  },
+  {
+   "name": "Mellum 2.1 12B",
+   "measure": "Prompt reading",
+   "before": 1369.9,
+   "after": 2438,
+   "before_label": "4 December",
+   "after_label": "7 December",
+   "source": "PROJECT-HANDOVER.md, v0.5.1 baseline and v0.5.6 step D, same Q4_K_M file, PP512"
+  }
+ ],
+ "best": [
+  {
+   "category": "Everyday use",
+   "model": "Caveling 2 Mini",
+   "why": "The studio's daily model since 9 December. As fast as Inkling 2 Mini, but it thinks 31% less before answering and finished 6 of the 9 showcase tasks against Inkling's 5."
+  },
+  {
+   "category": "Coding",
+   "model": "Mellum 2.1 12B",
+   "why": "Made for programming. Reads prompts at about 2,100 tokens per second and answers at about 90 with its draft helper, all within the accuracy limits."
+  },
+  {
+   "category": "Fastest answers",
+   "model": "Mellum 2.1 12B",
+   "why": "89 tokens per second, the fastest of the models that pass the accuracy check."
+  },
+  {
+   "category": "Long conversations",
+   "model": "Ling 3.0 tiny",
+   "why": "Its full 128K-token window fits on the card with room to spare (8.3 GB peak). Fast and accurate, though its answers were weak on our harder tasks."
+  },
+  {
+   "category": "Closest to the reference",
+   "model": "Ternary Bonsai 2.5 27B",
+   "why": "Picks the same next word as the processor run 99.83% of the time, the closest of any model so far."
+  }
+ ]
+}

@@ -36,14 +36,13 @@ The site at `oddly.oddsoul.net` is built but not published. The work is committe
 4. DNS is at Squarespace: add a CNAME record `oddly` pointing to `oddly-software.github.io`, wait for it to take effect, then tick "Enforce HTTPS". The 3 December record for `oddly-software.oddsoul.net` can stay or go; ask the owner.
 5. Later ideas from the redesign rounds, not built yet: latest videos, test result charts, a homelab page, a Patreon or tip link, and the Discord invite link (the about page names the server but has no link yet).
 
-## Benchmarks page (in design, owner decisions 9 December 2026)
+## Benchmarks page (built 9 December 2026, waiting for the owner's review)
 
-- A new Oddly llama sub-page, "Benchmarks", reached from the sidebar and from a clickable picture on the Oddly llama page.
-- Show every model in the inventory. A model whose file is removed from the models folder keeps its results, labelled "(Archived)" instead of "(Active)".
-- A "best in each category" table (for example everyday chat, coding).
-- Charts: answer speed bars, prompt reading speed bars, accuracy against speed scatter, and before and after optimising.
-- The clickable picture is done (owner approved, 9 December 2026): `design/benchmarks-logo/benchmarks-logo.png`, a pixel-art 70s sci-fi control room titled "Oddly llama / A.I Model / BENCHMARKS". The owner made the base picture with an image generator (`source-generated.png`); `add_title.py` paints out the generated lettering and sets all three lines ("Oddly llama", "A.I Model", "BENCHMARKS") in a finely cut low-poly Lexend. It still needs a smaller web copy when it goes on the site.
-- Source data: `Oddly llama/llama-master/research-handover/docs/` (PROJECT-HANDOVER.md, MODEL-SUPPORT-MATRIX.md, MODEL-CANDIDATES.md) and `Testing/logs/overnight-20261208/summary.md`. Caveling 2 Mini (IQ2_S) is the everyday model since 9 December and goes in the tables.
+- `/llama/benchmarks`, an Oddly llama sub-page (sidebar and "In this section" card); the Oddly llama page has the picture as a link to it under "Benchmarks".
+- Written by `tools/build_benchmarks.py` from `tools/benchmarks.json`; see README "Benchmarks". Re-run it after new results or when a model file is deleted (owner decision: a removed model stays, marked Archived).
+- Content: 13 measured models (6 pass the accuracy check, 7 fail), 5 entries in the collection not measured yet, best in each category (everyday use, coding, fastest answers, long conversations, closest to the reference), four charts drawn as an old computer screen (answer speed, prompt reading, accuracy against speed, before and after).
+- Figures come from the llama records as of 9 December 2026, each with its source in the JSON. Choices made without the owner, to confirm: the five categories and their winners; Ling 3.0 tiny shown as "about" (its record gives ranges); Inkling's before and after uses the same-build 12.85 to 16.14 figures already on the Inkling page, because the 30 November figures were at another precision.
+- Picture: `design/benchmarks-logo/` (owner approved). The owner made the base with an image generator; `add_title.py` paints out its lettering and sets all three lines in a finely cut low-poly Lexend. Brand rule (owner, 9 December 2026): retro-futuristic, never fantasy.
 
 ## Gotchas
 

@@ -104,7 +104,8 @@ section { margin: 64px 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 22px; margin: 0; padding: 0; list-style: none; }
 .proj > .in { padding: 22px 20px; }
 .proj .k { font: italic 800 12px var(--display); text-transform: uppercase; color: var(--acc); letter-spacing: .5px; }
-.proj h3.head { margin: 6px 0 8px; font-size: 28px; }
+.proj h3.head { margin: 6px 0 8px; font-size: 28px; overflow-wrap: normal; }
+.project-tools .proj h3.head { font-size: 23px; }
 .proj p { font-size: 15px; color: var(--muted); margin: 0; }
 .proj .oddly-meta { margin-top: 10px; font: 500 12px var(--mono); }
 .grid > li { display: grid; }
@@ -194,7 +195,7 @@ mark { background: var(--btn); color: var(--btntext); }
 .side a:hover { background: var(--solid); color: var(--acc); }
 .side a[aria-current="page"] { background: var(--tab); color: var(--tabtext); }
 @media (max-width: 52rem) {
-  .with-side { grid-template-columns: 1fr; gap: 0; }
+  .with-side { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .side { position: static; margin: 0 0 14px; }
   .with-side > .tabbed { margin-top: 36px; }
   .side ul { display: flex; flex-wrap: wrap; }

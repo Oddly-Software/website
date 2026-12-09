@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 536" width="800" height="536" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" role="img" aria-label="Prompt reading speed">
+<defs><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" fill-opacity="0.22"/></pattern></defs>
+<rect x="3" y="3" width="794" height="530" rx="18" fill="#0d0b12" stroke="#3b2f52" stroke-width="6"/>
+<text x="32" y="46" fill="#ffb000" font-size="22" font-weight="700">PROMPT READING SPEED</text>
+<text x="32" y="70" fill="#a99bbd" font-size="13">Tokens per second while reading a 512-token prompt. Longer is faster.</text>
+<text x="218" y="113" fill="#f4e6c4" font-size="14" text-anchor="end">Gemma 4 E4B</text><rect x="230" y="100" width="460.0" height="18" fill="#8a6aa8"/><text x="698.0" y="114" fill="#f4e6c4" font-size="13">2,198</text>
+<text x="218" y="143" fill="#f4e6c4" font-size="14" text-anchor="end">Mellum 2.1 12B</text><rect x="230" y="130" width="440.4" height="18" fill="#ffb000"/><text x="678.4" y="144" fill="#f4e6c4" font-size="13">2,104</text>
+<text x="218" y="173" fill="#f4e6c4" font-size="14" text-anchor="end">Ling 3.0 tiny</text><rect x="230" y="160" width="284.6" height="18" fill="#ffb000"/><text x="522.6" y="174" fill="#f4e6c4" font-size="13">about 1,360</text>
+<text x="218" y="203" fill="#f4e6c4" font-size="14" text-anchor="end">LFM2.5 24B-A2B</text><rect x="230" y="190" width="201.7" height="18" fill="#8a6aa8"/><text x="439.7" y="204" fill="#f4e6c4" font-size="13">963.6</text>
+<text x="218" y="233" fill="#f4e6c4" font-size="14" text-anchor="end">MiniCPM5 15B-A2.5B</text><rect x="230" y="220" width="182.2" height="18" fill="#8a6aa8"/><text x="420.2" y="234" fill="#f4e6c4" font-size="13">870.5</text>
+<text x="218" y="263" fill="#f4e6c4" font-size="14" text-anchor="end">Qwen3-VL 8B</text><rect x="230" y="250" width="171.0" height="18" fill="#8a6aa8"/><text x="409.0" y="264" fill="#f4e6c4" font-size="13">816.9</text>
+<text x="218" y="293" fill="#f4e6c4" font-size="14" text-anchor="end">Ornith 1.5 9B</text><rect x="230" y="280" width="165.3" height="18" fill="#8a6aa8"/><text x="403.3" y="294" fill="#f4e6c4" font-size="13">789.8</text>
+<text x="218" y="323" fill="#f4e6c4" font-size="14" text-anchor="end">Gemma 4 12B (UD)</text><rect x="230" y="310" width="107.0" height="18" fill="#8a6aa8"/><text x="345.0" y="324" fill="#f4e6c4" font-size="13">511.1</text>
+<text x="218" y="353" fill="#f4e6c4" font-size="14" text-anchor="end">Gemma 4 12B (QAT)</text><rect x="230" y="340" width="94.3" height="18" fill="#8a6aa8"/><text x="332.3" y="354" fill="#f4e6c4" font-size="13">450.6</text>
+<text x="218" y="383" fill="#f4e6c4" font-size="14" text-anchor="end">Ternary Bonsai 2.5 27B</text><rect x="230" y="370" width="48.1" height="18" fill="#ffb000"/><text x="286.1" y="384" fill="#f4e6c4" font-size="13">229.7</text>
+<text x="218" y="413" fill="#f4e6c4" font-size="14" text-anchor="end">Qwen 3.8 27B</text><rect x="230" y="400" width="42.6" height="18" fill="#ffb000"/><text x="280.6" y="414" fill="#f4e6c4" font-size="13">203.5</text>
+<text x="218" y="443" fill="#f4e6c4" font-size="14" text-anchor="end">Inkling 2 Mini</text><rect x="230" y="430" width="29.3" height="18" fill="#ffb000"/><text x="267.3" y="444" fill="#f4e6c4" font-size="13">139.8</text>
+<text x="218" y="473" fill="#f4e6c4" font-size="14" text-anchor="end">Caveling 2 Mini</text><rect x="230" y="460" width="28.7" height="18" fill="#ffb000"/><text x="266.7" y="474" fill="#f4e6c4" font-size="13">137</text>
+<rect x="32" y="499" width="14" height="14" fill="#ffb000"/><text x="54" y="510" fill="#f4e6c4" font-size="13">passes the accuracy check</text><rect x="300" y="499" width="14" height="14" fill="#8a6aa8"/><text x="322" y="510" fill="#f4e6c4" font-size="13">fails it</text>
+<rect x="6" y="6" width="788" height="524" rx="15" fill="url(#scan)"/>
+</svg>
