@@ -42,7 +42,7 @@ The site at `oddly.oddsoul.net` is built but not published. The work is committe
 - Show every model in the inventory. A model whose file is removed from the models folder keeps its results, labelled "(Archived)" instead of "(Active)".
 - A "best in each category" table (for example everyday chat, coding).
 - Charts: answer speed bars, prompt reading speed bars, accuracy against speed scatter, and before and after optimising.
-- The clickable picture is done (owner approved, 9 December 2026): `design/benchmarks-logo/benchmarks-logo.png`, a pixel-art 70s sci-fi control room titled "Oddly llama / A.I Model / BENCHMARKS". The owner made the base picture with an image generator (`source-generated.png`); `add_title.py` adds the "A.I Model" line in a low-poly (straight-edged) Lexend, just under the size of BENCHMARKS. It still needs a smaller web copy when it goes on the site.
+- The clickable picture is done (owner approved, 9 December 2026): `design/benchmarks-logo/benchmarks-logo.png`, a pixel-art 70s sci-fi control room titled "Oddly llama / A.I Model / BENCHMARKS". The owner made the base picture with an image generator (`source-generated.png`); `add_title.py` paints out the generated lettering and sets all three lines ("Oddly llama", "A.I Model", "BENCHMARKS") in a finely cut low-poly Lexend. It still needs a smaller web copy when it goes on the site.
 - Source data: `Oddly llama/llama-master/research-handover/docs/` (PROJECT-HANDOVER.md, MODEL-SUPPORT-MATRIX.md, MODEL-CANDIDATES.md) and `Testing/logs/overnight-20261208/summary.md`. Caveling 2 Mini (IQ2_S) is the everyday model since 9 December and goes in the tables.
 
 ## Gotchas
