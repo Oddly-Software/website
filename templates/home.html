@@ -11,8 +11,7 @@
             <a class="btn btn--plain" href="/devlog">Dev log</a>
           </div>
         </div>
-        <div class="shot tabbed">
-          <span class="tab">The sting</span>
+        <div class="shot">
           <div class="frame home-sting">
             <img class="home-sting__still" src="/static/brand/sting/still.png" width="1280" height="720" alt="The Oddly Software logo: a striped sun setting behind a black swan, with the word Oddly in chunky gold letters.">
             <video class="home-sting__video" src="/static/brand/sting/sting.webm" width="1280" height="720" muted playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
@@ -41,12 +40,12 @@
       <ul class="grid">
 {% for section in sections %}
 {% let project = section.main %}
-        <li class="pan cut proj project-card">
-          <div class="in">
+        <li>
+          <a class="pan cut proj project-card" href="{{ project.url }}"><div class="in">
 {% if let Some(kind) = project.kind %}            <span class="k">{{ kind }}</span>
-{% endif %}            <h3 class="head"><a class="project-card__link" href="{{ project.url }}">{{ project.title }}</a></h3>
+{% endif %}            <h3 class="head">{{ project.title }}</h3>
             <p>{{ project.tagline }}</p>
-          </div>
+          </div></a>
         </li>
 {% endfor %}
       </ul>

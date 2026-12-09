@@ -1,5 +1,5 @@
 /* Runs in <head> before the page draws: applies the visitor's saved palette and brightness, so
-   the page never flashes the default first. Without a saved choice the default stays (P08, dark). */
+   the page never flashes the default first. Without a saved choice the default stays (P28, dark). */
 (function () {
   "use strict";
   try {

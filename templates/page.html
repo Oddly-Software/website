@@ -20,13 +20,13 @@
       <div class="sh"><h2 class="head" id="project-tools-title">In this section</h2></div>
       <ul class="grid">
 {% for child in children %}
-        <li class="pan cut proj project-card">
-          <div class="in">
+        <li>
+          <a class="pan cut proj project-card" href="{{ child.url }}"><div class="in">
 {% if let Some(kind) = child.kind %}            <span class="k">{{ kind }}</span>
-{% endif %}            <h3 class="head"><a class="project-card__link" href="{{ child.url }}">{{ child.title }}</a></h3>
+{% endif %}            <h3 class="head">{{ child.title }}</h3>
             <p>{{ child.tagline }}</p>
 {% if let Some(status) = child.status %}            <p class="oddly-meta">{{ status }}</p>
-{% endif %}          </div>
+{% endif %}          </div></a>
         </li>
 {% endfor %}
       </ul>

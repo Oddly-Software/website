@@ -148,7 +148,7 @@ async fn pages_render_with_their_content() {
     assert!(home.body.contains("class=\"pan cut hero\""));
     assert!(
         home.body
-            .contains("data-palette=\"P08\" data-mode=\"dark\""),
+            .contains("data-palette=\"P28\" data-mode=\"dark\""),
         "pages start on the default palette"
     );
     assert!(
@@ -162,7 +162,7 @@ async fn pages_render_with_their_content() {
         .iter()
         .map(|href| {
             home.body
-                .find(&format!("class=\"project-card__link\" href=\"{href}"))
+                .find(&format!("class=\"pan cut proj project-card\" href=\"{href}"))
                 .expect("listed")
         })
         .collect();
