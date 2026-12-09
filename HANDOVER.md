@@ -2,7 +2,7 @@
 
 Last updated 9 December 2026 (evening). Read this first, then `README.md`.
 
-**Published to GitHub Pages on 9 December 2026. The next session starts by checking the DNS record (step 4), then picks from step 5.**
+**Live at https://oddly.oddsoul.net since 9 December 2026. The next session picks from step 5.**
 
 ## Where things stand
 
@@ -35,7 +35,7 @@ The site is deployed from `github.com/Oddly-Software/website` (public, remote `g
 1. Done 9 December 2026: owner review, P28 default, Hello post published.
 2. Done 9 December 2026: merged into `main`, pushed to Gitea.
 3. Done 9 December 2026 (owner approved): public repo `Oddly-Software/website`, Pages source GitHub Actions, custom domain `oddly.oddsoul.net`; the first deploy passed.
-4. Owner to do at Squarespace: add CNAME `oddly` -> `oddly-software.github.io`, and remove the 3 December record for `oddly-software.oddsoul.net` (owner decision, 9 December 2026). Once it resolves, check the site and that HTTPS is enforced in Settings > Pages.
+4. Done 9 December 2026: at Squarespace, add CNAME `oddly` -> `oddly-software.github.io`, and remove the 3 December record for `oddly-software.oddsoul.net` (owner decision); HTTPS certificate issued and Enforce HTTPS on. Home network: AdGuard Home (192.168.0.5) rewrites `*.oddsoul.net` to NPM (192.168.0.11), so it has an exact rewrite `oddly.oddsoul.net` -> `oddly-software.github.io`; pfSense has a matching host override to 185.199.108.153.
 5. Later ideas from the redesign rounds, not built yet: latest videos, test result charts, a homelab page, a Patreon or tip link, and the Discord invite link (the about page names the server but has no link yet).
 
 ## Benchmarks page (built 9 December 2026; owner reviewed it, changes below)
@@ -76,7 +76,7 @@ The site is deployed from `github.com/Oddly-Software/website` (public, remote `g
 - **Owner review, 9 December 2026: approved**, with one correction: a page whose screenshot is black or blank counts as failed. The collector marks a screenshot with a grey-level spread under 8.5 as "Failed: the page stayed black or blank" (7 pages: Inkling lighthouse, spinning balls, glowing tide, Navier-Stokes; Caveling glowing tide, Navier-Stokes; Ling glowing tide). Finished counts are now Inkling 5, Caveling 5, Ling 3 of 9.
 - **Owner decision, 9 December 2026:** the "Everyday use" reason now says Caveling finished as many showcase tasks as Inkling (5 of 9 each, a blank page counting as a failure); Caveling stays the winner.
 
-**Next:** the DNS record (next step 4).
+**Next:** step 5 ideas; also move the workflow's actions off Node.js 20 (GitHub warning).
 
 ## Gotchas
 
