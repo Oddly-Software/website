@@ -32,15 +32,15 @@ h1, h2, h3, p, ul, ol, figure { margin-top: 0; }
 @media (max-width: 40rem) { .wrap { padding: 0 16px; } }
 
 /* Cut-corner panel: ::before draws the 2-pixel border, the panel itself the see-through fill. */
-.cut { clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
+.cut, .prose a:has(> img) { clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
 .pan { position: relative; display: block; background: var(--panel); transition: transform .1s; }
-.pan::before { content: ""; position: absolute; inset: 0; background: var(--border); pointer-events: none; z-index: 3;
+.pan::before, .prose a:has(> img)::before { content: ""; position: absolute; inset: 0; background: var(--border); pointer-events: none; z-index: 3;
   clip-path: polygon(evenodd, var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c), var(--c) 0,
     calc(var(--c) + 1px) 2px, 2px calc(var(--c) + 1px), 2px calc(100% - var(--c) - 1px), calc(var(--c) + 1px) calc(100% - 2px), calc(100% - var(--c) - 1px) calc(100% - 2px), calc(100% - 2px) calc(100% - var(--c) - 1px), calc(100% - 2px) calc(var(--c) + 1px), calc(100% - var(--c) - 1px) 2px, calc(var(--c) + 1px) 2px); }
 .pan > .in { display: block; height: 100%; }
 a.pan, .project-card { text-decoration: none; }
-a.pan:hover, .project-card:hover { transform: translate(-2px, -2px); background: var(--solid); }
-@media (prefers-reduced-motion: reduce) { a.pan:hover, .project-card:hover { transform: none; } .pan { transition: none; } }
+a.pan:hover, .project-card:hover, .prose a:has(> img):hover { transform: translate(-2px, -2px); background: var(--solid); }
+@media (prefers-reduced-motion: reduce) { a.pan:hover, .project-card:hover, .prose a:has(> img):hover { transform: none; } .pan, .prose a:has(> img) { transition: none; } }
 
 /* Tabs sit on a panel's top edge. */
 .tabbed { position: relative; margin-top: 26px; }
@@ -151,6 +151,10 @@ mark { background: var(--btn); color: var(--btntext); }
 .prose th { font: italic 800 13px var(--display); text-transform: uppercase; color: var(--acc); text-align: left; }
 .prose th, .prose td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--muted); }
 .prose img, .post-page__cover { image-rendering: pixelated; height: auto; }
+/* A picture used as a link gets the cut-corner panel frame and the cards' hover, so it reads as clickable. */
+.prose a:has(> img) { position: relative; display: block; width: fit-content; max-width: 100%; padding: 10px; background: var(--panel); line-height: 0; transition: transform .1s; }
+.prose a:has(> img) img { display: block; }
+.prose a:has(> img):hover::before, .prose a:has(> img):focus-visible::before { background: var(--acc); }
 .post-page__tags { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 30px; color: var(--muted); font-size: 14px; }
 .post-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 14px; margin-top: 28px; }
 .post-nav__link > .in { display: grid; gap: 4px; padding: 14px 20px; }
