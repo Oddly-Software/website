@@ -14,7 +14,7 @@
    "top": 98.47,
    "kl": 0.003,
    "pass": true,
-   "status": "Everyday model",
+   "status": "Best local candidate",
    "dx": 12,
    "dy": 14,
    "source": "MODEL-CANDIDATES.md, Caveling result, 8-9 December 2026",
@@ -374,9 +374,9 @@
  ],
  "best": [
   {
-   "category": "Everyday use",
+   "category": "Local everyday use",
    "model": "Caveling 2 Mini",
-   "why": "The studio's daily model since 9 December. As fast as Inkling 2 Mini, thinks 31% less before answering, and finished as many showcase tasks (5 of 9 each, counting a blank page as a failure)."
+   "why": "The best local candidate since 9 December. As fast as Inkling 2 Mini, thinks 31% less before answering, and finished as many showcase tasks (5 of 9 each, counting a blank page as a failure). Everyday work runs on Claude Opus 5.5 until a local model is good enough."
   },
   {
    "category": "Coding",
@@ -412,7 +412,8 @@
      "dir": "Testing/oddly-bench/showcase/claude-opus-5.5-low/20261209",
      "note": "Written by Claude Opus 5.5 at low thinking effort inside Claude Code, one attempt per prompt, with no fixes after seeing the result. Screenshots taken with the same tool as the other models' screenshots."
     }
-   ]
+   ],
+   "status": "Everyday model (hosted)"
   }
  ]
 }

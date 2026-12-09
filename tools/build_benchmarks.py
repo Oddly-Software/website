@@ -252,6 +252,15 @@ def main_page(data):
         out.append(f"<tr><td>{escape(b['category'])}</td><td>{model}</td><td>{escape(b['why'])}</td></tr>\n")
     out.append("</tbody></table>\n")
 
+    for m in data.get("reference", []):
+        out.append("<h2>Our everyday model</h2>\n<p>Until a local model is good enough for daily work, the studio uses a large hosted model. "
+                   "It answered the same test prompts under the same rules, so its work can be compared with the local models below. "
+                   "It does not run on the card, so it has no speed or accuracy figures and is not in the charts.</p>\n<ul class=\"bm-cards\">\n")
+        out.append(f'<li><a class="pan cut bm-card" href="{model_url(m)}"><span class="in"><span class="bm-badge bm-badge--pass">Everyday</span>'
+                   f'<span class="bm-card__name">{escape(m["name"])}</span>'
+                   '<span class="bm-card__figs"><span><b>Hosted</b> not on the card</span><span><b>12</b> showcase pages</span></span>'
+                   '<span class="bm-card__sub">Runs in Anthropic\'s data centres</span>'
+                   f'<span class="bm-card__sub">{escape(m["status"])}</span></span></a></li>\n</ul>\n')
     out.append('<h2 id="all-results">All results</h2>\n')
     out.append('<div class="bm-tools" data-bm-tools hidden>'
                '<span class="bm-tools__k">Sort</span>'
@@ -289,9 +298,6 @@ def main_page(data):
     out.append("<h2>How these were measured</h2>\n<p>One desktop: an Intel Arc B580 12 GB that also drives the screen, a Ryzen 5 2600 and 16 GB of memory, on Debian 13. "
                "Speeds come from llama.cpp's own benchmark tool at the release precision, averaged over several sessions; the accuracy check runs a standard text through the card and through the processor and compares every word. "
                f"Figures are as recorded up to {escape(data['as_of'])}. Models still marked not yet optimised will change as the work reaches them.</p>\n")
-    for m in data.get("reference", []):
-        out.append(f'<h2>Reference</h2>\n<p>To see how the local models compare with a large hosted model, <a href="{model_url(m)}">{escape(m["name"])}</a> '
-                   "answered the same test prompts under the same rules. It did not run on the card, so it is not in the results above.</p>\n")
     return "".join(out)
 
 
@@ -369,12 +375,12 @@ def what_it_wrote(m, sets, empty="<p>Measured for speed and accuracy only; no te
 
 def reference_page(m, order, sets):
     """A model that did not run on the card: what it wrote on the same prompts, for comparison only."""
-    out = [front(f"Reference: {m['name']}", "Reference",
-                 "Not run on the card: a large hosted model's answers to the same test prompts, to compare with what our local models wrote.",
-                 "Reference, not run on the B580", order)]
+    out = [front(m["name"], "Everyday model",
+                 "Our everyday model until a local one is good enough: a large hosted model's answers to the same test prompts, to compare with what our local models wrote.",
+                 "Everyday model, hosted, not run on the B580", order)]
     out.append(work_banner(m, sets))
     out.append("<p>This model runs in Anthropic's data centres, not on the Intel Arc B580, so it has no speed or accuracy figures "
-               "and is not in the results above. It got the same prompts and the same rules as the local models: one try each, "
+               "and is not in the cards or charts for the local models. It got the same prompts and the same rules as the local models: one try each, "
                "nothing fixed afterwards.</p>\n")
     out.append(f"<table><tbody><tr><th>Figures from</th><td>{escape(m['source'])}</td></tr></tbody></table>\n")
     out.append(what_it_wrote(m, sets, "<p>No answers recorded yet.</p>\n"))
@@ -438,7 +444,7 @@ def main():
         old.unlink()
     for order, m in enumerate(sidebar_order(measured), 1):
         (MODEL_PAGES / f"{m['slug']}.html").write_text(model_page(m, order, data, outputs.get(m["slug"], [])))
-    for n, m in enumerate(data.get("reference", []), len(measured) + 1):
+    for n, m in enumerate(data.get("reference", [])):
         (MODEL_PAGES / f"{m['slug']}.html").write_text(reference_page(m, n, outputs.get(m["slug"], [])))
     kept = sum(1 for m in measured + data["not_measured"] if m["kept"] == "Active")
     print(f"{len(measured)} measured, {len(data['not_measured'])} not measured, {kept} active")

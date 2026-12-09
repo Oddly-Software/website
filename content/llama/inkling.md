@@ -21,4 +21,4 @@ Some ideas were measured and turned down because the evidence did not support th
 
 A one-hour soak ran 36 of 36 passes with no graphics resets or hangs. Answers were compared against the processor-only reference in every precision tested, and all passed the accuracy limits.
 
-Since 9 December 2026, everyday use runs Caveling 2 Mini, a version of Inkling retrained to think less before answering, on the same code and settings.
+Since 9 December 2026, the best local candidate for everyday use is Caveling 2 Mini, a version of Inkling retrained to think less before answering, on the same code and settings. Everyday work runs on Claude Opus 5.5 until a local model is good enough.
