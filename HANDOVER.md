@@ -2,7 +2,7 @@
 
 Last updated 9 December 2026 (evening). Read this first, then `README.md`.
 
-**Start the next session with the owner's review of the rebuilt Benchmarks pages** (see "Built 9 December 2026 (late evening)"), then publishing (next steps 2 to 4).
+**The Benchmarks rebuild is approved (9 December 2026). Start the next session with publishing** (see "Built 9 December 2026 (late evening)") (next steps 2 to 4), after the open "Everyday use" wording question.
 
 ## Where things stand
 
@@ -73,7 +73,10 @@ The site at `oddly.oddsoul.net` is built but not published. The work is committe
 - **Adapted from the mock-up:** the chart key sits under the chart, not beside it, because the text column is too narrow for both.
 - **Checked:** tests, clippy, export link check; Benchmarks page and Inkling's page rendered in Brave at 1280 px. **Not checked:** phone width, the model-written pages opening by hand, light mode.
 
-**Next:** owner review of the Benchmarks page and model pages; then publishing (next steps 2 to 4).
+- **Owner review, 9 December 2026: approved**, with one correction: a page whose screenshot is black or blank counts as failed. The collector marks a screenshot with a grey-level spread under 8.5 as "Failed: the page stayed black or blank" (7 pages: Inkling lighthouse, spinning balls, glowing tide, Navier-Stokes; Caveling glowing tide, Navier-Stokes; Ling glowing tide). Finished counts are now Inkling 5, Caveling 5, Ling 3 of 9.
+- **Open:** the "Everyday use" reason says Caveling finished 6 of 9 against Inkling's 5 (llama records); by the blank-page rule both finished 5. Asked the owner how to word it.
+
+**Next:** merge and publish (next steps 2 to 4).
 
 ## Gotchas
 

@@ -23,7 +23,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tools/benchmarks.json"
@@ -31,6 +31,9 @@ MANIFEST = ROOT / "tools/benchmark_outputs.json"
 OUT = ROOT / "static/site/benchmarks/models"
 URL = "/static/site/benchmarks/models"
 SHOT_WIDTH = 960
+# Owner decision, 9 December 2026: a page whose screenshot is black or blank failed. Measured as the
+# spread of grey levels; the blank ones measured 0 to 8.0, the first with real content 8.8.
+BLANK_SPREAD = 8.5
 # Kept equal to MODEL_PAGE_POLICY in oddly/site/src/assets.rs: a page a model wrote may run its own
 # code but load nothing from anywhere, so it cannot reach other sites or call home.
 PAGE_POLICY = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
@@ -86,7 +89,9 @@ class Writer:
         if image.width > SHOT_WIDTH:
             image = image.resize((SHOT_WIDTH, round(image.height * SHOT_WIDTH / image.width)), Image.LANCZOS)
         image.save(self.dir / name, quality=80, method=6)
-        return {"url": f"{URL}/{self.slug}/{name}", "width": image.width, "height": image.height}
+        spread = ImageStat.Stat(image.convert("L")).stddev[0]
+        return {"url": f"{URL}/{self.slug}/{name}", "width": image.width, "height": image.height,
+                "blank": spread < BLANK_SPREAD}
 
 
 def outcome(finish, answer, limit):
@@ -112,11 +117,14 @@ def item(set_name, pid, info, w, answer, thinking, finish, limit, tokens=None, s
     label, state = outcome(finish, answer, limit)
     if verdict:
         label = verdict
+    shot_file = w.shot(f"{set_name}-{pid}.webp", shot)
+    if shot_file and shot_file["blank"]:
+        label, state = "Failed: the page stayed black or blank", "fail"
     return {
         "id": pid, **info, "state": state, "label": label, "tokens": tokens, "seconds": seconds,
         "answer": w.text(f"{set_name}-{pid}.answer.txt", answer),
         "thinking": w.text(f"{set_name}-{pid}.thinking.txt", thinking),
-        "shot": w.shot(f"{set_name}-{pid}.webp", shot),
+        "shot": shot_file,
         "page": w.page(f"{pid}.html", page),
     }
 

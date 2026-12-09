@@ -263,13 +263,13 @@ mark { background: var(--btn); color: var(--btntext); }
 .bm-outs { display: grid; gap: 14px; margin: 0 0 20px; }
 .bm-out { border: 1px solid var(--border); border-left-width: 4px; padding: 14px 16px 6px; }
 .bm-out--done { border-left-color: #ffb000; }
-.bm-out--cut, .bm-out--none { border-left-color: #8a6aa8; }
+.bm-out--cut, .bm-out--none, .bm-out--fail { border-left-color: #8a6aa8; }
 .prose .bm-out h4 { font: italic 800 17px/1.3 var(--display); text-transform: uppercase; margin: 0 0 6px; }
 .bm-out p { margin: 0 0 8px; font-size: 14px; }
 .bm-out__meta { font: 500 12px var(--mono); color: var(--muted); }
 .bm-state { font: italic 800 12px var(--display); text-transform: uppercase; padding: 2px 8px; margin-right: 6px; color: #0d0b12; }
 .bm-state--done { background: #ffb000; }
-.bm-state--cut, .bm-state--none { background: #8a6aa8; }
+.bm-state--cut, .bm-state--none, .bm-state--fail { background: #8a6aa8; }
 .bm-out__credit { color: var(--muted); }
 .bm-out__shot img { display: block; border: 1px solid var(--border); image-rendering: auto; }
 .bm-text { margin: 0 0 8px; }

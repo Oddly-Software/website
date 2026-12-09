@@ -25,7 +25,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-fireworks.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/pages/fireworks.html",
@@ -53,7 +54,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-falling-sand.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/pages/falling-sand.html",
@@ -84,8 +86,8 @@
      "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
      "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt",
      "prompt": "",
-     "state": "done",
-     "label": "Complete",
+     "state": "fail",
+     "label": "Failed: the page stayed black or blank",
      "tokens": 3068,
      "seconds": 184.67,
      "answer": {
@@ -99,7 +101,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-navier-stokes.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": true
      },
      "page": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/pages/navier-stokes.html",
@@ -112,8 +115,8 @@
      "credit": "Unbiased Bob showcase prompt",
      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
      "prompt": "",
-     "state": "cut",
-     "label": "Cut off at the 8,192-token limit",
+     "state": "fail",
+     "label": "Failed: the page stayed black or blank",
      "tokens": 8192,
      "seconds": 492.92,
      "answer": {
@@ -127,7 +130,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-glowing-tide.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": true
      },
      "page": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/pages/glowing-tide.html",
@@ -155,7 +159,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-corvette.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/pages/corvette.html",
@@ -183,7 +188,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-pelican-svg.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/pages/pelican-svg.html",
@@ -211,7 +217,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-spinning-balls.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/pages/spinning-balls.html",
@@ -239,7 +246,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/showcase-snake.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/caveling-2-mini/pages/snake.html",
@@ -278,7 +286,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-fireworks.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/fireworks.html",
@@ -306,7 +315,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-falling-sand.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/falling-sand.html",
@@ -319,8 +329,8 @@
      "credit": "Unbiased Bob showcase prompt, idea by @loktar00",
      "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt",
      "prompt": "",
-     "state": "cut",
-     "label": "Cut off at the 28,000-token limit",
+     "state": "fail",
+     "label": "Failed: the page stayed black or blank",
      "tokens": 28000,
      "seconds": 2089.0,
      "answer": {
@@ -334,7 +344,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-lighthouse.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": true
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/lighthouse.html",
@@ -347,8 +358,8 @@
      "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
      "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt",
      "prompt": "",
-     "state": "done",
-     "label": "Complete",
+     "state": "fail",
+     "label": "Failed: the page stayed black or blank",
      "tokens": 17489,
      "seconds": 1301.9,
      "answer": {
@@ -362,7 +373,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-navier-stokes.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": true
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/navier-stokes.html",
@@ -375,8 +387,8 @@
      "credit": "Unbiased Bob showcase prompt",
      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
      "prompt": "",
-     "state": "done",
-     "label": "Complete",
+     "state": "fail",
+     "label": "Failed: the page stayed black or blank",
      "tokens": 14917,
      "seconds": 1116.9,
      "answer": {
@@ -390,7 +402,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-glowing-tide.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": true
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/glowing-tide.html",
@@ -418,7 +431,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-corvette.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/corvette.html",
@@ -446,7 +460,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-pelican-svg.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/pelican-svg.html",
@@ -459,8 +474,8 @@
      "credit": "Community test, Oddly wording",
      "source": "",
      "prompt": "Write a single HTML file that shows 20 numbered balls bouncing inside a spinning heptagon.\n- All balls drop from the centre of the heptagon when the page starts.\n- The heptagon spins around its centre at a steady 360 degrees every 5 seconds.\n- The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other.\n- Each ball shows its number, and the number rotates as the ball spins.\n- The heptagon is large enough to contain all the balls.\n- Write the physics and collision handling yourself in plain JavaScript on a canvas. Do not use any library.",
-     "state": "done",
-     "label": "Complete",
+     "state": "fail",
+     "label": "Failed: the page stayed black or blank",
      "tokens": 5263,
      "seconds": 391.7,
      "answer": {
@@ -474,7 +489,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-spinning-balls.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": true
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/spinning-balls.html",
@@ -502,7 +518,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/showcase-snake.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/inkling-2-mini/pages/snake.html",
@@ -967,7 +984,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-fireworks.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/fireworks.html",
@@ -1013,7 +1031,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-lighthouse.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/lighthouse.html",
@@ -1041,7 +1060,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-navier-stokes.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/navier-stokes.html",
@@ -1054,8 +1074,8 @@
      "credit": "Unbiased Bob showcase prompt",
      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
      "prompt": "",
-     "state": "cut",
-     "label": "Cut off at the 28,000-token limit",
+     "state": "fail",
+     "label": "Failed: the page stayed black or blank",
      "tokens": 28000,
      "seconds": 483.9,
      "answer": {
@@ -1069,7 +1089,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-glowing-tide.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": true
      },
      "page": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/glowing-tide.html",
@@ -1097,7 +1118,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-corvette.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/corvette.html",
@@ -1125,7 +1147,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-pelican-svg.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/pelican-svg.html",
@@ -1171,7 +1194,8 @@
      "shot": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/showcase-snake.webp",
       "width": 960,
-      "height": 600
+      "height": 600,
+      "blank": false
      },
      "page": {
       "url": "/static/site/benchmarks/models/ling-3-0-tiny/pages/snake.html",
