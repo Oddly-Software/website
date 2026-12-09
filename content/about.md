@@ -1,8 +1,8 @@
 +++
 title = "About Oddly Software"
-tagline = "The independent studio making Nup, and the brand kit this website is built from."
+tagline = "A small independent studio, and the brand kit this website is built from."
 +++
-Oddly Software is a small independent studio. It builds its games on its own engine, written in Rust, and makes the art, sound and music in its own tools. Its first game is [Nup](/nup).
+Oddly Software is a small independent studio. Right now it works on two things: [Oddly llama](/llama), making local AI models run well on an Intel Arc B580, and [Nup](/nup), a game. Community talk happens on the Oddly Software Discord server.
 
 ## The brand kit
 

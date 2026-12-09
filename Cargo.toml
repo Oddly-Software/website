@@ -17,10 +17,10 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 rust-embed = { version = "8", features = ["include-exclude"] }
 serde = { version = "1", features = ["derive"] }
-sqlx = { version = "0.9", default-features = false, features = ["sqlite-bundled", "runtime-tokio", "migrate", "macros"] }
 time = { version = "0.3", features = ["parsing", "formatting", "macros"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "io-util", "time"] }
 toml = "1"
+tower = { version = "0.5", default-features = false, features = ["util"] }
 tower-http = { version = "0.7", features = ["compression-gzip", "set-header", "trace", "timeout"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

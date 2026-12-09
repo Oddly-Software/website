@@ -1,47 +1,83 @@
 {% extends "base.html" %}
 {% block title %}Oddly Software{% endblock %}
 {% block hero %}
-  <section class="oddly-hero oddly-theme-dark" aria-labelledby="hero-title">
-    <div class="oddly-container oddly-hero__inner">
-      <div>
-        <h1 id="hero-title" class="oddly-hero__title oddly-glow">Odd little games</h1>
-        <p class="oddly-hero__lead">Oddly Software is an independent studio making Nup, a low-poly cycle kart builder and racer, and the tools that build it.</p>
-        <div class="oddly-hero__actions">
-          <a class="oddly-button" href="/nup">About Nup</a>
-          <a class="oddly-button oddly-button--secondary" href="/devlog">Dev log</a>
+    <section class="pan cut hero" aria-labelledby="hero-title">
+      <div class="in">
+        <div>
+          <h1 id="hero-title" class="head">Oddly Software</h1>
+          <p>A small independent studio. Right now: making local AI models run fast on an Intel Arc B580 with Oddly llama, and building Nup, a game.</p>
+          <div class="btns">
+            <a class="btn" href="/llama">Oddly llama</a>
+            <a class="btn btn--plain" href="/devlog">Dev log</a>
+          </div>
+        </div>
+        <div class="shot tabbed">
+          <span class="tab">The sting</span>
+          <div class="frame home-sting">
+            <img class="home-sting__still" src="/static/brand/sting/still.png" width="1280" height="720" alt="The Oddly Software logo: a striped sun setting behind a black swan, with the word Oddly in chunky gold letters.">
+            <video class="home-sting__video" src="/static/brand/sting/sting.webm" width="1280" height="720" muted playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
+            <video class="home-sting__idle" src="/static/brand/sting/idle.webm" width="1280" height="720" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" hidden></video>
+          </div>
         </div>
       </div>
-      <div class="oddly-hero__media oddly-crt">
-        <img class="home-sting__still" src="/static/brand/sting/still.png" width="1280" height="720" alt="The Oddly Software logo: a striped sun setting behind a black swan, with the word Oddly in chunky gold letters.">
-        <video class="home-sting__video" src="/static/brand/sting/sting.webm" width="1280" height="720" muted playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
-        <video class="home-sting__idle" src="/static/brand/sting/idle.webm" width="1280" height="720" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" hidden></video>
-      </div>
-    </div>
-    <div class="oddly-hero__band" role="presentation"></div>
-  </section>
+    </section>
 {% endblock %}
 {% block main %}
-    <div class="oddly-section-head">
-      <h2>Nup and its tools</h2>
-      <a href="/nup">More about Nup</a>
-    </div>
-    <ul class="project-grid">
-{% for project in nup.all() %}
-      <li class="oddly-card{% if loop.first %} oddly-card--glow{% endif %} project-card">
-{% if let Some(kind) = project.kind %}        <span class="oddly-tag">{{ kind }}</span>
-{% endif %}        <h3 class="oddly-card__title"><a class="project-card__link" href="{{ project.url }}">{{ project.title }}</a></h3>
-        <p>{{ project.tagline }}</p>
-{% if let Some(status) = project.status %}        <p class="oddly-meta">{{ status }}</p>
-{% endif %}      </li>
+    <section class="tabbed">
+      <span class="tab">Now working on</span>
+      <div class="pan cut now">
+        <div class="in">
+{% for section in sections %}
+          <div><b>{{ section.main.title }}</b><span>{% if let Some(status) = section.main.status %}{{ status }}: {% endif %}{{ section.main.tagline }}</span></div>
 {% endfor %}
-    </ul>
-{% if !entries.is_empty() %}
-    <section class="home-devlog" aria-labelledby="devlog-title">
-      <div class="oddly-section-head">
-        <h2 id="devlog-title">Dev log</h2>
-        <a href="/devlog">All posts</a>
+        </div>
       </div>
-{% include "_entries.html" %}
     </section>
+    <section>
+      <div class="sh">
+        <h2 class="head">Projects</h2>
+        <a class="more" href="/about">About the studio &#9654;</a>
+      </div>
+      <ul class="grid">
+{% for section in sections %}
+{% let project = section.main %}
+        <li class="pan cut proj project-card">
+          <div class="in">
+{% if let Some(kind) = project.kind %}            <span class="k">{{ kind }}</span>
+{% endif %}            <h3 class="head"><a class="project-card__link" href="{{ project.url }}">{{ project.title }}</a></h3>
+            <p>{{ project.tagline }}</p>
+          </div>
+        </li>
+{% endfor %}
+      </ul>
+    </section>
+    <section class="two">
+{% if !entries.is_empty() %}
+      <div class="home-devlog" aria-labelledby="devlog-title">
+        <div class="sh">
+          <h2 class="head" id="devlog-title">Dev log</h2>
+          <a class="more" href="/devlog">All posts &#9654;</a>
+        </div>
+{% include "_entries.html" %}
+      </div>
+{% else %}
+      <div>
+        <div class="sh"><h2 class="head">Dev log</h2></div>
+        <div class="pan cut post"><div class="in"><p>The first posts are on their way.</p></div></div>
+      </div>
 {% endif %}
+      <div class="tabbed">
+        <span class="tab">Follow along</span>
+        <div class="pan cut follow">
+          <div class="in">
+            <p>New posts as they are written, and a place to talk.</p>
+            <div class="links">
+              <a href="/devlog/feed.xml">Atom feed<span>&#9654;</span></a>
+              <a href="/devlog">Dev log<span>&#9654;</span></a>
+              <a href="/about">About and Discord<span>&#9654;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 {% endblock %}

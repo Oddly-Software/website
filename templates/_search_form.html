@@ -1,7 +1,7 @@
-    <form class="search-form" action="/search" method="get" role="search">
-      <div class="oddly-field search-form__field">
-        <label class="oddly-field__label" for="search-q">Search the dev log</label>
-        <input class="oddly-field__input" id="search-q" name="q" type="search" value="{{ query }}" maxlength="200" autocomplete="off">
+    <form class="search-form" action="/search/" method="get" role="search">
+      <label class="search-form__label" for="search-q">Search the dev log</label>
+      <div class="search-form__row">
+        <input class="search-form__input" id="search-q" name="q" type="search" value="{{ query }}" maxlength="200" autocomplete="off">
+        <button class="btn" type="submit">Search</button>
       </div>
-      <button class="oddly-button" type="submit">Search</button>
     </form>

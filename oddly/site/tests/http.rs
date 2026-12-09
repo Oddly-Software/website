@@ -38,10 +38,10 @@ async fn start() -> SocketAddr {
 }
 
 async fn start_with(config: Config) -> SocketAddr {
-    let site = Site::open_in_memory(config).await.expect("content loads");
+    let site = Site::load(config).expect("content loads");
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
-    let service = app::router(Arc::new(site)).into_make_service_with_connect_info::<SocketAddr>();
+    let service = app::router(Arc::new(site));
     tokio::spawn(async move { axum::serve(listener, service).await });
     addr
 }
@@ -123,15 +123,16 @@ fn local_links(html: &str) -> BTreeSet<String> {
 
 const PAGES: &[&str] = &[
     "/",
+    "/llama",
+    "/llama/inkling",
+    "/llama/mellum",
+    "/llama/next",
     "/nup",
-    "/nup/modeler",
-    "/nup/soundar",
     "/about",
     "/devlog",
     "/devlog/hello",
     "/devlog/tag/nup",
     "/search",
-    "/search?q=kart",
 ];
 
 #[tokio::test]
@@ -143,8 +144,13 @@ async fn pages_render_with_their_content() {
         home.header("content-type"),
         Some("text/html; charset=utf-8")
     );
-    assert!(home.body.contains("Odd little games"));
-    assert!(home.body.contains("oddly-hero oddly-theme-dark"));
+    assert!(home.body.contains(">Oddly Software</h1>"));
+    assert!(home.body.contains("class=\"pan cut hero\""));
+    assert!(
+        home.body
+            .contains("data-palette=\"P08\" data-mode=\"dark\""),
+        "pages start on the default palette"
+    );
     assert!(
         home.body
             .contains("class=\"home-sting__idle\" src=\"/static/brand/sting/idle.webm\"")
@@ -152,7 +158,7 @@ async fn pages_render_with_their_content() {
         "the hero has the idle loop that follows the sting"
     );
     assert!(home.body.contains("aria-current=\"page\">Home"));
-    let order: Vec<usize> = ["/nup\"", "/nup/modeler\"", "/nup/soundar\""]
+    let order: Vec<usize> = ["/llama\"", "/nup\""]
         .iter()
         .map(|href| {
             home.body
@@ -162,9 +168,17 @@ async fn pages_render_with_their_content() {
         .collect();
     assert!(
         order.windows(2).all(|w| w[0] < w[1]),
-        "home lists Nup, then its tools in their order"
+        "home lists Oddly llama, then Nup"
     );
-    for gone in ["/projects", "brand kit", "forum", "Forum"] {
+    for gone in [
+        "/projects",
+        "brand kit",
+        "forum",
+        "Forum",
+        "kart",
+        "Modeler",
+        "Soundar",
+    ] {
         assert!(!home.body.contains(gone), "home does not mention {gone}");
     }
     assert!(
@@ -172,41 +186,68 @@ async fn pages_render_with_their_content() {
         "footer links the about page"
     );
 
-    let nup = get(addr, "/nup").await;
-    assert_eq!(nup.status, 200);
-    assert!(nup.body.contains("<h1>Nup</h1>"));
-    assert!(nup.body.contains("<h2>Build</h2>"), "Markdown is rendered");
-    assert!(nup.body.contains("aria-current=\"page\">Nup"));
+    let llama = get(addr, "/llama").await;
+    assert_eq!(llama.status, 200);
+    assert!(llama.body.contains("<h1 class=\"head\">Oddly llama</h1>"));
     assert!(
-        nup.body
-            .contains("rel=\"canonical\" href=\"https://oddly.oddsoul.net/nup\"")
+        llama.body.contains("<h2>Targets</h2>"),
+        "Markdown is rendered"
+    );
+    assert!(llama.body.contains("<table>"), "tables are rendered");
+    assert!(llama.body.contains("aria-current=\"page\">Oddly llama"));
+    assert!(
+        llama
+            .body
+            .contains("rel=\"canonical\" href=\"https://oddly.oddsoul.net/llama\"")
     );
     assert!(
-        nup.body
-            .contains("<h2 id=\"project-tools-title\">The tools</h2>")
+        llama
+            .body
+            .contains("<h2 class=\"head\" id=\"project-tools-title\">In this section</h2>")
     );
-    for tool in ["/nup/modeler", "/nup/soundar"] {
+    for child in ["/llama/inkling", "/llama/mellum", "/llama/next"] {
         assert!(
-            nup.body.contains(&format!("href=\"{tool}\"")),
-            "Nup links {tool}"
+            llama.body.contains(&format!("href=\"{child}\"")),
+            "Oddly llama links {child}"
         );
     }
 
-    let modeler = get(addr, "/nup/modeler").await;
-    assert_eq!(modeler.status, 200);
-    assert!(modeler.body.contains("<h1>Nup Modeler</h1>"));
+    let inkling = get(addr, "/llama/inkling").await;
+    assert_eq!(inkling.status, 200);
     assert!(
-        modeler
+        inkling
             .body
-            .contains("<p class=\"oddly-meta\"><a href=\"/nup\">Nup</a>"),
-        "a tool page links back to Nup"
+            .contains("<h1 class=\"head\">Inkling 2 Mini</h1>")
     );
-    assert!(!modeler.body.contains("project-tools-title"));
-    assert!(modeler.body.contains("aria-current=\"page\">Nup"));
+    assert!(
+        inkling
+            .body
+            .contains("<p class=\"oddly-meta\"><a href=\"/llama\">Oddly llama</a>"),
+        "a child page links back to its section"
+    );
+    assert!(!inkling.body.contains("project-tools-title"));
+    assert!(inkling.body.contains("aria-current=\"page\">Oddly llama"));
+
+    let nup = get(addr, "/nup").await;
+    assert_eq!(nup.status, 200);
+    assert!(nup.body.contains("<h1 class=\"head\">Nup</h1>"));
+    assert!(nup.body.contains("<h2>Free roam first</h2>"));
+    assert!(nup.body.contains("aria-current=\"page\">Nup"));
+    assert!(
+        !nup.body.contains("project-tools-title"),
+        "Nup has no sub-pages"
+    );
+    for gone in ["kart", "Modeler", "Soundar"] {
+        assert!(!nup.body.contains(gone), "Nup does not mention {gone}");
+    }
 
     let about = get(addr, "/about").await;
     assert_eq!(about.status, 200);
-    assert!(about.body.contains("<h1>About Oddly Software</h1>"));
+    assert!(
+        about
+            .body
+            .contains("<h1 class=\"head\">About Oddly Software</h1>")
+    );
     assert!(about.body.contains("<h2>The brand kit</h2>"));
     assert!(
         !about.body.contains("aria-current=\"page\""),
@@ -224,8 +265,11 @@ async fn unknown_pages_get_the_404_page() {
         "/nup/nope",
         "/nup/nup",
         "/nup/index",
-        "/nup/NUP",
-        "/nup/modeler/extra",
+        "/nup/modeler",
+        "/nup/soundar",
+        "/NUP",
+        "/llama/inkling/extra",
+        "/llama/llama",
         "/about/x",
         "/static/../Cargo.toml",
         "/static/brand/MANIFEST.txt",
@@ -237,9 +281,11 @@ async fn unknown_pages_get_the_404_page() {
         "/devlog/media/railway-reserves-lap.PNG",
         "/devlog/media/..%2Fhello.md",
         "/devlog/hello.md",
-        "/devlog?page=2",
-        "/devlog?page=0",
-        "/devlog?page=x",
+        "/devlog/page/1",
+        "/devlog/page/2",
+        "/devlog/page/x",
+        "/devlog/tag/nup/page/2",
+        "/healthz",
     ] {
         let reply = get(addr, path).await;
         assert_eq!(reply.status, 404, "{path}");
@@ -258,7 +304,7 @@ async fn every_response_carries_the_security_headers() {
         "/static/site/site.css",
         "/favicon.ico",
         "/devlog/feed.xml",
-        "/search?q=x",
+        "/search",
     ] {
         let reply = get(addr, path).await;
         let csp = reply.header("content-security-policy").expect("csp");
@@ -306,16 +352,17 @@ async fn every_local_link_and_asset_resolves() {
     for path in PAGES {
         links.extend(local_links(&get(addr, path).await.body));
     }
-    assert!(links.contains("/static/brand/css/oddly-tokens.css"));
+    assert!(links.contains("/static/site/palettes.css"));
     for link in &links {
         let reply = get(addr, link).await;
         assert_eq!(reply.status, 200, "{link}");
     }
     // The stylesheet's font URLs resolve too.
-    let tokens = get(addr, "/static/brand/css/oddly-tokens.css").await.body;
-    for part in tokens.split("url(\"").skip(1) {
+    let css = get(addr, "/static/site/site.css").await.body;
+    assert!(css.contains("url(\"fonts/"), "the fonts are the site's own");
+    for part in css.split("url(\"").skip(1) {
         let rel = part.split('"').next().unwrap_or("");
-        let reply = get(addr, &format!("/static/brand/css/{rel}")).await;
+        let reply = get(addr, &format!("/static/site/{rel}")).await;
         assert_eq!(reply.status, 200, "{rel}");
         assert_eq!(reply.header("content-type"), Some("font/woff2"));
     }
@@ -349,20 +396,12 @@ async fn compresses_when_asked() {
     let reply = request(
         addr,
         "GET",
-        "/static/brand/css/oddly-components.css",
+        "/static/site/palettes.css",
         &[("Accept-Encoding", "gzip")],
     )
     .await;
     assert_eq!(reply.status, 200);
     assert_eq!(reply.header("content-encoding"), Some("gzip"));
-}
-
-#[tokio::test]
-async fn health_check_answers_locally() {
-    let addr = start().await;
-    let reply = get(addr, "/healthz").await;
-    assert_eq!(reply.status, 200);
-    assert_eq!(reply.body, "ok\n");
 }
 
 #[tokio::test]
@@ -377,7 +416,7 @@ async fn devlog_pages_render() {
     );
     assert!(
         list.body
-            .contains("<time datetime=\"2026-11-12\">12 November 2026</time>")
+            .contains("<time class=\"when\" datetime=\"2026-11-12\">2026-11-12</time>")
     );
     assert!(
         list.body.contains(">Draft</span>"),
@@ -392,34 +431,34 @@ async fn devlog_pages_render() {
 
     let post = get(addr, "/devlog/hello").await;
     assert_eq!(post.status, 200);
-    assert!(post.body.contains("<h1>Hello from Oddly Software</h1>"));
-    assert!(
-        post.body.contains("<h2>The tools</h2>"),
-        "Markdown is rendered"
-    );
     assert!(
         post.body
-            .contains("src=\"/devlog/media/railway-reserves-lap.png\" alt=\"A red cycle kart")
+            .contains("<h1 class=\"head\">Hello from Oddly Software</h1>")
+    );
+    assert!(
+        post.body.contains("<h2>Oddly llama</h2>"),
+        "Markdown is rendered"
     );
     assert!(
         post.body
             .contains("property=\"og:type\" content=\"article\"")
     );
-    assert!(post.body.contains(
-        "property=\"og:image\" content=\"https://oddly.oddsoul.net/devlog/media/railway-reserves-lap.png\""
-    ));
+    assert!(
+        !post.body.contains("property=\"og:image\""),
+        "no cover, no preview image"
+    );
     assert!(
         post.body.contains("name=\"robots\" content=\"noindex\""),
         "drafts are not indexed"
     );
     assert!(
         post.body
-            .contains("class=\"oddly-tag\" href=\"/nup\">Nup</a>")
+            .contains("class=\"oddly-tag tag\" href=\"/llama\">Oddly llama</a>")
     );
 
     let tag = get(addr, "/devlog/tag/nup").await;
     assert_eq!(tag.status, 200);
-    assert!(tag.body.contains("<h1>Tagged nup</h1>"));
+    assert!(tag.body.contains("<h1 class=\"head\">Tagged nup</h1>"));
     assert!(
         tag.body
             .contains("href=\"/devlog/tag/nup\" aria-current=\"page\"")
@@ -435,13 +474,13 @@ async fn devlog_pages_render() {
         home.body
             .contains("<h3 class=\"oddly-entry__title\"><a href=\"/devlog/hello\">")
     );
-    let nup = get(addr, "/nup").await;
+    let llama = get(addr, "/llama").await;
     assert!(
-        nup.body.contains("From the dev log"),
-        "Nup pages list their posts"
+        llama.body.contains("From the dev log"),
+        "project pages list their posts"
     );
-    let soundar = get(addr, "/nup/soundar").await;
-    assert!(!soundar.body.contains("From the dev log"));
+    let nup = get(addr, "/nup").await;
+    assert!(!nup.body.contains("From the dev log"));
 }
 
 #[tokio::test]
@@ -458,11 +497,8 @@ async fn drafts_stay_off_the_live_site() {
     assert!(!list.body.contains("/devlog/hello"));
     let home = get(addr, "/").await;
     assert!(!home.body.contains("id=\"devlog-title\""));
-    let search = get(addr, "/search?q=kart").await;
-    assert!(
-        !search.body.contains("/devlog/hello"),
-        "drafts are not indexed"
-    );
+    let index = get(addr, "/search-index.json").await;
+    assert_eq!(index.body, "[]", "drafts are not searchable");
     let feed = get(addr, "/devlog/feed.xml").await;
     assert!(!feed.body.contains("<entry>"));
 }
@@ -500,83 +536,55 @@ async fn the_feed_is_atom_without_drafts() {
 }
 
 #[tokio::test]
-async fn search_finds_and_marks_words() {
+async fn search_page_and_index() {
     let addr = start().await;
-    let empty = get(addr, "/search").await;
-    assert_eq!(empty.status, 200);
-    assert!(empty.body.contains("aria-current=\"page\">Search"));
-    assert!(!empty.body.contains("name=\"robots\""));
-    let found = get(addr, "/search?q=tunnel").await;
-    assert_eq!(found.status, 200);
+    let page = get(addr, "/search").await;
+    assert_eq!(page.status, 200);
+    assert!(page.body.contains("aria-current=\"page\">Search"));
+    assert!(page.body.contains("id=\"search-results\""));
+    assert!(page.body.contains("data-index=\"/search-index.json\""));
+    let index = get(addr, "/search-index.json").await;
+    assert_eq!(index.status, 200);
+    assert_eq!(
+        index.header("content-type"),
+        Some("application/json; charset=utf-8")
+    );
+    assert!(index.body.starts_with("[{\"url\":\"/devlog/hello\""));
     assert!(
-        found
+        index
             .body
-            .contains("1 post matches <strong>tunnel</strong>"),
-        "{}",
-        found.body
+            .contains("\"title\":\"Hello from Oddly Software\"")
     );
-    assert!(found.body.contains("href=\"/devlog/hello\""));
-    assert!(found.body.contains("<mark>tunnel</mark>"));
-    assert!(found.body.contains("name=\"robots\" content=\"noindex\""));
     assert!(
-        found.body.contains("value=\"tunnel\""),
-        "the form keeps the query"
+        index.body.contains("Inkling"),
+        "the body text is searchable"
     );
-    let prefix = get(addr, "/search?q=Soun").await;
-    assert!(
-        prefix.body.contains("href=\"/devlog/hello\""),
-        "words match as prefixes"
-    );
-    let none = get(addr, "/search?q=zeppelin").await;
-    assert!(
-        none.body
-            .contains("No posts match <strong>zeppelin</strong>")
-    );
-    let hostile = get(
-        addr,
-        "/search?q=%3Cscript%3Ealert(1)%3C/script%3E%22%20NEAR",
-    )
-    .await;
-    assert_eq!(hostile.status, 200);
-    assert!(
-        !hostile.body.contains("<script>alert"),
-        "the query is escaped"
-    );
-    assert!(hostile.body.contains("&#60;script&#62;") || hostile.body.contains("&lt;script&gt;"));
-    let long = format!("/search?q={}", "a".repeat(5000));
-    assert_eq!(get(addr, &long).await.status, 200);
+    assert!(!index.body.contains('<'), "no raw angle brackets");
 }
 
-#[tokio::test]
-async fn devlog_media_is_served_with_its_type() {
-    let addr = start().await;
-    let image = get(addr, "/devlog/media/railway-reserves-lap.png").await;
-    assert_eq!(image.status, 200);
-    assert_eq!(image.header("content-type"), Some("image/png"));
-    assert!(image.raw_body.starts_with(b"\x89PNG"));
-    let tag = image.header("etag").expect("etag").to_owned();
-    let again = request(
-        addr,
-        "GET",
-        "/devlog/media/railway-reserves-lap.png",
-        &[("If-None-Match", &tag)],
-    )
-    .await;
-    assert_eq!(again.status, 304);
-}
-
-#[tokio::test]
-async fn opens_a_database_in_the_data_folder() {
-    let dir = std::env::temp_dir().join(format!("oddly-site-test-{}", std::process::id()));
-    let site = Site::open(Config {
-        data_dir: dir.join("nested"),
-        ..Config::default()
-    })
-    .await
-    .expect("site opens");
-    assert!(dir.join("nested").join(oddly_site::DATABASE_FILE).is_file());
-    drop(site);
-    std::fs::remove_dir_all(&dir).expect("clean up");
+/// Every palette the switch offers has a dark and a light rule, and the default is first in
+/// line: tools/build_palettes.py writes both files, so this catches a hand edit of either.
+#[test]
+fn palette_files_agree() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let css = std::fs::read_to_string(root.join("static/site/palettes.css")).expect("css");
+    let js = std::fs::read_to_string(root.join("static/site/palettes.js")).expect("js");
+    let ids: Vec<&str> = js
+        .split("\"id\": \"")
+        .skip(1)
+        .map(|p| p.split('"').next().unwrap_or(""))
+        .collect();
+    assert!(ids.len() >= 20, "{} palettes", ids.len());
+    assert!(ids.contains(&"P08"), "the default is in the switch");
+    assert!(js.contains("ODDLY_DEFAULT_PALETTE = \"P08\""));
+    for id in ids {
+        for mode in ["dark", "light"] {
+            assert!(
+                css.contains(&format!("[data-palette=\"{id}\"][data-mode=\"{mode}\"]")),
+                "{id} {mode}"
+            );
+        }
+    }
 }
 
 /// The brand copies match the manifest that tools/sync_brand.py wrote, and the brand

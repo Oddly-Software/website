@@ -1,25 +1,30 @@
 {% extends "base.html" %}
 {% block main %}
-    <article class="post-page">
-      <p class="oddly-meta"><a href="/devlog">Dev log</a><time datetime="{{ post.date_iso() }}">{{ post.date_long() }}</time>{% if let Some(project) = project %}<a class="oddly-tag" href="{{ project.url }}">{{ project.title }}</a>{% endif %}{% if post.draft %}<span class="oddly-tag">Draft</span>{% endif %}</p>
-      <h1>{{ post.title }}</h1>
+    <article class="tabbed post-page">
+      <span class="tab">Dev log</span>
+      <div class="pan cut page">
+        <div class="in">
+          <p class="oddly-meta"><a href="/devlog">Dev log</a><time datetime="{{ post.date_iso() }}">{{ post.date_long() }}</time>{% if let Some(project) = project %}<a class="oddly-tag tag" href="{{ project.url }}">{{ project.title }}</a>{% endif %}{% if post.draft %}<span class="oddly-tag tag">Draft</span>{% endif %}</p>
+          <h1 class="head">{{ post.title }}</h1>
 {% if let Some(cover) = post.cover %}
-      <img class="post-page__cover" src="{{ cover.url() }}" alt="{{ cover.alt }}" width="640" height="360">
+          <img class="post-page__cover" src="{{ cover.url() }}" alt="{{ cover.alt }}" width="640" height="360">
 {% endif %}
-      <div class="prose">
+          <div class="prose">
 {{ post.html|safe }}
-      </div>
+          </div>
 {% if !post.tags.is_empty() %}
-      <p class="post-page__tags">Tags:{% for tag in post.tags %} <a class="oddly-tag" href="/devlog/tag/{{ tag }}">{{ tag }}</a>{% endfor %}</p>
+          <p class="post-page__tags">Tags:{% for tag in post.tags %} <a class="oddly-tag tag" href="/devlog/tag/{{ tag }}">{{ tag }}</a>{% endfor %}</p>
 {% endif %}
+        </div>
+      </div>
     </article>
 {% if newer.is_some() || older.is_some() %}
     <nav class="post-nav" aria-label="More posts">
 {% if let Some(newer) = newer %}
-      <a class="post-nav__link post-nav__link--newer" href="{{ newer.url() }}" rel="prev"><span class="oddly-meta">Newer</span> {{ newer.title }}</a>
+      <a class="pan cut post-nav__link" href="{{ newer.url() }}" rel="prev"><span class="in"><span class="when">Newer</span> {{ newer.title }}</span></a>
 {% endif %}
 {% if let Some(older) = older %}
-      <a class="post-nav__link post-nav__link--older" href="{{ older.url() }}" rel="next"><span class="oddly-meta">Older</span> {{ older.title }}</a>
+      <a class="pan cut post-nav__link post-nav__link--older" href="{{ older.url() }}" rel="next"><span class="in"><span class="when">Older</span> {{ older.title }}</span></a>
 {% endif %}
     </nav>
 {% endif %}

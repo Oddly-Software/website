@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en-AU">
+<html lang="en-AU" data-palette="P08" data-mode="dark">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="content-security-policy" content="default-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ meta.title }} - Oddly Software{% endblock %}</title>
   <meta name="description" content="{{ meta.description }}">
@@ -22,58 +23,54 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <meta name="theme-color" content="#0d0606">
-  <link rel="preload" href="/static/brand/css/fonts/OddlyTerminal-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/static/brand/css/fonts/OddlyCartouche-Black.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/static/brand/css/oddly-tokens.css">
-  <link rel="stylesheet" href="/static/brand/css/oddly-base.css">
-  <link rel="stylesheet" href="/static/brand/css/oddly-components.css">
+  <meta name="theme-color" content="#10122a">
+  <link rel="preload" href="/static/site/fonts/archivo-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/site/fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/site/palettes.css">
   <link rel="stylesheet" href="/static/site/site.css">
-  <script src="/static/brand/js/oddly-theme.js"></script>
+  <script src="/static/site/palette-init.js"></script>
+  <script src="/static/site/palettes.js" defer></script>
   <script src="/static/site/site.js" defer></script>
 </head>
 <body>
-  <a class="oddly-skip-link" href="#main">Skip to content</a>
-  <header class="oddly-header">
-    <div class="oddly-container oddly-header__inner">
-      <a class="oddly-header__brand" href="/">
-        <img class="oddly-header__logo oddly-only-dark" src="/static/brand/logos/oddly_horizontal_dark.svg" alt="Oddly Software home" width="160" height="67">
-        <img class="oddly-header__logo oddly-only-light" src="/static/brand/logos/oddly_horizontal_light.svg" alt="Oddly Software home" width="160" height="67">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header class="oddly-header site-header">
+      <a class="site-header__brand" href="/">
+        <img class="logo logo--dark" src="/static/site/logos/oddly_horizontal_dark_clear.svg" alt="Oddly Software home" width="160" height="67">
+        <img class="logo logo--light" src="/static/site/logos/oddly_horizontal_light.svg" alt="Oddly Software home" width="160" height="67">
       </a>
-      <nav class="oddly-nav" aria-label="Site">
-        <ul class="oddly-nav__list">
-          <li><a class="oddly-nav__link" href="/"{% if meta.nav == "home" %} aria-current="page"{% endif %}>Home</a></li>
-          <li><a class="oddly-nav__link" href="/nup"{% if meta.nav == "nup" %} aria-current="page"{% endif %}>Nup</a></li>
-          <li><a class="oddly-nav__link" href="/devlog"{% if meta.nav == "devlog" %} aria-current="page"{% endif %}>Dev log</a></li>
-          <li><a class="oddly-nav__link" href="/search"{% if meta.nav == "search" %} aria-current="page"{% endif %}>Search</a></li>
-        </ul>
+      <nav class="site-nav" aria-label="Site">
+        <a href="/"{% if meta.nav == "home" %} aria-current="page"{% endif %}>Home</a>
+        <a href="/llama"{% if meta.nav == "llama" %} aria-current="page"{% endif %}>Oddly llama</a>
+        <a href="/nup"{% if meta.nav == "nup" %} aria-current="page"{% endif %}>Nup</a>
+        <a href="/devlog"{% if meta.nav == "devlog" %} aria-current="page"{% endif %}>Dev log</a>
+        <a href="/search"{% if meta.nav == "search" %} aria-current="page"{% endif %}>Search</a>
       </nav>
-      <div class="oddly-header__actions">
-        <div class="oddly-theme-switch" role="group" aria-label="Theme">
-          <button type="button" class="oddly-theme-switch__option" data-oddly-theme="system" aria-pressed="true">System</button>
-          <button type="button" class="oddly-theme-switch__option" data-oddly-theme="dark" aria-pressed="false">Dark</button>
-          <button type="button" class="oddly-theme-switch__option" data-oddly-theme="light" aria-pressed="false">Light</button>
+    </header>
+{% block hero %}{% endblock %}
+    <main id="main" class="site-main" tabindex="-1">
+{% block main %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <nav class="site-footer__links" aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/llama">Oddly llama</a>
+        <a href="/nup">Nup</a>
+        <a href="/devlog">Dev log</a>
+        <a href="/devlog/feed.xml">Feed</a>
+        <a href="/about">About</a>
+      </nav>
+      <div class="palette-switch" id="palette-switch" hidden>
+        <label for="palette-select">Palette</label>
+        <select id="palette-select"></select>
+        <div class="palette-switch__modes" role="group" aria-label="Brightness">
+          <button type="button" data-mode-choice="dark" aria-pressed="true">Dark</button>
+          <button type="button" data-mode-choice="light" aria-pressed="false">Light</button>
         </div>
       </div>
-    </div>
-  </header>
-{% block hero %}{% endblock %}
-  <main id="main" class="oddly-container site-main" tabindex="-1">
-{% block main %}{% endblock %}
-  </main>
-  <footer class="oddly-footer">
-    <div class="oddly-container oddly-footer__inner">
-      <img class="oddly-footer__mark oddly-only-dark" src="/static/brand/logos/oddly_mark_dark.svg" alt="" role="presentation" width="56" height="40">
-      <img class="oddly-footer__mark oddly-only-light" src="/static/brand/logos/oddly_mark_light.svg" alt="" role="presentation" width="56" height="40">
-      <ul class="oddly-footer__links">
-        <li><a href="/">Home</a></li>
-        <li><a href="/nup">Nup</a></li>
-        <li><a href="/devlog">Dev log</a></li>
-        <li><a href="/devlog/feed.xml">Feed</a></li>
-        <li><a href="/about">About</a></li>
-      </ul>
       <p class="site-footer__note">Oddly Software</p>
-    </div>
-  </footer>
+    </footer>
+  </div>
 </body>
 </html>

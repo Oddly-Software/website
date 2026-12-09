@@ -37,7 +37,7 @@ pub fn atom(site_url: &str, posts: &[&Post]) -> String {
         "<feed xmlns=\"http://www.w3.org/2005/Atom\" xml:base=\"{site}/\" xml:lang=\"en-AU\">\n"
     ));
     out.push_str("  <title>Oddly Software dev log</title>\n");
-    out.push_str("  <subtitle>News from the making of Nup and its tools.</subtitle>\n");
+    out.push_str("  <subtitle>News from Oddly Software: Oddly llama and Nup.</subtitle>\n");
     out.push_str(&format!("  <id>{site}/devlog</id>\n"));
     out.push_str(&format!(
         "  <link rel=\"self\" type=\"application/atom+xml\" href=\"{site}/devlog/feed.xml\"/>\n"

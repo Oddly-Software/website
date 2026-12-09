@@ -1,25 +1,26 @@
 +++
 title = "Nup"
 kind = "Game"
-tagline = "A cosy online cycle kart builder and racer, in authentic low-poly 3D."
+tagline = "A low-poly car builder, tuner and racer, played in a free-roaming open world. Name subject to change."
 status = "In development"
+order = 2
 +++
-Nup is set in a world where the cars of the 1920s and 1930s never went away. You start with an empty garage and a plot of land, and build a cycle kart from parts: bought new from the online store, scrounged from verge collections, or pulled out of salvage yards.
+Nup is a game about building, upgrading, styling and racing full-size cars, drawn in the look of a late-1990s PlayStation game: low-poly models, small hard-pixelled textures and a low resolution scaled up crisp. The name is a working title and may change.
+
+## The world
+
+Nup is set in a world where the style of the 1920s and 1930s never went away. The cars drive like modern cars, fast and grippy when fully built, but each maker dresses them differently: some build pure period bodies with long bonnets, running boards and chrome, others put round lamps, chrome grilles and two-tone paint on modern shapes.
+
+## Free roam first
+
+The open world is the game. You drive around it to find everything: scrap and wrecks by the roadside, parts shops and speed shops, dealers, scrapyards, other players and races. Races start from where you are, at a meeting point, a marked start line, or by flashing your headlights at another driver, and when a race ends you are back on the road.
 
 ## Build
 
-A kart is a chassis and the parts bolted to it: engine, clutch, chain or belt drive, gearbox, wheels, seat and body. Parts wear, break and can be swapped, and each one changes how the kart drives. Your workshop holds three karts to start with.
+You start with no car. Your first one is a wreck you rebuild in your own garage from scavenged parts. From there you buy, scavenge and win cars and parts, and swap them in and out: an engine goes in the engine bay, a supercharger in the induction slot. Performance parts change how a car drives; body parts change how it looks.
 
 ## Race
 
-Races run in three leagues. You begin in Local races at tracks in your own state and earn licence levels by finishing well. Level 11 opens the National league, held in each country's capital, and level 26 opens International racing against players from anywhere in the world. Wins pay credits for parts and whole karts.
+Races run on real-world-style tracks, drag strips and hill climbs, on the open streets, and on tracks players build on their own land. Winning earns credits for parts and experience for your racing licence, which takes you from local races to national and then international ones.
 
-## Roam
-
-The world is a globe. Pan and zoom, pick a place, and drop in to drive around it in first person. Online, you share it with other players; offline, it plays with computer-controlled characters.
-
-## The look
-
-Nup looks like a real late-1990s 3D game, not a modern game with a pixel filter. It renders at 640 by 360 and scales up with crisp, whole-number pixels: low-polygon models, small hand-painted textures with nearest-neighbour filtering, simple lighting and no modern post-processing.
-
-Nup runs on its own engine, written in Rust.
+Nup is early in development. Details here will change as the game takes shape.

@@ -1,13 +1,14 @@
 //! `oddly-website`: the command line for the Oddly Software website.
 //!
 //! ```text
-//! oddly-website serve [--config PATH]          run the site
+//! oddly-website export [--out DIR] [--config PATH]  write the site as plain files (default: dist)
+//! oddly-website serve [--config PATH]          preview the site on this machine
 //! oddly-website check [--config PATH]          check the configuration and content, then exit
 //! oddly-website --version | --help
 //! ```
 //!
 //! Without `--config`, the path comes from `ODDLY_CONFIG`; without either, defaults apply
-//! (listen on 127.0.0.1:8080). Log detail follows `RUST_LOG`, `info` by default.
+//! (preview on 127.0.0.1:8080). Log detail follows `RUST_LOG`, `info` by default.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -16,12 +17,15 @@ use std::sync::Arc;
 use oddly_site::{Config, Content, Site, app};
 use tracing_subscriber::EnvFilter;
 
-const USAGE: &str =
-    "usage: oddly-website <serve|check> [--config PATH]\n       oddly-website --version";
+const USAGE: &str = "usage: oddly-website <serve|check> [--config PATH]\n       oddly-website export [--out DIR] [--config PATH]\n       oddly-website --version";
 
 enum Command {
     Serve(Option<PathBuf>),
     Check(Option<PathBuf>),
+    Export {
+        config: Option<PathBuf>,
+        out: PathBuf,
+    },
     Version,
     Help,
 }
@@ -32,19 +36,23 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Command, String>
     match command.as_str() {
         "--version" | "-V" => return Ok(Command::Version),
         "--help" | "-h" | "help" => return Ok(Command::Help),
-        "serve" | "check" => {}
+        "serve" | "check" | "export" => {}
         other => return Err(format!("unknown command {other:?}")),
     }
+    let mut out = PathBuf::from("dist");
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--config" => config = Some(args.next().ok_or("--config needs a path")?.into()),
+            "--out" if command == "export" => {
+                out = args.next().ok_or("--out needs a path")?.into();
+            }
             other => return Err(format!("unknown option {other:?}")),
         }
     }
-    Ok(if command == "serve" {
-        Command::Serve(config)
-    } else {
-        Command::Check(config)
+    Ok(match command.as_str() {
+        "serve" => Command::Serve(config),
+        "export" => Command::Export { config, out },
+        _ => Command::Check(config),
     })
 }
 
@@ -84,7 +92,7 @@ async fn shutdown_signal() {
 }
 
 async fn serve(config: Config) -> Result<(), String> {
-    let site = Site::open(config).await.map_err(|e| e.to_string())?;
+    let site = Site::load(config).map_err(|e| e.to_string())?;
     let listen = site.config.listen;
     let listener = tokio::net::TcpListener::bind(listen)
         .await
@@ -92,13 +100,11 @@ async fn serve(config: Config) -> Result<(), String> {
     tracing::info!(
         %listen,
         url = %site.config.site_url,
-        pages = site.nup.all().count(),
+        pages = site.sections.iter().map(|s| s.all().count()).sum::<usize>(),
         posts = site.posts.len(),
         "serving"
     );
-    let app =
-        app::router(Arc::new(site)).into_make_service_with_connect_info::<std::net::SocketAddr>();
-    axum::serve(listener, app)
+    axum::serve(listener, app::router(Arc::new(site)))
         .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|e| format!("server stopped: {e}"))
@@ -130,9 +136,23 @@ fn main() -> ExitCode {
             let content = Content::load(&config).map_err(|e| e.to_string())?;
             let drafts = content.posts.iter().filter(|p| p.draft).count();
             println!(
-                "configuration and content are valid ({} Nup pages, {} dev log posts, {drafts} shown as drafts)",
-                content.nup.all().count(),
+                "configuration and content are valid ({} project pages, {} dev log posts, {drafts} shown as drafts)",
+                content.sections.iter().map(|s| s.all().count()).sum::<usize>(),
                 content.posts.len(),
+            );
+            Ok(())
+        }),
+        Command::Export { config, out } => load_config(config).and_then(|config| {
+            let report = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|e| format!("cannot start the runtime: {e}"))?
+                .block_on(oddly_site::export::export(config, &out))?;
+            println!(
+                "exported {} files ({} pages) to {}; every local link resolves",
+                report.files,
+                report.pages,
+                out.display()
             );
             Ok(())
         }),

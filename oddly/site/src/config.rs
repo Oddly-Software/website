@@ -1,25 +1,22 @@
-//! Server configuration, read from a TOML file (`/etc/oddly-website/config.toml` in production).
-//! Secrets never go here; later milestones read them from the environment.
+//! Settings, read from an optional TOML file. The published site is exported as plain files
+//! (see `export`), so only the address for local previews and the public address matter.
 
 use std::fmt;
 use std::net::SocketAddr;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::Deserialize;
 
-/// Settings for one running site.
+/// Settings for one site.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
-    /// Address and port to listen on. Nginx Proxy Manager forwards to it.
+    /// Address and port the local preview listens on.
     #[serde(default = "default_listen")]
     pub listen: SocketAddr,
     /// The public address, without a trailing slash, for canonical links and feeds.
     #[serde(default = "default_site_url")]
     pub site_url: String,
-    /// Folder for the database. Created when missing.
-    #[serde(default = "default_data_dir")]
-    pub data_dir: PathBuf,
     /// Shows dev log posts marked `draft = true`. On by default in debug builds only.
     #[serde(default = "default_show_drafts")]
     pub show_drafts: bool,
@@ -33,10 +30,6 @@ fn default_site_url() -> String {
     "https://oddly.oddsoul.net".to_owned()
 }
 
-fn default_data_dir() -> PathBuf {
-    PathBuf::from("data")
-}
-
 fn default_show_drafts() -> bool {
     cfg!(debug_assertions)
 }
@@ -46,7 +39,6 @@ impl Default for Config {
         Self {
             listen: default_listen(),
             site_url: default_site_url(),
-            data_dir: default_data_dir(),
             show_drafts: default_show_drafts(),
         }
     }
@@ -132,22 +124,12 @@ mod tests {
     fn reads_values() {
         let c = Config::parse(
             "c",
-            "listen = \"0.0.0.0:9000\"\nsite_url = \"https://example.org\"\ndata_dir = \"/srv/x\"\nshow_drafts = true\n",
+            "listen = \"0.0.0.0:9000\"\nsite_url = \"https://example.org\"\nshow_drafts = true\n",
         )
         .unwrap();
-        assert_eq!(c.data_dir, PathBuf::from("/srv/x"));
         assert!(c.show_drafts);
         assert_eq!(c.listen, SocketAddr::from(([0, 0, 0, 0], 9000)));
         assert_eq!(c.site_url, "https://example.org");
-    }
-
-    #[test]
-    fn the_shipped_example_is_valid() {
-        let text = include_str!("../../../deploy/config.example.toml");
-        let c = Config::parse("config.example.toml", text).unwrap();
-        assert_eq!(c.site_url, "https://oddly.oddsoul.net");
-        assert_eq!(c.data_dir, PathBuf::from("/var/lib/oddly-website"));
-        assert!(!c.show_drafts, "the live site never shows drafts");
     }
 
     #[test]

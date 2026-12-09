@@ -1,35 +1,36 @@
 # Oddly Software website
 
-The studio website for Oddly Software at https://oddly.oddsoul.net. It is one Rust program that serves the pages for Nup and its tools, the dev log with its feed and search, and the static files. It runs on any Debian machine behind Nginx Proxy Manager.
+The studio website for Oddly Software at https://oddly.oddsoul.net. It is one Rust program that turns the Markdown content and templates into plain files (pages for Oddly llama and Nup, the dev log with its feed, and a search that runs in the browser). Those files are published with GitHub Pages; there is no server, database or account system. Community talk happens on the Oddly Software Discord server.
 
-## Build, test and run
+## Build, test, preview and export
 
 ```sh
 cargo build
 cargo test --workspace
 cargo clippy --workspace --all-targets
-cargo run -p oddly_site -- serve          # http://127.0.0.1:8080
-cargo run -p oddly_site -- check --config deploy/config.example.toml
+cargo run -p oddly_site -- serve                  # live preview at http://127.0.0.1:8080
+cargo run --release -p oddly_site -- export --out dist   # the files GitHub Pages serves
 ```
 
-Debug builds read templates, static files and content from the repository, so edits show on reload (templates need a rebuild), and show draft posts. Release builds carry everything inside the binary. `RUST_LOG=debug` gives more log detail.
+`export` renders every page with the same code the preview uses, writes the feed, the search index, the icons, `404.html`, `robots.txt`, `sitemap.xml` and `CNAME`, and then fails if any local link, image, script, stylesheet or font in the output points at a file that was not written. Draft posts are never exported. To look at the result as Pages will serve it, run `python3 -m http.server --directory dist` and open the address it prints. (`serve` shows search at `/search`; Pages and that static server use `/search/`.)
 
-The site keeps a SQLite database, `site.db`, in `data_dir` (`./data` by default, ignored by git). It holds the dev log search index, which is rebuilt from the Markdown files at every start; later milestones add accounts and the forum. Migrations are in `oddly/site/migrations/` and run at start.
+Debug builds read templates, static files and content from the repository, so edits show on reload in the preview (templates need a rebuild), and show draft posts. Release builds carry everything inside the binary. `RUST_LOG=debug` gives more log detail.
+
+Search reads `/search-index.json` in the visitor's browser: every word must match, each as the start of a word; titles rank above summaries, tags and body text.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `oddly/site/` | `oddly_site`, binary `oddly-website`: configuration, routes, templates, static file serving, security headers, the database and search, the command line |
-| `oddly/site/migrations/` | SQLite migrations, built into the binary |
+| `oddly/site/` | `oddly_site`, binary `oddly-website`: configuration, routes, templates, static file serving, the export, the command line |
 | `oddly/content/` | `oddly_content`: Markdown with TOML front matter (raw HTML dropped), dev log posts, the Atom feed |
 | `templates/` | Askama templates, checked at compile time |
 | `static/site/` | The site's own CSS and JavaScript |
 | `static/brand/` | Copies of the brand outputs. Never edit; see below |
-| `content/nup/` | Nup's page (`index.md`, at `/nup`) and one page per tool (`modeler.md`, at `/nup/modeler`) |
+| `content/llama/`, `content/nup/` | The project sections: a main page (`index.md`) and sub-pages; see "Project sections" |
 | `content/about.md` | The about page at `/about`, linked from the footer |
 | `content/devlog/` | One Markdown file per dev log post; images in `content/devlog/media/` |
-| `deploy/` | systemd unit, install script, example configuration |
+| `.github/workflows/pages.yml` | Tests, exports and publishes the site to GitHub Pages on every push to `main` |
 | `tools/sync_brand.py` | Copies the brand outputs in and writes `static/brand/MANIFEST.txt` |
 
 ## Brand files
@@ -43,22 +44,22 @@ python3 tools/sync_brand.py --check  # report drift
 
 `cargo test` fails when a copy differs from the manifest or from the brand repository's current output.
 
-## Adding a page for a Nup tool
+## Project sections
 
-The site shows Nup, the game, at `/nup`; its tools are sub-pages. Add `content/nup/<slug>.md`, which is served at `/nup/<slug>` and listed on the homepage and the Nup page:
+The site has one section per project, listed in `SECTIONS` in `oddly/site/src/lib.rs` in the order shown: `content/llama/` (Oddly llama, at `/llama`) and `content/nup/` (Nup, at `/nup`). A section's `index.md` is its main page; every other `.md` file in the folder is a sub-page at `/<section>/<slug>`, listed as a card on the main page:
 
 ```text
 +++
-title = "Nup Modeler"
-kind = "Tool"            # optional; shown as a tag
+title = "Inkling 2 Mini"
+kind = "Model"             # optional; shown as a tag
 tagline = "One sentence for cards and the page lead."
-status = "In development" # optional
-order = 1                # optional; position among the tools
+status = "Optimised"       # optional
+order = 1                  # optional; position among the section's pages
 +++
 Markdown body.
 ```
 
-`content/nup/index.md` is Nup's own page and `content/about.md` the about page; both use the same fields.
+Slugs are unique across all sections, so a dev log post's `project` can name any page. `content/about.md` is the about page; it uses the same fields. Table columns cannot be aligned with `:` in Markdown, because that writes an inline style the Content Security Policy blocks.
 
 ## Writing a dev log post
 
@@ -68,9 +69,9 @@ Add `content/devlog/YYYY-MM-DD-slug.md`. The date and the address (`/devlog/slug
 +++
 title = "Hello from Oddly Software"
 summary = "One or two sentences for lists, the feed and link previews."   # optional
-tags = ["studio", "nup"]          # optional; each tag gets /devlog/tag/<tag>
-project = "nup"                   # optional; "nup" or a tool slug such as "modeler"; that page lists the post
-cover = "railway-reserves-lap.png"                 # optional; a file in content/devlog/media/
+tags = ["studio", "llama"]          # optional; each tag gets /devlog/tag/<tag>
+project = "llama"                 # optional; any project page slug, such as "llama" or "inkling"; that page lists the post
+cover = "inkling-chart.png"                 # optional; a file in content/devlog/media/
 cover_alt = "What the cover picture shows."        # required with a cover
 draft = true                      # optional; hidden unless show_drafts is on
 +++
@@ -83,21 +84,12 @@ Without a summary, the first paragraph is used. Images must be in `content/devlo
 
 `cargo test` and `oddly-website check` load every post and fail on a bad file name, an unknown field, tag, project or media file, or a cover without alternative text. Drafts appear, marked, in debug builds and wherever `show_drafts = true`; they never appear in the feed and their pages ask search engines not to index them. Remove `draft = true` and commit to publish.
 
-The dev log has a list (`/devlog`, ten posts a page), one page per post, tag pages, an Atom feed (`/devlog/feed.xml`) and search (`/search`, SQLite FTS5: every word must match, each as a prefix; titles rank above summaries, tags and body text).
+The dev log has a list (`/devlog`, ten posts a page, then `/devlog/page/2` and so on), one page per post, tag pages, an Atom feed (`/devlog/feed.xml`) and search (`/search`).
 
-## Deploy
+## Publish
 
-On the server, from a checkout (Git LFS installed):
-
-```sh
-cargo build --release
-sudo deploy/install.sh
-```
-
-The script creates the `oddly-website` user, `/etc/oddly-website/config.toml` (from `deploy/config.example.toml`, kept on later runs; it sets `data_dir` and keeps `show_drafts` off), an empty `secrets.env` (mode 0600) and `/var/lib/oddly-website`, installs the binary and the sandboxed systemd unit, and restarts the service. Logs go to the journal: `journalctl -u oddly-website`.
-
-In Nginx Proxy Manager, add a proxy host for `oddly.oddsoul.net` that forwards to the machine's address and the `listen` port, scheme `http`, with an SSL certificate and "Force SSL". `/healthz` answers only requests from the machine itself.
+Pushing to `main` runs `.github/workflows/pages.yml`, which tests, exports and deploys. One-time setup in the repository's settings: Pages, source "GitHub Actions", custom domain `oddly.oddsoul.net`, then "Enforce HTTPS" once the certificate is ready. DNS: a CNAME record for `oddly` pointing at `oddly-software.github.io`.
 
 ## Security
 
-Every response carries a Content Security Policy that allows scripts, styles, fonts and media from the site only, with no inline code; the tests check that pages contain none. Markdown content has raw HTML removed. Static files are served from an embedded list only, so no path reaches the file system.
+GitHub Pages sends no custom headers, so every page carries its Content Security Policy in a `<meta>` element: scripts, styles, fonts and media from the site only, with no inline code; the tests check that pages contain none. Markdown content has raw HTML removed. Search results are built with `textContent`, never as HTML.

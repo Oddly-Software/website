@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% block main %}
-    <h1>Page not found</h1>
-    <p class="site-lead">There is nothing at this address. It may have moved, or the link may be mistyped.</p>
-    <p><a class="oddly-button" href="/">Go to the home page</a></p>
+    <div class="tabbed">
+      <span class="tab">404</span>
+      <div class="pan cut page">
+        <div class="in">
+          <h1 class="head">Page not found</h1>
+          <p class="lead">There is nothing at this address. It may have moved, or the link may be mistyped.</p>
+          <p><a class="btn" href="/">Go to the home page</a></p>
+        </div>
+      </div>
+    </div>
 {% endblock %}

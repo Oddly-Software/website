@@ -1,35 +1,42 @@
 {% extends "base.html" %}
 {% block main %}
-    <article class="project-page">
-{% if parent.is_some() || project.kind.is_some() || project.status.is_some() %}
-      <p class="oddly-meta">{% if let Some(parent) = parent %}<a href="{{ parent.url }}">{{ parent.title }}</a>{% endif %}{% if let Some(kind) = project.kind %}<span class="oddly-tag">{{ kind }}</span>{% endif %}{% if let Some(status) = project.status %}<span>{{ status }}</span>{% endif %}</p>
+    <article class="tabbed project-page">
+      <span class="tab">{% if let Some(kind) = project.kind %}{{ kind }}{% else %}Oddly Software{% endif %}</span>
+      <div class="pan cut page">
+        <div class="in">
+{% if parent.is_some() || project.status.is_some() %}
+          <p class="oddly-meta">{% if let Some(parent) = parent %}<a href="{{ parent.url }}">{{ parent.title }}</a>{% endif %}{% if let Some(status) = project.status %}<span>{{ status }}</span>{% endif %}</p>
 {% endif %}
-      <h1>{{ project.title }}</h1>
-      <p class="site-lead">{{ project.tagline }}</p>
-      <div class="prose">
+          <h1 class="head">{{ project.title }}</h1>
+          <p class="lead">{{ project.tagline }}</p>
+          <div class="prose">
 {{ project.html|safe }}
+          </div>
+        </div>
       </div>
     </article>
 {% if !children.is_empty() %}
     <section class="project-tools" aria-labelledby="project-tools-title">
-      <h2 id="project-tools-title">The tools</h2>
-      <ul class="project-grid">
+      <div class="sh"><h2 class="head" id="project-tools-title">In this section</h2></div>
+      <ul class="grid">
 {% for child in children %}
-        <li class="oddly-card project-card">
-{% if let Some(kind) = child.kind %}          <span class="oddly-tag">{{ kind }}</span>
-{% endif %}          <h3 class="oddly-card__title"><a class="project-card__link" href="{{ child.url }}">{{ child.title }}</a></h3>
-          <p>{{ child.tagline }}</p>
-{% if let Some(status) = child.status %}          <p class="oddly-meta">{{ status }}</p>
-{% endif %}        </li>
+        <li class="pan cut proj project-card">
+          <div class="in">
+{% if let Some(kind) = child.kind %}            <span class="k">{{ kind }}</span>
+{% endif %}            <h3 class="head"><a class="project-card__link" href="{{ child.url }}">{{ child.title }}</a></h3>
+            <p>{{ child.tagline }}</p>
+{% if let Some(status) = child.status %}            <p class="oddly-meta">{{ status }}</p>
+{% endif %}          </div>
+        </li>
 {% endfor %}
       </ul>
     </section>
 {% endif %}
 {% if !entries.is_empty() %}
     <section class="project-devlog" aria-labelledby="project-devlog-title">
-      <div class="oddly-section-head">
-        <h2 id="project-devlog-title">From the dev log</h2>
-        <a href="/devlog">All posts</a>
+      <div class="sh">
+        <h2 class="head" id="project-devlog-title">From the dev log</h2>
+        <a class="more" href="/devlog">All posts &#9654;</a>
       </div>
 {% include "_entries.html" %}
     </section>

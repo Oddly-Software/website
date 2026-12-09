@@ -46,6 +46,8 @@
   --oddly-color-cream: #fff2c7;
   --oddly-color-ink: #0d0606;
   --oddly-color-paper: #fff8ec;
+  --oddly-color-lcd-olive: #a8b886;
+  --oddly-color-lcd-segment: #141d0a;
   --oddly-color-neutral-0: #fff8ec;
   --oddly-color-neutral-50: #f1eade;
   --oddly-color-neutral-100: #e3dcd1;
@@ -59,6 +61,11 @@
   --oddly-color-neutral-900: #201817;
   --oddly-color-neutral-950: #160e0e;
   --oddly-color-neutral-1000: #0d0606;
+  --oddly-color-sunset-1: #ffde81;
+  --oddly-color-sunset-2: #ffcc29;
+  --oddly-color-sunset-3: #fb841c;
+  --oddly-color-sunset-4: #ed1a0f;
+  --oddly-color-sunset-5: #730505;
   --oddly-color-success-bright: #6fd27e;
   --oddly-color-success-deep: #1e6b2c;
   --oddly-color-warning-bright: #ffcc29;
@@ -118,7 +125,17 @@
   --oddly-breakpoint-md: 768px;
   --oddly-breakpoint-lg: 1024px;
   --oddly-breakpoint-xl: 1280px;
+  --oddly-compact-control: 26px;
+  --oddly-compact-row: 22px;
+  --oddly-compact-pad: 8px;
+  --oddly-compact-gap: 4px;
+  --oddly-compact-text: 13px;
+  --oddly-compact-text-small: 11px;
+  --oddly-compact-text-head: 15px;
+  --oddly-glow-soft: 4px;
+  --oddly-glow-neon: 12px;
   --oddly-color-bg: #0d0606;
+  --oddly-color-bg-housing: #0d0606;
   --oddly-color-bg-raised: #1e1615;
   --oddly-color-bg-sunken: #020101;
   --oddly-color-border: #352c2a;
@@ -136,6 +153,11 @@
   --oddly-color-code-bg: #181010;
   --oddly-color-code-text: #fff2c7;
   --oddly-color-selection: #730505;
+  --oddly-color-bevel-light: #938b84;
+  --oddly-color-bevel-dark: #000000;
+  --oddly-color-lcd-bg: #070303;
+  --oddly-color-lcd-text: #ffcc29;
+  --oddly-color-lcd-glow: #ffcc29;
   --oddly-color-success: #6fd27e;
   --oddly-color-success-bg: #1c1c14;
   --oddly-color-warning: #ffcc29;
@@ -148,6 +170,7 @@
   --oddly-stripes-sun: repeating-linear-gradient(180deg, transparent 0 14px, #0d0606 14px 18px);
   --oddly-glow-text: 0 0 0.5em #ed1a0f66;
   --oddly-glow-box: 0 0 0 1px #ed1a0f66, 0 0 24px #ed1a0f66;
+  --oddly-glow-lcd: 0 0 4px #ffcc298c;
   --oddly-shadow-raised: 0 2px 0 rgb(0 0 0 / 0.35);
   --oddly-color-scheme: dark;
 }
@@ -156,6 +179,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     --oddly-color-bg: #fff8ec;
+    --oddly-color-bg-housing: #fff8ec;
     --oddly-color-bg-raised: #fffcf7;
     --oddly-color-bg-sunken: #e3dcd1;
     --oddly-color-border: #c8c0b7;
@@ -173,6 +197,11 @@
     --oddly-color-code-bg: #e3dcd1;
     --oddly-color-code-text: #160e0e;
     --oddly-color-selection: #fff2c7;
+    --oddly-color-bevel-light: #ffffff;
+    --oddly-color-bevel-dark: #7a726c;
+    --oddly-color-lcd-bg: #070303;
+    --oddly-color-lcd-text: #ffcc29;
+    --oddly-color-lcd-glow: #ffcc29;
     --oddly-color-success: #1e6b2c;
     --oddly-color-success-bg: #e0e4d0;
     --oddly-color-warning: #8a5a00;
@@ -185,6 +214,7 @@
     --oddly-stripes-sun: repeating-linear-gradient(180deg, transparent 0 14px, #fff8ec 14px 18px);
     --oddly-glow-text: 0 0 0.5em #ed1a0f33;
     --oddly-glow-box: 0 0 0 1px #ed1a0f33, 0 0 24px #ed1a0f33;
+    --oddly-glow-lcd: 0 0 4px #ffcc298c;
     --oddly-shadow-raised: 0 2px 0 rgb(42 18 16 / 0.12);
     --oddly-color-scheme: light;
   }
@@ -193,6 +223,7 @@
 /* Light theme forced by the page. */
 :root[data-theme="light"] {
   --oddly-color-bg: #fff8ec;
+  --oddly-color-bg-housing: #fff8ec;
   --oddly-color-bg-raised: #fffcf7;
   --oddly-color-bg-sunken: #e3dcd1;
   --oddly-color-border: #c8c0b7;
@@ -210,6 +241,11 @@
   --oddly-color-code-bg: #e3dcd1;
   --oddly-color-code-text: #160e0e;
   --oddly-color-selection: #fff2c7;
+  --oddly-color-bevel-light: #ffffff;
+  --oddly-color-bevel-dark: #7a726c;
+  --oddly-color-lcd-bg: #070303;
+  --oddly-color-lcd-text: #ffcc29;
+  --oddly-color-lcd-glow: #ffcc29;
   --oddly-color-success: #1e6b2c;
   --oddly-color-success-bg: #e0e4d0;
   --oddly-color-warning: #8a5a00;
@@ -222,6 +258,7 @@
   --oddly-stripes-sun: repeating-linear-gradient(180deg, transparent 0 14px, #fff8ec 14px 18px);
   --oddly-glow-text: 0 0 0.5em #ed1a0f33;
   --oddly-glow-box: 0 0 0 1px #ed1a0f33, 0 0 24px #ed1a0f33;
+  --oddly-glow-lcd: 0 0 4px #ffcc298c;
   --oddly-shadow-raised: 0 2px 0 rgb(42 18 16 / 0.12);
   --oddly-color-scheme: light;
 }
@@ -229,6 +266,7 @@
 /* Panels that stay night in every theme, such as the hero under the logo sting. */
 .oddly-theme-dark {
   --oddly-color-bg: #0d0606;
+  --oddly-color-bg-housing: #0d0606;
   --oddly-color-bg-raised: #1e1615;
   --oddly-color-bg-sunken: #020101;
   --oddly-color-border: #352c2a;
@@ -246,6 +284,11 @@
   --oddly-color-code-bg: #181010;
   --oddly-color-code-text: #fff2c7;
   --oddly-color-selection: #730505;
+  --oddly-color-bevel-light: #938b84;
+  --oddly-color-bevel-dark: #000000;
+  --oddly-color-lcd-bg: #070303;
+  --oddly-color-lcd-text: #ffcc29;
+  --oddly-color-lcd-glow: #ffcc29;
   --oddly-color-success: #6fd27e;
   --oddly-color-success-bg: #1c1c14;
   --oddly-color-warning: #ffcc29;
@@ -258,6 +301,7 @@
   --oddly-stripes-sun: repeating-linear-gradient(180deg, transparent 0 14px, #0d0606 14px 18px);
   --oddly-glow-text: 0 0 0.5em #ed1a0f66;
   --oddly-glow-box: 0 0 0 1px #ed1a0f66, 0 0 24px #ed1a0f66;
+  --oddly-glow-lcd: 0 0 4px #ffcc298c;
   --oddly-shadow-raised: 0 2px 0 rgb(0 0 0 / 0.35);
   --oddly-color-scheme: dark;
 }

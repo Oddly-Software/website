@@ -101,6 +101,18 @@ fn serve_file(
         .unwrap_or_default()
 }
 
+/// Every embedded static file path, such as `site/site.css`, sorted.
+pub fn static_paths() -> Vec<String> {
+    let mut paths: Vec<String> = Static::iter().map(|p| p.into_owned()).collect();
+    paths.sort();
+    paths
+}
+
+/// The bytes of one embedded static file.
+pub fn static_bytes(path: &str) -> Option<Vec<u8>> {
+    Static::get(path).map(|f| f.data.into_owned())
+}
+
 /// File names in the dev log media folder.
 pub fn media_names() -> Vec<String> {
     let mut names: Vec<String> = Content::iter()

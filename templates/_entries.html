@@ -1,17 +1,17 @@
-    <ul class="oddly-entry-list post-list">
+    <ul class="stack post-list">
 {% for entry in entries %}
-      <li class="oddly-entry post-entry{% if entry.post.cover.is_some() %} post-entry--cover{% endif %}">
-{% if let Some(cover) = entry.post.cover %}
-        <img class="post-entry__cover" src="{{ cover.url() }}" alt="" width="640" height="360" loading="lazy">
-{% endif %}
-        <div class="post-entry__body">
-          <p class="oddly-meta"><time datetime="{{ entry.post.date_iso() }}">{{ entry.post.date_long() }}</time>{% if let Some(project) = entry.project %}<a class="oddly-tag" href="{{ project.url }}">{{ project.title }}</a>{% endif %}{% if entry.post.draft %}<span class="oddly-tag">Draft</span>{% endif %}</p>
-          <h{{ level }} class="oddly-entry__title"><a href="{{ entry.post.url() }}">{{ entry.post.title }}</a></h{{ level }}>
+      <li class="pan cut post post-entry">
+        <div class="in">
+          <time class="when" datetime="{{ entry.post.date_iso() }}">{{ entry.post.date_iso() }}</time>
+          <div class="post-entry__body">
+            <h{{ level }} class="oddly-entry__title"><a href="{{ entry.post.url() }}">{{ entry.post.title }}</a></h{{ level }}>
 {% if let Some(snippet) = entry.snippet %}
-          <p class="oddly-entry__summary">{{ snippet|safe }}</p>
+            <p class="summary">{{ snippet|safe }}</p>
 {% else %}
-          <p class="oddly-entry__summary">{{ entry.post.summary }}</p>
+            <p class="summary">{{ entry.post.summary }}</p>
 {% endif %}
+            <p class="oddly-meta">{% if let Some(project) = entry.project %}<a class="oddly-tag tag" href="{{ project.url }}">{{ project.title }}</a>{% endif %}{% if entry.post.draft %}<span class="oddly-tag tag">Draft</span>{% endif %}</p>
+          </div>
         </div>
       </li>
 {% endfor %}

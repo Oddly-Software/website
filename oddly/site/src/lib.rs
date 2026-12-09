@@ -1,10 +1,10 @@
-//! The Oddly Software website: one program that serves the Nup pages, the dev log and the
-//! static files.
+//! The Oddly Software website: one program that renders the project pages (Oddly llama and Nup), the dev log and the
+//! static files, either to serve them locally or to export them as plain files for GitHub Pages.
 
 pub mod app;
 pub mod assets;
 pub mod config;
-pub mod db;
+pub mod export;
 
 use std::fmt;
 
@@ -12,13 +12,10 @@ use oddly_content::devlog::{self, Known, Post};
 use oddly_content::{ContentError, Project, Section};
 
 pub use config::Config;
-pub use db::{Database, DbError};
 
-/// File name of the database inside the data folder.
-pub const DATABASE_FILE: &str = "site.db";
-
-/// The content folder of the Nup section, which is also its address: `/nup`.
-pub const NUP_SECTION: &str = "nup";
+/// The project sections, in the order the site shows them. Each is a content folder and an
+/// address: `content/llama/` is served at `/llama`.
+pub const SECTIONS: &[&str] = &["llama", "nup"];
 
 /// The about page's content file, served at `/about`.
 pub const ABOUT_FILE: &str = "about.md";
@@ -26,8 +23,8 @@ pub const ABOUT_FILE: &str = "about.md";
 /// The Markdown content, loaded and checked.
 #[derive(Debug)]
 pub struct Content {
-    /// Nup, the game, with its tools as sub-pages.
-    pub nup: Section,
+    /// The project sections, in [`SECTIONS`] order.
+    pub sections: Vec<Section>,
     /// About the studio and its brand kit; linked from the footer.
     pub about: Project,
     /// Newest first. Drafts are present only when the configuration shows them.
@@ -37,16 +34,34 @@ pub struct Content {
 impl Content {
     /// Loads the built-in content and checks every reference between files.
     pub fn load(config: &Config) -> Result<Self, LoadError> {
-        let files = assets::content_files(NUP_SECTION).map_err(LoadError::File)?;
-        let nup = oddly_content::load_section(
-            NUP_SECTION,
-            files.iter().map(|(n, t)| (n.as_str(), t.as_str())),
-        )
-        .map_err(LoadError::Content)?;
+        let mut sections = Vec::new();
+        for name in SECTIONS {
+            let files = assets::content_files(name).map_err(LoadError::File)?;
+            let section = oddly_content::load_section(
+                name,
+                files.iter().map(|(n, t)| (n.as_str(), t.as_str())),
+            )
+            .map_err(LoadError::Content)?;
+            sections.push(section);
+        }
         let text = assets::content_file(ABOUT_FILE).map_err(LoadError::File)?;
         let about = oddly_content::parse_page(ABOUT_FILE, "about", "/about", &text)
             .map_err(LoadError::Content)?;
-        let project_slugs: Vec<&str> = nup.all().map(|p| p.slug.as_str()).collect();
+        let project_slugs: Vec<&str> = sections
+            .iter()
+            .flat_map(Section::all)
+            .map(|p| p.slug.as_str())
+            .collect();
+        if let Some(slug) = project_slugs
+            .iter()
+            .enumerate()
+            .find(|(i, s)| project_slugs[..*i].contains(s))
+            .map(|(_, s)| s)
+        {
+            return Err(LoadError::Content(ContentError::DuplicateSlug(
+                (*slug).to_owned(),
+            )));
+        }
         let media = assets::media_names();
         let media: Vec<&str> = media.iter().map(String::as_str).collect();
         let known = Known {
@@ -60,7 +75,11 @@ impl Content {
             config.show_drafts,
         )
         .map_err(LoadError::Content)?;
-        Ok(Self { nup, about, posts })
+        Ok(Self {
+            sections,
+            about,
+            posts,
+        })
     }
 }
 
@@ -68,7 +87,7 @@ impl Content {
 #[derive(Debug)]
 pub struct Site {
     pub config: Config,
-    pub nup: Section,
+    pub sections: Vec<Section>,
     pub about: Project,
     /// Newest first.
     pub posts: Vec<Post>,
@@ -76,15 +95,13 @@ pub struct Site {
     pub tags: Vec<(String, usize)>,
     /// The Atom feed, built once at start. Drafts never appear in it.
     pub feed: String,
-    pub db: Database,
 }
 
-/// Why the site could not start.
+/// Why the site could not load.
 #[derive(Debug)]
 pub enum LoadError {
     Content(ContentError),
     File(String),
-    Database(DbError),
 }
 
 impl fmt::Display for LoadError {
@@ -92,54 +109,40 @@ impl fmt::Display for LoadError {
         match self {
             Self::Content(e) => write!(f, "content: {e}"),
             Self::File(message) => write!(f, "content: {message}"),
-            Self::Database(e) => write!(f, "{e}"),
         }
     }
 }
 
 impl std::error::Error for LoadError {}
 
-impl From<DbError> for LoadError {
-    fn from(e: DbError) -> Self {
-        Self::Database(e)
-    }
-}
-
 impl Site {
-    /// Loads the content, opens the database in the data folder and indexes the dev log.
-    pub async fn open(config: Config) -> Result<Self, LoadError> {
-        let dir = &config.data_dir;
-        std::fs::create_dir_all(dir)
-            .map_err(|e| LoadError::File(format!("cannot create {}: {e}", dir.display())))?;
-        let db = Database::open(&dir.join(DATABASE_FILE)).await?;
-        Self::with_database(config, db).await
-    }
-
-    /// Like [`Site::open`], with a database in memory. For tests.
-    pub async fn open_in_memory(config: Config) -> Result<Self, LoadError> {
-        let db = Database::open_in_memory().await?;
-        Self::with_database(config, db).await
-    }
-
-    async fn with_database(config: Config, db: Database) -> Result<Self, LoadError> {
-        let Content { nup, about, posts } = Content::load(&config)?;
-        db.index_devlog(&posts).await?;
+    /// Loads and checks the content and builds the feed.
+    pub fn load(config: Config) -> Result<Self, LoadError> {
+        let Content {
+            sections,
+            about,
+            posts,
+        } = Content::load(&config)?;
         let published: Vec<&Post> = posts.iter().filter(|p| !p.draft).collect();
         let feed = oddly_content::feed::atom(&config.site_url, &published);
         let tags = devlog::tag_counts(&posts);
         Ok(Self {
             config,
-            nup,
+            sections,
             about,
             posts,
             tags,
             feed,
-            db,
         })
     }
 
-    /// The Nup page (the game or one of its tools) that a dev log post names.
+    /// The project page that a dev log post names, in any section.
     pub fn project(&self, slug: &str) -> Option<&Project> {
-        self.nup.find(slug)
+        self.sections.iter().find_map(|s| s.find(slug))
+    }
+
+    /// The section served at `/{name}`.
+    pub fn section(&self, name: &str) -> Option<&Section> {
+        self.sections.iter().find(|s| s.main.slug == name)
     }
 }

@@ -1,37 +1,40 @@
 {% extends "base.html" %}
 {% block main %}
-    <h1>{{ heading }}</h1>
-    <p class="site-lead">{{ lead }} <a href="/devlog/feed.xml">Follow the feed</a>.</p>
+    <div class="sh">
+      <h1 class="head">{{ heading }}</h1>
+      <a class="more" href="/devlog/feed.xml">Follow the feed &#9654;</a>
+    </div>
+    <p class="lead">{{ lead }}</p>
 {% let query = "" %}
 {% include "_search_form.html" %}
 {% if !tags.is_empty() %}
     <nav class="devlog-tags" aria-label="Tags">
       <ul class="devlog-tags__list">
 {% if tagged %}
-        <li><a class="oddly-tag" href="/devlog">All posts</a></li>
+        <li><a class="oddly-tag chip" href="/devlog">All posts</a></li>
 {% endif %}
 {% for tag in tags %}
-        <li><a class="oddly-tag" href="/devlog/tag/{{ tag.name }}"{% if tag.current %} aria-current="page"{% endif %}>{{ tag.name }} <span class="devlog-tags__count">{{ tag.count }}</span></a></li>
+        <li><a class="oddly-tag chip" href="/devlog/tag/{{ tag.name }}"{% if tag.current %} aria-current="page"{% endif %}>{{ tag.name }} <span class="devlog-tags__count">{{ tag.count }}</span></a></li>
 {% endfor %}
       </ul>
     </nav>
 {% endif %}
 {% if entries.is_empty() %}
-    <p>No posts yet. The first one is on its way.</p>
+    <div class="pan cut post"><div class="in"><p>No posts yet. The first one is on its way.</p></div></div>
 {% else %}
 {% include "_entries.html" %}
 {% endif %}
 {% if !pager.links.is_empty() %}
     <nav aria-label="Pages">
-      <ul class="oddly-pagination">
+      <ul class="oddly-pagination pager">
 {% if let Some(prev) = pager.prev %}
-        <li><a class="oddly-pagination__link" href="{{ prev }}" rel="prev">Newer</a></li>
+        <li><a href="{{ prev }}" rel="prev">Newer</a></li>
 {% endif %}
 {% for link in pager.links %}
-        <li><a class="oddly-pagination__link" href="{{ link.href }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.number }}</a></li>
+        <li><a href="{{ link.href }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.number }}</a></li>
 {% endfor %}
 {% if let Some(next) = pager.next %}
-        <li><a class="oddly-pagination__link" href="{{ next }}" rel="next">Older</a></li>
+        <li><a href="{{ next }}" rel="next">Older</a></li>
 {% endif %}
       </ul>
     </nav>
