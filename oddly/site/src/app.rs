@@ -246,6 +246,8 @@ struct ContentPage<'a> {
     parent: Option<&'a Project>,
     /// Sub-pages listed as cards.
     children: &'a [Project],
+    /// The section, when it has sub-pages, for the sidebar.
+    nav: Option<&'a Section>,
     entries: Vec<Entry<'a>>,
     level: u8,
 }
@@ -343,6 +345,7 @@ fn project_render(
             project,
             parent,
             children,
+            nav: (!section.pages.is_empty()).then_some(section),
             entries: entries(site, posts),
             level: 3,
         },
@@ -379,6 +382,7 @@ async fn about(State(site): State<Arc<Site>>) -> Response {
             project: about,
             parent: None,
             children: &[],
+            nav: None,
             entries: Vec::new(),
             level: 3,
         },

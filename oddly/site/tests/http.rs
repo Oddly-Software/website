@@ -162,7 +162,9 @@ async fn pages_render_with_their_content() {
         .iter()
         .map(|href| {
             home.body
-                .find(&format!("class=\"pan cut proj project-card\" href=\"{href}"))
+                .find(&format!(
+                    "class=\"pan cut proj project-card\" href=\"{href}"
+                ))
                 .expect("listed")
         })
         .collect();
@@ -498,7 +500,10 @@ async fn published_posts_show_on_the_live_site() {
     let home = get(addr, "/").await;
     assert!(home.body.contains("id=\"devlog-title\""));
     let index = get(addr, "/search-index.json").await;
-    assert!(index.body.contains("/devlog/hello"), "published posts are searchable");
+    assert!(
+        index.body.contains("/devlog/hello"),
+        "published posts are searchable"
+    );
     let feed = get(addr, "/devlog/feed.xml").await;
     assert!(feed.body.contains("<entry>"));
 }
@@ -620,4 +625,26 @@ fn brand_copies_match_the_manifest_and_their_source() {
         count += 1;
     }
     assert!(count >= 20, "manifest lists {count} files");
+}
+
+#[tokio::test]
+async fn section_pages_share_a_sidebar() {
+    let addr = start().await;
+    for (path, current) in [
+        ("/llama", "/llama\" aria-current"),
+        ("/llama/inkling", "/llama/inkling\" aria-current"),
+    ] {
+        let page = get(addr, path).await;
+        assert!(
+            page.body.contains("<nav class=\"side\""),
+            "{path} has the sidebar"
+        );
+        assert!(page.body.contains(current), "{path} marks itself");
+        assert!(page.body.contains("href=\"/llama/mellum\""));
+    }
+    let nup = get(addr, "/nup").await;
+    assert!(
+        !nup.body.contains("<nav class=\"side\""),
+        "no sub-pages, no sidebar"
+    );
 }

@@ -183,3 +183,20 @@ mark { background: var(--btn); color: var(--btntext); }
 .palette-switch__modes { display: flex; gap: 4px; }
 .palette-switch button { cursor: pointer; }
 .palette-switch button[aria-pressed="true"] { background: var(--tab); color: var(--tabtext); }
+
+/* Sidebar listing a section's pages; a row of tabs on narrow screens. */
+.with-side { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 24px; align-items: start; }
+.with-side > .tabbed { margin-top: 26px; }
+.side { position: sticky; top: 20px; margin-top: 26px; }
+.side ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.side a { display: block; font: italic 800 14px var(--display); text-transform: uppercase; letter-spacing: .5px; padding: 9px 16px 9px 12px; background: var(--panel); color: var(--text);
+  text-decoration: none; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.side a:hover { background: var(--solid); color: var(--acc); }
+.side a[aria-current="page"] { background: var(--tab); color: var(--tabtext); }
+@media (max-width: 52rem) {
+  .with-side { grid-template-columns: 1fr; gap: 0; }
+  .side { position: static; margin: 0 0 14px; }
+  .with-side > .tabbed { margin-top: 36px; }
+  .side ul { display: flex; flex-wrap: wrap; }
+  .side a { padding: 7px 16px 7px 12px; }
+}

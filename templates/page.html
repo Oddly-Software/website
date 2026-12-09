@@ -1,5 +1,16 @@
 {% extends "base.html" %}
 {% block main %}
+{% if let Some(nav) = nav %}
+    <div class="with-side">
+    <nav class="side" aria-label="{{ nav.main.title }} pages">
+      <ul>
+        <li><a href="{{ nav.main.url }}"{% if nav.main.url == project.url %} aria-current="page"{% endif %}>Overview</a></li>
+{% for page in nav.pages %}
+        <li><a href="{{ page.url }}"{% if page.url == project.url %} aria-current="page"{% endif %}>{{ page.title }}</a></li>
+{% endfor %}
+      </ul>
+    </nav>
+{% endif %}
     <article class="tabbed project-page">
       <span class="tab">{% if let Some(kind) = project.kind %}{{ kind }}{% else %}Oddly Software{% endif %}</span>
       <div class="pan cut page">
@@ -15,6 +26,9 @@
         </div>
       </div>
     </article>
+{% if nav.is_some() %}
+    </div>
+{% endif %}
 {% if !children.is_empty() %}
     <section class="project-tools" aria-labelledby="project-tools-title">
       <div class="sh"><h2 class="head" id="project-tools-title">In this section</h2></div>
