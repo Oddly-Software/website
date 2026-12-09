@@ -419,8 +419,8 @@ async fn devlog_pages_render() {
             .contains("<time class=\"when\" datetime=\"2026-11-12\">2026-11-12</time>")
     );
     assert!(
-        list.body.contains(">Draft</span>"),
-        "drafts are marked when shown"
+        !list.body.contains(">Draft</span>"),
+        "published posts carry no draft mark"
     );
     assert!(list.body.contains("href=\"/devlog/tag/studio\""));
     assert!(list.body.contains("href=\"/devlog/feed.xml\""));
@@ -448,8 +448,8 @@ async fn devlog_pages_render() {
         "no cover, no preview image"
     );
     assert!(
-        post.body.contains("name=\"robots\" content=\"noindex\""),
-        "drafts are not indexed"
+        !post.body.contains("name=\"robots\" content=\"noindex\""),
+        "published posts are indexed"
     );
     assert!(
         post.body
@@ -484,23 +484,23 @@ async fn devlog_pages_render() {
 }
 
 #[tokio::test]
-async fn drafts_stay_off_the_live_site() {
+async fn published_posts_show_on_the_live_site() {
     let addr = start_with(Config {
         show_drafts: false,
         ..Config::default()
     })
     .await;
-    assert_eq!(get(addr, "/devlog/hello").await.status, 404);
-    assert_eq!(get(addr, "/devlog/tag/nup").await.status, 404);
+    assert_eq!(get(addr, "/devlog/hello").await.status, 200);
+    assert_eq!(get(addr, "/devlog/tag/nup").await.status, 200);
     let list = get(addr, "/devlog").await;
     assert_eq!(list.status, 200);
-    assert!(!list.body.contains("/devlog/hello"));
+    assert!(list.body.contains("/devlog/hello"));
     let home = get(addr, "/").await;
-    assert!(!home.body.contains("id=\"devlog-title\""));
+    assert!(home.body.contains("id=\"devlog-title\""));
     let index = get(addr, "/search-index.json").await;
-    assert_eq!(index.body, "[]", "drafts are not searchable");
+    assert!(index.body.contains("/devlog/hello"), "published posts are searchable");
     let feed = get(addr, "/devlog/feed.xml").await;
-    assert!(!feed.body.contains("<entry>"));
+    assert!(feed.body.contains("<entry>"));
 }
 
 #[tokio::test]
@@ -525,8 +525,8 @@ async fn the_feed_is_atom_without_drafts() {
             .contains("href=\"https://oddly.oddsoul.net/devlog/feed.xml\"")
     );
     assert!(
-        !feed.body.contains("<entry>"),
-        "even when the site shows drafts"
+        feed.body.contains("Hello from Oddly Software"),
+        "published posts are in the feed"
     );
     let home = get(addr, "/").await;
     assert!(
@@ -575,8 +575,8 @@ fn palette_files_agree() {
         .map(|p| p.split('"').next().unwrap_or(""))
         .collect();
     assert!(ids.len() >= 20, "{} palettes", ids.len());
-    assert!(ids.contains(&"P08"), "the default is in the switch");
-    assert!(js.contains("ODDLY_DEFAULT_PALETTE = \"P08\""));
+    assert!(ids.contains(&"P28"), "the default is in the switch");
+    assert!(js.contains("ODDLY_DEFAULT_PALETTE = \"P28\""));
     for id in ids {
         for mode in ["dark", "light"] {
             assert!(

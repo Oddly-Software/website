@@ -19,10 +19,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "design/redesign-2026-12-08/palettes.json"
 
 # Owner's shortlist of 8 December 2026, plus P08, which the owner pointed to on 9 December 2026
-# and which is the default (decided 9 December 2026; it replaced P36).
+# The default is P28 (owner decision, 9 December 2026; it replaced P08, which replaced P36).
 SWITCH = ["P05", "P08", "P18", "P19", "P22", "P25", "P28", "P31", "P32", "P34", "P35", "P36",
           "P38", "P39", "P40", "P41", "P42", "P43", "P44", "P45", "P46"]
-DEFAULT = "P08"
+DEFAULT = "P28"
 KEYS = ["text", "muted", "border", "panel", "panel_solid", "outline", "tab", "tabtext", "accent",
         "btn", "btntext", "skybg", "headbands", "stripebg", "stripetext", "thumbsky", "barbands"]
 
