@@ -1,12 +1,12 @@
-"""Adds the "A.I MODELS" line above BENCHMARKS on the generated picture.
-Usage: python3 add_title.py source-generated.png benchmarks-logo.png 48 616
+"""Adds the "A.I Model" line above BENCHMARKS on the generated picture.
+Usage: python3 add_title.py source-generated.png benchmarks-logo.png 66 588
 (cap height and top edge in pixels)."""
 import sys
 from PIL import Image, ImageDraw, ImageFont
 src, out, cap, top = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 im = Image.open(src).convert("RGBA")
 W, H = im.size
-text = "A.I MODELS"
+text = sys.argv[5] if len(sys.argv) > 5 else "A.I Model"
 font = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", int(cap / 0.72))
 d0 = ImageDraw.Draw(im)
 TRACK = 10
