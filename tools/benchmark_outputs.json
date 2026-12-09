@@ -112,7 +112,7 @@
     {
      "id": "glowing-tide",
      "title": "The Glowing Tide beach",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
      "prompt": "",
      "state": "fail",
@@ -141,7 +141,7 @@
     {
      "id": "corvette",
      "title": "1984 Corvette showroom kiosk",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
      "prompt": "",
      "state": "cut",
@@ -384,7 +384,7 @@
     {
      "id": "glowing-tide",
      "title": "The Glowing Tide beach",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
      "prompt": "",
      "state": "fail",
@@ -413,7 +413,7 @@
     {
      "id": "corvette",
      "title": "1984 Corvette showroom kiosk",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
      "prompt": "",
      "state": "done",
@@ -850,7 +850,7 @@
     {
      "id": "glowing-tide",
      "title": "The Glowing Tide beach",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
      "prompt": "",
      "state": "cut",
@@ -871,7 +871,7 @@
     {
      "id": "corvette",
      "title": "1984 Corvette showroom kiosk",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
      "prompt": "",
      "state": "cut",
@@ -1071,7 +1071,7 @@
     {
      "id": "glowing-tide",
      "title": "The Glowing Tide beach",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
      "prompt": "",
      "state": "fail",
@@ -1100,7 +1100,7 @@
     {
      "id": "corvette",
      "title": "1984 Corvette showroom kiosk",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
      "prompt": "",
      "state": "cut",
@@ -1556,7 +1556,7 @@
     {
      "id": "glowing-tide",
      "title": "The Glowing Tide beach",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
      "prompt": "",
      "state": "none",
@@ -1574,7 +1574,7 @@
     {
      "id": "corvette",
      "title": "1984 Corvette showroom kiosk",
-     "credit": "Unbiased Bob showcase prompt",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
      "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
      "prompt": "",
      "state": "none",
@@ -1684,5 +1684,328 @@
  "ornith-1-5-9b": [],
  "qwen3-vl-8b": [],
  "lfm2-5-24b-a2b": [],
- "minicpm5-15b-a2-5b": []
+ "minicpm5-15b-a2-5b": [],
+ "claude-opus-5-5-low": [
+  {
+   "date": "9 December 2026",
+   "limit": 0,
+   "items": [
+    {
+     "id": "fireworks",
+     "title": "Fireworks and particle simulator",
+     "credit": "Unbiased Bob showcase prompt",
+     "source": "https://unbiasedbob.com/showcase/fireworks-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-fireworks.answer.txt",
+      "kb": 9
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-fireworks.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/fireworks.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "falling-sand",
+     "title": "Falling sand physics",
+     "credit": "Unbiased Bob showcase prompt, written by luke",
+     "source": "https://unbiasedbob.com/showcase/luke-sand-physics-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-falling-sand.answer.txt",
+      "kb": 6
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-falling-sand.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/falling-sand.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "lighthouse",
+     "title": "Pixel-art lighthouse cutaway",
+     "credit": "Unbiased Bob showcase prompt, idea by @loktar00",
+     "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-lighthouse.answer.txt",
+      "kb": 28
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-lighthouse.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/lighthouse.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "navier-stokes",
+     "title": "Navier-Stokes fluid solver",
+     "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
+     "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-navier-stokes.answer.txt",
+      "kb": 7
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-navier-stokes.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/navier-stokes.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "glowing-tide",
+     "title": "The Glowing Tide beach",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
+     "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-glowing-tide.answer.txt",
+      "kb": 27
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-glowing-tide.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/glowing-tide.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "corvette",
+     "title": "1984 Corvette showroom kiosk",
+     "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
+     "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-corvette.answer.txt",
+      "kb": 55
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-corvette.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/corvette.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "pelican-svg",
+     "title": "Pelican riding a bicycle",
+     "credit": "Community test popularised by Simon Willison",
+     "source": "https://simonwillison.net/tags/pelican-riding-a-bicycle/",
+     "prompt": "",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-pelican-svg.answer.txt",
+      "kb": 2
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-pelican-svg.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/pelican-svg.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "spinning-balls",
+     "title": "Balls in a spinning heptagon",
+     "credit": "Community test, Oddly wording",
+     "source": "",
+     "prompt": "Write a single HTML file that shows 20 numbered balls bouncing inside a spinning heptagon.\n- All balls drop from the centre of the heptagon when the page starts.\n- The heptagon spins around its centre at a steady 360 degrees every 5 seconds.\n- The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other.\n- Each ball shows its number, and the number rotates as the ball spins.\n- The heptagon is large enough to contain all the balls.\n- Write the physics and collision handling yourself in plain JavaScript on a canvas. Do not use any library.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-spinning-balls.answer.txt",
+      "kb": 5
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-spinning-balls.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/spinning-balls.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "snake",
+     "title": "Snake",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Make a playable Snake game in a single HTML file using a canvas.\n- Arrow keys and WASD steer the snake. The snake cannot reverse into itself.\n- Eating food grows the snake by one segment, adds to the score and slightly increases the speed.\n- Hitting a wall or the snake's own body ends the game.\n- Show the score and the best score of this session, a start screen, a pause on the space bar, and a game over screen with a key to restart.\n- Make it look polished: a clear grid, a distinct head, and a small effect when food is eaten.\n- Use plain JavaScript with no libraries.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-snake.answer.txt",
+      "kb": 5
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-snake.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/snake.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "dice-roller",
+     "title": "Tabletop dice roller",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Build a dice roller for Dungeons & Dragons and other tabletop games in a single HTML file.\n- Buttons for d4, d6, d8, d10, d12, d20 and d100. Clicking one adds that die to the tray; show how many of each are queued.\n- A text box that also accepts standard dice notation such as 2d6+3, 1d20-1, 4d6kh3 (keep the highest 3) and 2d20kl1 (keep the lowest 1, disadvantage). Show a clear message for notation it cannot read.\n- Quick buttons for Advantage and Disadvantage on a d20, and a modifier field.\n- Rolling shows each die tumbling in a short animation, drawn as its real shape (triangle for d4, square for d6, and so on) with its result on its face, then shows each die's value, which dice were dropped, the modifier and the total.\n- Highlight a natural 20 as a critical hit and a natural 1 as a critical miss.\n- Keep a roll history of the last 20 rolls with the notation, the dice and the total, plus a button to clear it.\n- Use a fair random source (crypto.getRandomValues) with no bias from the modulo operator.\n- Make it look like a polished tabletop tool, and make it usable with a mouse, the keyboard and on a phone-sized screen.\n- Use plain JavaScript with no libraries.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-dice-roller.answer.txt",
+      "kb": 10
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-dice-roller.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/dice-roller.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "rubiks-cube",
+     "title": "Rubik's Cube solver simulator",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Build an interactive 3D Rubik's Cube (3x3x3) simulator with a solver, in a single HTML file.\n- Draw the cube in 3D yourself with WebGL or Canvas 2D: 27 cubies with black bodies and the six standard face colours (white opposite yellow, green opposite blue, red opposite orange). Use plain JavaScript with no libraries.\n- Drag on empty space to rotate the view around the cube. Turn layers with the keyboard using standard notation (U D L R F B, Shift for the prime turn), with on-screen buttons for the same twelve moves, and optionally by dragging across a face.\n- Every layer turn animates smoothly; moves queue up and never overlap or tear the cube.\n- A Scramble button applies 25 random moves (no move directly undoes the previous one) and shows the scramble in notation.\n- A Solve button computes a real solution from the current state, using any correct method (for example layer-by-layer, or Kociemba's two-phase algorithm). Show the solution as a move list, then play it back on the cube one move at a time with Play, Pause, Step forward, Step back and a speed slider, highlighting the current move.\n- Show the move count and a \"Solved\" message when the cube is solved. Pressing Solve on a solved cube says so.\n- Keep a separate logical model of the cube state, and make sure the solver works from that model, not from what is drawn.\n- A Reset button returns to the solved cube.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-rubiks-cube.answer.txt",
+      "kb": 16
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-rubiks-cube.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/rubiks-cube.html",
+      "outside": false
+     }
+    },
+    {
+     "id": "amiga-ball",
+     "title": "Amiga-style bouncing ball demo",
+     "credit": "Oddly prompt",
+     "source": "",
+     "prompt": "Recreate the classic 1980s Amiga-style bouncing ball demo in a single HTML file, drawn on a canvas.\n- A light grey background with a magenta (purple) grid on the back wall, and the same grid continuing as a floor that recedes in perspective at the bottom.\n- A large sphere checkered in red and white (about 16 segments around and 8 down), shaded so it reads as a round 3D ball, tilted slightly to one side.\n- The ball spins steadily around its tilted axis, so the checkers visibly roll across its surface.\n- It bounces in a smooth gravity arc off the floor and moves left and right, reversing its spin direction each time it hits a side wall.\n- It casts a soft, dark, semi-transparent shadow on the back wall, offset to one side.\n- Optionally add a short synthesized \"boing\" thud with Web Audio on each bounce, started by a click, with a small \"click for sound\" hint.\n- Keep it smooth at 60 frames per second and keep the look crisp and retro, scaled to fit the window.\n- Draw the sphere and its checker pattern yourself in plain JavaScript with no libraries.",
+     "state": "done",
+     "label": "Complete",
+     "tokens": null,
+     "seconds": null,
+     "answer": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-amiga-ball.answer.txt",
+      "kb": 4
+     },
+     "thinking": null,
+     "shot": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/showcase-amiga-ball.webp",
+      "width": 960,
+      "height": 600,
+      "blank": false
+     },
+     "page": {
+      "url": "/static/site/benchmarks/models/claude-opus-5-5-low/pages/amiga-ball.html",
+      "outside": false
+     }
+    }
+   ],
+   "set": "showcase",
+   "name": "Showcase prompts",
+   "note": "Written by Claude Opus 5.5 at low thinking effort inside Claude Code, one attempt per prompt, with no fixes after seeing the result. Screenshots taken with the same tool as the other models' screenshots."
+  }
+ ]
 }

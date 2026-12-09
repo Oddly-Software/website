@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rubik's Cube Simulator</title>
+<style>
+  html,body{margin:0;height:100%;background:#15171c;color:#e8e8ec;font-family:system-ui,sans-serif;overflow:hidden}
+  #app{display:flex;height:100%}
+  canvas{flex:1;min-width:0;cursor:grab;touch-action:none}
+  aside{width:300px;background:#1e2128;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+  h1{font-size:18px;margin:0}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  button{background:#2d323c;color:#eee;border:1px solid #3d4350;border-radius:6px;padding:7px 4px;font:inherit;font-size:14px;cursor:pointer}
+  button:hover{background:#3a404c}
+  button.main{background:#3b6fd6;border-color:#3b6fd6}
+  button:disabled{opacity:.4;cursor:default}
+  .row{display:flex;gap:6px;flex-wrap:wrap}
+  .row button{flex:1}
+  .box{background:#15171c;border-radius:6px;padding:8px;font-family:ui-monospace,monospace;font-size:13px;min-height:20px;word-wrap:break-word;line-height:1.7}
+  .box .cur{background:#f5c542;color:#111;border-radius:3px;padding:0 3px}
+  .box .done{opacity:.4}
+  #status{font-weight:600;min-height:1.3em}
+  #status.ok{color:#5fd17a}
+  label{font-size:13px;opacity:.85}
+  small{opacity:.6}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <aside>
+    <h1>Rubik's Cube 3&times;3&times;3</h1>
+    <small>Drag to orbit. Keys U D L R F B (Shift = prime).</small>
+    <div class="grid" id="moves"></div>
+    <div class="row">
+      <button class="main" id="scramble">Scramble</button>
+      <button class="main" id="solve">Solve</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div>Scramble:</div><div class="box" id="scr">&mdash;</div>
+    <div>Solution:</div><div class="box" id="sol">&mdash;</div>
+    <div class="row">
+      <button id="back">&#9198; Step</button>
+      <button id="play">&#9654; Play</button>
+      <button id="pause">&#10073;&#10073; Pause</button>
+      <button id="fwd">Step &#9197;</button>
+    </div>
+    <label>Speed <input type="range" id="speed" min="0.5" max="6" step="0.5" value="2"></label>
+    <div>Moves made: <b id="count">0</b></div>
+    <div id="status"></div>
+  </aside>
+</div>
+<script>
+// ---------- logical model: 54 stickers, each with a cubie position and a normal ----------
+const FACES = {U: [0, 1, 0], D: [0, -1, 0], R: [1, 0, 0], L: [-1, 0, 0], F: [0, 0, 1], B: [0, 0, -1]};
+const COLOR_OF = {U: '#ffd500', D: '#ffffff', F: '#009b48', B: '#0046ad', R: '#ff5800', L: '#b71234'};
+const FACE_NAMES = Object.keys(FACES);
+const stickers = []; // {pos:[x,y,z], n:[x,y,z]}
+for (const f of FACE_NAMES) {
+  const n = FACES[f];
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const p = n.map(v => v);
+    const free = [0, 1, 2].filter(i => n[i] === 0);
+    p[free[0]] = a; p[free[1]] = b;
+    stickers.push({pos: p, n: n.slice(), face: f});
+  }
+}
+const key = (p, n) => p.join(',') + '|' + n.join(',');
+const indexOf = new Map(stickers.map((s, i) => [key(s.pos, s.n), i]));
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function rot90(v, n, prime) { // clockwise (looking at the face) when !prime
+  const c = cross(n, v), d = dot(n, v);
+  return [0, 1, 2].map(i => (prime ? c[i] : -c[i]) + n[i] * d);
+}
+const PERM = {}; // PERM[move][i] = where sticker i goes
+for (const f of FACE_NAMES) for (const prime of [false, true]) {
+  const n = FACES[f], perm = new Uint8Array(54);
+  stickers.forEach((s, i) => {
+    if (dot(s.pos, n) === 1) perm[i] = indexOf.get(key(rot90(s.pos, n, prime), rot90(s.n, n, prime)));
+    else perm[i] = i;
+  });
+  PERM[f + (prime ? "'" : '')] = perm;
+}
+for (const f of FACE_NAMES) PERM[f + '2'] = compose(PERM[f], PERM[f]);
+function compose(a, b) { const r = new Uint8Array(54); for (let i = 0; i < 54; i++) r[i] = b[a[i]]; return r; }
+function permOf(seq) { let p = Uint8Array.from({length: 54}, (_, i) => i); for (const m of tokens(seq)) p = compose(p, PERM[m]); return p; }
+function tokens(seq) { return seq.trim() ? seq.trim().split(/\s+/) : []; }
+function apply(state, perm) { const r = new Uint8Array(54); for (let i = 0; i < 54; i++) r[perm[i]] = state[i]; return r; }
+const SOLVED = Uint8Array.from(stickers.map(s => FACE_NAMES.indexOf(s.face)));
+let cube = SOLVED.slice();
+const isSolved = s => s.every((v, i) => v === SOLVED[i]);
+const invert = m => m.endsWith("'") ? m[0] : m.endsWith('2') ? m : m + "'";
+
+// ---------- solver: layer by layer, each step an iterative-deepening search over moves or known sequences ----------
+const cubieStickers = p => stickers.map((s, i) => [s, i]).filter(([s]) => s.pos.every((v, k) => v === p[k])).map(([, i]) => i);
+const SIDES = ['F', 'L', 'B', 'R']; // clockwise seen from above (U moves F stickers to L)
+const rightOf = f => SIDES[(SIDES.indexOf(f) + 3) % 4];
+const leftOf = f => SIDES[(SIDES.indexOf(f) + 1) % 4];
+const sub = (tpl, map) => tpl.replace(/[frl]/g, c => map[c]);
+function mv(seq, group) { return {seq, perm: permOf(seq), group}; }
+const U_MOVES = ['U', "U'", 'U2'].map(m => mv(m, 'U'));
+const ALL_FACE_MOVES = Object.keys(PERM).map(m => mv(m, m[0]));
+const SEXY = SIDES.map(f => mv(sub("r U r' U'", {r: rightOf(f)}), 'x'));
+const INSERTS = SIDES.flatMap(f => [
+  mv(sub("U r U' r' U' f' U f", {f, r: rightOf(f)}), 'x'),
+  mv(sub("U' l' U l U f U' f'", {f, l: leftOf(f)}), 'x')]);
+const LL_EO = ["F R U R' U' F'", "F U R U' R' F'"].map(s => mv(s, 'x'));
+const LL_CO = ["R U R' U R U2 R'", "R U2 R' U' R U' R'"].map(s => mv(s, 'x'));
+const LL_CP = ["R' F R' B2 R F' R' B2 R2", "R2 B2 R F R' B2 R F' R"].map(s => mv(s, 'x'));
+const LL_EP = ["R U' R U R U R U' R' U' R2", "R2 U R U R' U' R' U' R' U R'"].map(s => mv(s, 'x'));
+
+const pos = (x, y, z) => [x, y, z];
+const edgesD = [pos(0, -1, 1), pos(1, -1, 0), pos(0, -1, -1), pos(-1, -1, 0)];
+const cornersD = [pos(1, -1, 1), pos(1, -1, -1), pos(-1, -1, -1), pos(-1, -1, 1)];
+const edgesM = [pos(1, 0, 1), pos(1, 0, -1), pos(-1, 0, -1), pos(-1, 0, 1)];
+const uIdx = stickers.map((s, i) => i).filter(i => stickers[i].face === 'U');
+const uEdgeIdx = uIdx.filter(i => stickers[i].pos.filter(v => v === 0).length === 1);
+const uCornerAll = [pos(1, 1, 1), pos(1, 1, -1), pos(-1, 1, -1), pos(-1, 1, 1)].flatMap(cubieStickers);
+
+const STAGES = [];
+let goal = [];
+const addStage = (name, extra, moves, depth) => { goal = [...new Set([...goal, ...extra])]; STAGES.push({name, goal: goal.slice(), moves, depth}); };
+edgesD.forEach((p, k) => addStage('cross ' + (k + 1), cubieStickers(p), ALL_FACE_MOVES, 8));
+cornersD.forEach((p, k) => addStage('corner ' + (k + 1), cubieStickers(p), [...U_MOVES, ...SEXY], 9));
+edgesM.forEach((p, k) => addStage('middle ' + (k + 1), cubieStickers(p), [...U_MOVES, ...INSERTS], 5));
+addStage('yellow cross', uEdgeIdx, [...U_MOVES, ...LL_EO], 6);
+addStage('yellow face', uIdx, [...U_MOVES, ...LL_CO], 8);
+addStage('corners', uCornerAll, [...U_MOVES, ...LL_CP], 6);
+addStage('edges', stickers.map((s, i) => i), [...U_MOVES, ...LL_EP], 7);
+
+function searchStage(start, st) {
+  const done = s => st.goal.every(i => s[i] === SOLVED[i]);
+  if (done(start)) return [];
+  const path = [];
+  function dfs(s, depth, lastGroup) {
+    if (depth === 0) return done(s);
+    for (const m of st.moves) {
+      if (m.group !== 'x' && m.group === lastGroup) continue;
+      path.push(m.seq);
+      if (dfs(apply(s, m.perm), depth - 1, m.group)) return true;
+      path.pop();
+    }
+    return false;
+  }
+  for (let d = 1; d <= st.depth; d++) if (dfs(start, d, null)) return path;
+  return null;
+}
+function simplify(moves) {
+  const out = [];
+  const amt = m => m.endsWith("'") ? 3 : m.endsWith('2') ? 2 : 1;
+  for (const m of moves) {
+    const last = out[out.length - 1];
+    if (last && last[0] === m[0]) {
+      const t = (amt(last) + amt(m)) % 4; out.pop();
+      if (t) out.push(m[0] + ['', '', '2', "'"][t]);
+    } else out.push(m);
+  }
+  return out;
+}
+function solve(state) {
+  let s = state, all = [];
+  for (const st of STAGES) {
+    const p = searchStage(s, st);
+    if (!p) throw new Error('Solver could not finish stage: ' + st.name);
+    const seq = p.flatMap(tokens);
+    s = apply(s, permOf(seq.join(' ')));
+    all.push(...seq);
+  }
+  if (!isSolved(s)) throw new Error('Solver ended unsolved');
+  return simplify(simplify(all));
+}
+
+// ---------- rendering (Canvas 2D, own projection) ----------
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let yaw = -0.6, pitch = 0.5, dpr = devicePixelRatio || 1;
+function resize() { cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr; }
+addEventListener('resize', resize);
+let anim = null; // {move, t}
+function rotCont(v, n, ang) { // rotate v about unit axis n by angle
+  const c = Math.cos(ang), s = Math.sin(ang), cr = cross(n, v), d = dot(n, v);
+  return [0, 1, 2].map(i => v[i] * c + cr[i] * s + n[i] * d * (1 - c));
+}
+function view(p) {
+  let [x, y, z] = p;
+  let cy = Math.cos(yaw), sy = Math.sin(yaw);
+  [x, z] = [x * cy + z * sy, -x * sy + z * cy];
+  let cp = Math.cos(pitch), sp = Math.sin(pitch);
+  [y, z] = [y * cp - z * sp, y * sp + z * cp];
+  return [x, y, z];
+}
+function project(v) {
+  const s = Math.min(cv.width, cv.height) * 0.9, dist = 9, k = s / (dist - v[2]) * 1.0;
+  return [cv.width / 2 + v[0] * k, cv.height / 2 - v[1] * k];
+}
+const cubies = [];
+for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) cubies.push([x, y, z]);
+function draw() {
+  g.fillStyle = '#15171c'; g.fillRect(0, 0, cv.width, cv.height);
+  const quads = [];
+  let axis = null, ang = 0;
+  if (anim) {
+    const f = anim.move[0]; axis = FACES[f];
+    const turns = anim.move.endsWith('2') ? 2 : 1, dir = anim.move.endsWith("'") ? 1 : -1;
+    ang = dir * turns * Math.PI / 2 * ease(anim.t);
+  }
+  for (const c of cubies) {
+    const moving = axis && dot(c, axis) === 1;
+    for (const f of FACE_NAMES) {
+      const n = FACES[f];
+      const tr = v => moving ? rotCont(v, axis, ang) : v;
+      const nn = view(tr(n));
+      if (nn[2] <= 0.001) continue; // back face
+      const u = [0, 1, 2].map(i => n[i] === 0 ? 1 : 0), free = [0, 1, 2].filter(i => n[i] === 0);
+      const corner = (a, b, inset, off) => { const p = c.map((v, i) => v + n[i] * off); p[free[0]] += a * inset; p[free[1]] += b * inset; return project(view(tr(p))); };
+      const centre = view(tr(c.map((v, i) => v + n[i] * 0.5)));
+      const sIdx = indexOf.get(key(c, n));
+      quads.push({z: centre[2], pts: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => corner(a, b, 0.49, 0.49)),
+        sticker: sIdx === undefined ? null : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => corner(a, b, 0.42, 0.495)),
+        color: sIdx === undefined ? null : COLOR_OF[FACE_NAMES[cube[sIdx]]]});
+    }
+  }
+  quads.sort((a, b) => a.z - b.z);
+  for (const q of quads) {
+    g.fillStyle = '#111'; poly(q.pts); g.fill();
+    if (q.sticker) { g.fillStyle = q.color; poly(q.sticker); g.fill(); }
+  }
+}
+function poly(pts) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+// ---------- move queue, playback, UI ----------
+const queue = []; let moveCount = 0, speed = 2;
+let solution = [], solIdx = 0, playing = false;
+function enqueue(m, fromPlayback) { queue.push({m, fromPlayback}); }
+function tick(dt) {
+  if (!anim && queue.length) { const q = queue.shift(); anim = {move: q.m, t: 0, q}; }
+  if (anim) {
+    anim.t += dt * speed * (anim.move.endsWith('2') ? 0.7 : 1);
+    if (anim.t >= 1) {
+      cube = apply(cube, PERM[anim.move]); moveCount++;
+      document.getElementById('count').textContent = moveCount;
+      anim = null; updateStatus();
+    }
+  }
+  if (playing && !anim && !queue.length) {
+    if (solIdx < solution.length) { enqueue(solution[solIdx], true); solIdx++; renderSolution(); }
+    else { playing = false; }
+  }
+}
+function updateStatus() {
+  const el = document.getElementById('status');
+  if (isSolved(cube) && !queue.length) { el.textContent = 'Solved!'; el.className = 'ok'; }
+  else { el.textContent = ''; el.className = ''; }
+}
+function renderSolution() {
+  const box = document.getElementById('sol');
+  if (!solution.length) return;
+  box.innerHTML = solution.map((m, i) => `<span class="${i < solIdx - 1 ? 'done' : i === solIdx - 1 ? 'cur' : ''}">${m}</span>`).join(' ') + ` <small>(${solution.length} moves)</small>`;
+}
+function busy() { return anim || queue.length; }
+
+const grid = document.getElementById('moves');
+for (const f of ['U', 'D', 'L', 'R', 'F', 'B']) for (const m of [f, f + "'"]) {
+  const b = document.createElement('button'); b.textContent = m;
+  b.onclick = () => { clearSolution(); enqueue(m); };
+  grid.appendChild(b);
+}
+// reorder so primes sit on the second row
+[...grid.children].sort((a, b) => a.textContent.includes("'") - b.textContent.includes("'")).forEach(b => grid.appendChild(b));
+function clearSolution() { if (solution.length) { solution = []; solIdx = 0; playing = false; document.getElementById('sol').textContent = '—'; } }
+
+document.getElementById('scramble').onclick = () => {
+  if (busy()) return; clearSolution();
+  const seq = []; let lastFace = '';
+  const axisOf = {U: 0, D: 0, L: 1, R: 1, F: 2, B: 2};
+  while (seq.length < 25) {
+    const f = 'UDLRFB'[Math.floor(Math.random() * 6)];
+    if (f === lastFace) continue; // never undo or merge with the previous move
+    lastFace = f;
+    seq.push(f + ['', "'", '2'][Math.floor(Math.random() * 3)]);
+  }
+  void axisOf;
+  document.getElementById('scr').textContent = seq.join(' ');
+  seq.forEach(m => enqueue(m));
+};
+document.getElementById('solve').onclick = () => {
+  if (busy()) return;
+  const box = document.getElementById('sol');
+  if (isSolved(cube)) { box.textContent = 'The cube is already solved.'; solution = []; return; }
+  box.textContent = 'Thinking...';
+  setTimeout(() => {
+    try {
+      const t0 = performance.now();
+      solution = solve(cube); solIdx = 0;
+      renderSolution();
+      box.insertAdjacentHTML('beforeend', ` <small>found in ${Math.round(performance.now() - t0)} ms. Press Play.</small>`);
+    } catch (e) { box.textContent = e.message; }
+  }, 20);
+};
+document.getElementById('reset').onclick = () => { queue.length = 0; anim = null; cube = SOLVED.slice(); moveCount = 0; document.getElementById('count').textContent = 0; clearSolution(); document.getElementById('scr').textContent = '—'; updateStatus(); };
+document.getElementById('play').onclick = () => { if (solution.length) playing = true; };
+document.getElementById('pause').onclick = () => playing = false;
+document.getElementById('fwd').onclick = () => { if (!busy() && solIdx < solution.length) { playing = false; enqueue(solution[solIdx++], true); renderSolution(); } };
+document.getElementById('back').onclick = () => { if (!busy() && solIdx > 0) { playing = false; solIdx--; enqueue(invert(solution[solIdx]), true); renderSolution(); } };
+document.getElementById('speed').oninput = e => speed = +e.target.value;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const f = e.key.toUpperCase();
+  if ('UDLRFB'.includes(f) && f.length === 1) { clearSolution(); enqueue(f + (e.shiftKey ? "'" : '')); }
+});
+
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw += (e.clientX - drag[0]) * 0.01; pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY - drag[1]) * 0.01));
+  drag = [e.clientX, e.clientY];
+});
+cv.addEventListener('pointerup', () => { drag = null; cv.style.cursor = 'grab'; });
+
+resize(); updateStatus();
+let last = performance.now();
+(function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; tick(dt); draw(); requestAnimationFrame(loop); })(last);
+</script>
+</body>
+</html>

@@ -398,5 +398,21 @@
    "model": "Ternary Bonsai 2.5 27B",
    "why": "Picks the same next word as the processor run 99.83% of the time, the closest of any model so far."
   }
+ ],
+ "reference": [
+  {
+   "name": "Claude Opus 5.5",
+   "short": "Opus 5.5",
+   "slug": "claude-opus-5-5-low",
+   "source": "Oddly llama, Testing/oddly-bench/showcase/claude-opus-5.5-low/20261209, 9 December 2026",
+   "outputs": [
+    {
+     "set": "showcase",
+     "kind": "bench-showcase",
+     "dir": "Testing/oddly-bench/showcase/claude-opus-5.5-low/20261209",
+     "note": "Written by Claude Opus 5.5 at low thinking effort inside Claude Code, one attempt per prompt, with no fixes after seeing the result. Screenshots taken with the same tool as the other models' screenshots."
+    }
+   ]
+  }
  ]
 }

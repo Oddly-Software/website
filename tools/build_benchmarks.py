@@ -289,6 +289,9 @@ def main_page(data):
     out.append("<h2>How these were measured</h2>\n<p>One desktop: an Intel Arc B580 12 GB that also drives the screen, a Ryzen 5 2600 and 16 GB of memory, on Debian 13. "
                "Speeds come from llama.cpp's own benchmark tool at the release precision, averaged over several sessions; the accuracy check runs a standard text through the card and through the processor and compares every word. "
                f"Figures are as recorded up to {escape(data['as_of'])}. Models still marked not yet optimised will change as the work reaches them.</p>\n")
+    for m in data.get("reference", []):
+        out.append(f'<h2>Reference</h2>\n<p>To see how the local models compare with a large hosted model, <a href="{model_url(m)}">{escape(m["name"])}</a> '
+                   "answered the same test prompts under the same rules. It did not run on the card, so it is not in the results above.</p>\n")
     return "".join(out)
 
 
@@ -301,12 +304,8 @@ def fold(label, f, cls):
             f'<p class="bm-text__open"><a href="{f["url"]}">Open as plain text</a></p></details>')
 
 
-def model_page(m, order, data, sets):
-    best = [b["category"] for b in data["best"] if b["model"] == m["name"]]
-    verdict = "Passes" if m["pass"] else "Fails"
-    tagline = f"{verdict} the accuracy check: {m['top']}% same next word, {figure(m, 'answer')} tokens per second answering."
-    out = [front(m["name"], "Model result", tagline, f"{'Pass' if m['pass'] else 'Fail'}, {m['status']}, {m['kept']}", order)]
-
+def work_banner(m, sets):
+    out = []
     pages = [(s, it) for s in sets for it in s["items"] if it.get("page")]
     if pages:
         out.append('<aside class="pan cut bm-work" aria-labelledby="bm-work-title"><div class="in">'
@@ -320,26 +319,14 @@ def model_page(m, order, data, sets):
                        + (f' <span class="bm-work__note">{escape(note)}</span>' if note else "") + "</li>")
         out.append("</ul></div></aside>\n")
 
-    out.append('<div class="bm-stats">'
-               f'<div class="bm-stat"><span class="bm-stat__k">Answer writing</span><b>{figure(m, "answer")}</b><span>tokens per second</span></div>'
-               f'<div class="bm-stat"><span class="bm-stat__k">Prompt reading</span><b>{figure(m, "prompt")}</b><span>tokens per second</span></div>'
-               f'<div class="bm-stat"><span class="bm-stat__k">Same next word</span><b>{m["top"]}%</b><span>limit 98%</span></div>'
-               f'<div class="bm-stat"><span class="bm-stat__k">Accuracy check</span>{badge(m)}</div></div>\n')
-    out.append("<table><tbody>"
-               f"<tr><th>File</th><td>{escape(m['format'])}, {m['size_gb']:.2f} GB</td></tr>"
-               f"<tr><th>Same next word</th><td>{top_text(m)}</td></tr>"
-               f"<tr><th>Status</th><td>{escape(m['status'])}</td></tr>"
-               f"<tr><th>Kept</th><td>{m['kept']}</td></tr>"
-               f"<tr><th>Figures from</th><td>{escape(m['source'])}</td></tr>"
-               "</tbody></table>\n")
-    if best:
-        out.append(f"<p>Best in its category: <strong>{escape(', '.join(best))}</strong>.</p>\n")
-    if m.get("approx"):
-        out.append("<p>The speeds are approximate: the records give a small range, and the middle is shown.</p>\n")
+    return "".join(out)
 
+
+def what_it_wrote(m, sets, empty="<p>Measured for speed and accuracy only; no test answers were recorded.</p>\n"):
+    out = []
     out.append("<h2>What it wrote</h2>\n")
     if not sets:
-        out.append("<p>Measured for speed and accuracy only; no test answers were recorded.</p>\n")
+        out.append(empty)
     for s in sets:
         done = sum(1 for it in s["items"] if it["state"] == "done")
         out.append(f'<h3 id="{s["set"]}">{escape(s["name"])}</h3>\n')
@@ -380,6 +367,48 @@ def model_page(m, order, data, sets):
     return "".join(out)
 
 
+def reference_page(m, order, sets):
+    """A model that did not run on the card: what it wrote on the same prompts, for comparison only."""
+    out = [front(f"Reference: {m['name']}", "Reference",
+                 "Not run on the card: a large hosted model's answers to the same test prompts, to compare with what our local models wrote.",
+                 "Reference, not run on the B580", order)]
+    out.append(work_banner(m, sets))
+    out.append("<p>This model runs in Anthropic's data centres, not on the Intel Arc B580, so it has no speed or accuracy figures "
+               "and is not in the results above. It got the same prompts and the same rules as the local models: one try each, "
+               "nothing fixed afterwards.</p>\n")
+    out.append(f"<table><tbody><tr><th>Figures from</th><td>{escape(m['source'])}</td></tr></tbody></table>\n")
+    out.append(what_it_wrote(m, sets, "<p>No answers recorded yet.</p>\n"))
+    return "".join(out)
+
+
+def model_page(m, order, data, sets):
+    best = [b["category"] for b in data["best"] if b["model"] == m["name"]]
+    verdict = "Passes" if m["pass"] else "Fails"
+    tagline = f"{verdict} the accuracy check: {m['top']}% same next word, {figure(m, 'answer')} tokens per second answering."
+    out = [front(m["name"], "Model result", tagline, f"{'Pass' if m['pass'] else 'Fail'}, {m['status']}, {m['kept']}", order)]
+
+    out.append(work_banner(m, sets))
+    out.append('<div class="bm-stats">'
+               f'<div class="bm-stat"><span class="bm-stat__k">Answer writing</span><b>{figure(m, "answer")}</b><span>tokens per second</span></div>'
+               f'<div class="bm-stat"><span class="bm-stat__k">Prompt reading</span><b>{figure(m, "prompt")}</b><span>tokens per second</span></div>'
+               f'<div class="bm-stat"><span class="bm-stat__k">Same next word</span><b>{m["top"]}%</b><span>limit 98%</span></div>'
+               f'<div class="bm-stat"><span class="bm-stat__k">Accuracy check</span>{badge(m)}</div></div>\n')
+    out.append("<table><tbody>"
+               f"<tr><th>File</th><td>{escape(m['format'])}, {m['size_gb']:.2f} GB</td></tr>"
+               f"<tr><th>Same next word</th><td>{top_text(m)}</td></tr>"
+               f"<tr><th>Status</th><td>{escape(m['status'])}</td></tr>"
+               f"<tr><th>Kept</th><td>{m['kept']}</td></tr>"
+               f"<tr><th>Figures from</th><td>{escape(m['source'])}</td></tr>"
+               "</tbody></table>\n")
+    if best:
+        out.append(f"<p>Best in its category: <strong>{escape(', '.join(best))}</strong>.</p>\n")
+    if m.get("approx"):
+        out.append("<p>The speeds are approximate: the records give a small range, and the middle is shown.</p>\n")
+
+    out.append(what_it_wrote(m, sets))
+    return "".join(out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--models", default=os.environ.get("ODDLY_MODELS_DIR"),
@@ -409,6 +438,8 @@ def main():
         old.unlink()
     for order, m in enumerate(sidebar_order(measured), 1):
         (MODEL_PAGES / f"{m['slug']}.html").write_text(model_page(m, order, data, outputs.get(m["slug"], [])))
+    for n, m in enumerate(data.get("reference", []), len(measured) + 1):
+        (MODEL_PAGES / f"{m['slug']}.html").write_text(reference_page(m, n, outputs.get(m["slug"], [])))
     kept = sum(1 for m in measured + data["not_measured"] if m["kept"] == "Active")
     print(f"{len(measured)} measured, {len(data['not_measured'])} not measured, {kept} active")
 

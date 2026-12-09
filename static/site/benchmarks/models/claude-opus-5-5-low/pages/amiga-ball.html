@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<title>Bouncing Ball Demo</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated}
+  #hint{position:fixed;bottom:10px;right:14px;font:12px monospace;color:#555;background:#aaa8;padding:3px 6px;border-radius:3px}
+</style>
+</head>
+<body>
+<canvas id="c" width="320" height="256"></canvas>
+<div id="hint">click for sound</div>
+<script>
+const W = 320, H = 256, cv = document.getElementById('c'), g = cv.getContext('2d');
+function fit() {
+  const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H)));
+  cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
+}
+addEventListener('resize', fit); fit();
+
+// background: grid wall + perspective floor, drawn once
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+(() => {
+  const b = bg.getContext('2d');
+  b.fillStyle = '#aaaaaa'; b.fillRect(0, 0, W, H);
+  b.strokeStyle = '#a000a0'; b.lineWidth = 1;
+  const L = 40, R = 280, T = 16, B = 208, step = 16;
+  for (let x = L; x <= R; x += step) { b.beginPath(); b.moveTo(x + .5, T); b.lineTo(x + .5, B); b.stroke(); }
+  for (let y = T; y <= B; y += step) { b.beginPath(); b.moveTo(L, y + .5); b.lineTo(R, y + .5); b.stroke(); }
+  // floor
+  const FB = 244, spread = 1.35;
+  for (let x = L; x <= R; x += step) {
+    const fx = W / 2 + (x - W / 2) * spread;
+    b.beginPath(); b.moveTo(x + .5, B); b.lineTo(fx + .5, FB); b.stroke();
+  }
+  let y = B, gap = 4;
+  while (y < FB) {
+    const t = (y - B) / (FB - B), half = (R - L) / 2 * (1 + (spread - 1) * t);
+    b.beginPath(); b.moveTo(W / 2 - half, y + .5); b.lineTo(W / 2 + half, y + .5); b.stroke();
+    y += gap; gap *= 1.45;
+  }
+  const half = (R - L) / 2 * spread;
+  b.beginPath(); b.moveTo(W / 2 - half, FB + .5); b.lineTo(W / 2 + half, FB + .5); b.stroke();
+})();
+
+// ball rendered per pixel: tilted sphere with 16 x 8 checker
+const RAD = 44, TILT = -0.3;
+const ball = g.createImageData(RAD * 2, RAD * 2);
+function renderBall(phase) {
+  const d = ball.data, ct = Math.cos(TILT), st = Math.sin(TILT);
+  for (let py = 0; py < RAD * 2; py++) for (let px = 0; px < RAD * 2; px++) {
+    const o = (py * RAD * 2 + px) * 4;
+    const x = (px - RAD + .5) / RAD, y = (py - RAD + .5) / RAD, rr = x * x + y * y;
+    if (rr > 1) { d[o + 3] = 0; continue; }
+    const z = Math.sqrt(1 - rr);
+    // undo the tilt (rotate around view axis)
+    const X = x * ct - y * st, Y = x * st + y * ct;
+    const lat = Math.asin(Y), lon = Math.atan2(X, z) + phase;
+    const a = Math.floor((lon / (2 * Math.PI)) * 16 + 1600), bnd = Math.floor((lat / Math.PI + 0.5) * 8);
+    const red = (a + bnd) % 2 === 0;
+    const shade = 0.55 + 0.45 * Math.max(0, -0.4 * x - 0.5 * y + 0.75 * z);
+    d[o] = 255 * shade; d[o + 1] = d[o + 2] = red ? 0 : 255 * shade; d[o + 3] = 255;
+  }
+}
+const ballCv = document.createElement('canvas'); ballCv.width = ballCv.height = RAD * 2;
+const bctx = ballCv.getContext('2d');
+
+let x = 120, y = 60, vx = 70, vy = 0, phase = 0, spin = 1;
+const GRAV = 420, FLOOR = 224 - RAD, LEFT = RAD + 4, RIGHT = W - RAD - 4;
+let audio = null;
+addEventListener('click', () => { if (!audio) audio = new AudioContext(); document.getElementById('hint').remove(); }, {once: true});
+function boing(vol) {
+  if (!audio) return;
+  const t = audio.currentTime, o = audio.createOscillator(), n = audio.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.25);
+  n.gain.setValueAtTime(0.5 * vol, t); n.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  o.connect(n).connect(audio.destination); o.start(t); o.stop(t + 0.32);
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  vy += GRAV * dt; x += vx * dt; y += vy * dt;
+  if (y > FLOOR) { y = FLOOR; vy = -Math.sqrt(2 * GRAV * (FLOOR - 50)); boing(1); }
+  if (x < LEFT) { x = LEFT; vx = -vx; spin = -spin; boing(.5); }
+  if (x > RIGHT) { x = RIGHT; vx = -vx; spin = -spin; boing(.5); }
+  phase += spin * dt * 2.6;
+  renderBall(phase); bctx.putImageData(ball, 0, 0);
+  g.drawImage(bg, 0, 0);
+  g.fillStyle = 'rgba(0,0,0,0.33)'; g.beginPath(); g.arc(x + 16, y + 4, RAD, 0, 7); g.fill();
+  g.drawImage(ballCv, Math.round(x - RAD), Math.round(y - RAD));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

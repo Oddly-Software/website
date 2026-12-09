@@ -1,0 +1,510 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skerrow Point Light</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges}
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<script>
+'use strict';
+// ---------------- setup ----------------
+const BW = 480, BH = 270;
+const screen = document.getElementById('screen'), sctx = screen.getContext('2d');
+const buf = document.createElement('canvas'); buf.width = BW; buf.height = BH;
+const g = buf.getContext('2d');
+let scale = 1, offX = 0, offY = 0;
+function resize() {
+  scale = Math.max(1, Math.floor(Math.min(innerWidth / BW, innerHeight / BH)));
+  screen.width = BW * scale; screen.height = BH * scale;
+  offX = Math.floor((innerWidth - BW * scale) / 2); offY = Math.floor((innerHeight - BH * scale) / 2);
+  screen.style.left = offX + 'px'; screen.style.top = offY + 'px';
+  sctx.imageSmoothingEnabled = false;
+}
+addEventListener('resize', resize); resize();
+
+const params = new URLSearchParams(location.search);
+const SEED = parseInt(params.get('seed') || '1871', 10) >>> 0;
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry32(SEED);
+const hash = (x, y) => { let h = (x * 374761393 + y * 668265263 + SEED * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// ---------------- palette ----------------
+const P = {
+  ink: '#0b0d14', stoneD: '#3a3f4f', stone: '#5c6478', stoneL: '#8a93a8', white: '#e8e4d8', red: '#a8323a', redD: '#6e1f2a',
+  wood: '#6b4a2e', woodD: '#45301f', woodL: '#946a40', brass: '#c9a03c', brassD: '#7d5f1c', copper: '#4f9a86', copperD: '#2f6658',
+  glass: '#9fd4e8', fire: '#ffb347', fireL: '#fff0a0', fireD: '#d0522a', rock: '#3b3630', rockL: '#5d554a', rockD: '#25211d',
+  foam: '#dfeef2', skin: '#e8b48a', coat: '#2b4a7a', cap: '#1a1a24', light: '#fff4c2', ui: '#f2e6c4', uiD: '#141822', uiA: '#e8b44a'
+};
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+const bayer = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+
+// ---------------- pixel font (3x5) ----------------
+const GLYPH = {A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'11153',K:'55655',L:'44447',M:'57755',N:'65555',O:'25552',P:'65644',Q:'25563',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247',
+  '0':'75557','1':'26227','2':'61247','3':'61216','4':'55711','5':'74616','6':'34752','7':'71222','8':'25252','9':'25316',
+  ':':'02020','.':'00002','-':'00700','/':'11244',"'":'22000',',':'00024','(':'24442',')':'42224','%':'51245','+':'02720',' ':'00000','x':'00525','#':'57575'};
+function text(str, x, y, col) {
+  g.fillStyle = col;
+  for (const ch of String(str).toUpperCase()) {
+    const gl = GLYPH[ch] || GLYPH[' '];
+    for (let r = 0; r < 5; r++) { const bits = +gl[r]; for (let c = 0; c < 3; c++) if (bits & (4 >> c)) g.fillRect(x + c, y + r, 1, 1); }
+    x += 4;
+  }
+}
+const textW = s => String(s).length * 4 - 1;
+
+// ---------------- geometry ----------------
+const TX = 190, L = 162, R = 218, WALL = 6;
+const FY = [0, 230, 196, 162, 128];  // floor (feet) y for floors 1..4
+const GROUND = 230, SEA = 240, HORIZON = 182;
+const COTTAGE = {x: 240, w: 34, door: 252};
+
+// ---------------- simulation time ----------------
+const DAY = 1440;
+function parseT(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? (+m[1] % 24) * 60 + Math.min(59, +m[2]) : 20 * 60 + 30; }
+let sim = parseT(params.get('t'));   // simulated minutes (may exceed a day)
+let paused = params.get('paused') === '1';
+const SPEEDS = [0, 0.25, 0.5, 1, 2, 4, 8, 16]; let speedIdx = 3;
+const BASE_RATE = DAY / 180;   // sim minutes per real second: 24 h in 3 min
+
+// wind: deterministic, its integral is analytic so cloud positions depend only on time
+const W1 = 0.011, W2 = 0.0047, PH = rand() * 6.283;
+const wind = t => 0.45 + 0.25 * Math.sin(t * W1 + PH) + 0.18 * Math.sin(t * W2 + PH * 2);
+const windInt = t => 0.45 * t - 0.25 / W1 * Math.cos(t * W1 + PH) - 0.18 / W2 * Math.cos(t * W2 + PH * 2);
+
+// clockwork: one gear train drives the weight and the lens
+const TEETH = [32, 12, 24, 10];
+const DRIVE = 0.9;                       // radians of the drive gear per sim minute
+const gearAngle = (t, i) => { let a = t * DRIVE, s = 1; for (let k = 1; k <= i; k++) { a *= TEETH[k - 1] / TEETH[k]; s = -s; } return a * s; };
+const lensAngle = t => gearAngle(t, 3) / 8;   // lens geared down 8:1 from the last pinion
+const WEIGHT_TOP = 168, WEIGHT_BOTTOM = 222;
+const DROP = (WEIGHT_BOTTOM - WEIGHT_TOP) / 490;  // px per sim minute, set by the drive
+
+// keeper routine: [start, end, place, activity]; travel fills the gaps
+const PLACES = {
+  bunk: {f: 2, x: L + 12}, table: {f: 2, x: R - 16}, stove: {f: 2, x: TX + 2},
+  oil: {f: 1, x: L + 14}, winder: {f: 3, x: TX + 12}, lamp: {f: 4, x: TX - 8}, cottage: {f: 0, x: COTTAGE.door}
+};
+const ROUTINE = [
+  [0, 320, 'bunk', 'Asleep in his bunk.'],
+  [335, 350, 'winder', 'Winding the clockwork weight.'],
+  [365, 375, 'lamp', 'Putting out the lamp at dawn.'],
+  [390, 480, 'table', 'Writing the night in the log.'],
+  [495, 570, 'oil', 'Checking the oil casks.'],
+  [585, 720, 'cottage', 'At the cottage, mending nets.'],
+  [735, 795, 'stove', 'Cooking a pot of fish stew.'],
+  [810, 825, 'winder', 'Winding the clockwork weight.'],
+  [840, 1080, 'table', 'Polishing brass, noting the weather.'],
+  [1095, 1110, 'oil', 'Filling a can of lamp oil.'],
+  [1125, 1290, 'lamp', 'Tending the lamp, trimming the wick.'],
+  [1305, 1320, 'winder', 'Winding the clockwork weight.'],
+  [1335, 1440, 'bunk', 'Asleep in his bunk.']
+];
+const LAMP_ON = 1140, LAMP_OFF = 370;
+const WINDS = ROUTINE.filter(r => r[2] === 'winder').map(r => [r[0], r[1]]);
+const lampOn = tod => tod >= LAMP_ON || tod < LAMP_OFF;
+
+function weightY(t) {
+  const tod = ((t % DAY) + DAY) % DAY;
+  for (const [a, b] of WINDS) if (tod >= a && tod < b) {
+    const startY = weightAt(t - (tod - a)); return startY + (WEIGHT_TOP - startY) * ((tod - a) / (b - a));
+  }
+  return weightAt(t);
+}
+function weightAt(t) { // falling since the end of the last wind
+  const tod = ((t % DAY) + DAY) % DAY;
+  let since = 1e9;
+  for (const [, b] of WINDS) { const d = ((tod - b) % DAY + DAY) % DAY; since = Math.min(since, d); }
+  return Math.min(WEIGHT_BOTTOM, WEIGHT_TOP + since * DROP);
+}
+
+function stairPath(fa, fb) { // points along the real stair from floor fa to fb
+  const pts = [];
+  const flight = k => k % 2 ? [[L + 6, FY[k]], [R - 6, FY[k + 1]]] : [[R - 6, FY[k]], [L + 6, FY[k + 1]]];
+  if (fa < fb) for (let k = fa; k < fb; k++) pts.push(...flight(k));
+  else for (let k = fa - 1; k >= fb; k--) pts.push(...flight(k).reverse());
+  return pts;
+}
+function pathBetween(a, b) {
+  const pa = PLACES[a], pb = PLACES[b];
+  const fa = pa.f || 1, fb = pb.f || 1;
+  const pts = [[pa.x, pa.f ? FY[pa.f] : GROUND]];
+  if (!pa.f) pts.push([R + WALL + 2, GROUND], [R - 4, FY[1]]);
+  pts.push(...stairPath(fa, fb));
+  if (!pb.f) pts.push([R - 4, FY[1]], [R + WALL + 2, GROUND]);
+  pts.push([pb.x, pb.f ? FY[pb.f] : GROUND]);
+  return pts;
+}
+function along(pts, f) {
+  const seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); tot += d; }
+  let s = f * tot;
+  for (let i = 0; i < seg.length; i++) {
+    if (s <= seg[i] || i === seg.length - 1) { const u = seg[i] ? Math.min(1, s / seg[i]) : 0; return {x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u, dir: Math.sign(pts[i + 1][0] - pts[i][0]) || 1, moving: true}; }
+    s -= seg[i];
+  }
+  const p = pts[pts.length - 1]; return {x: p[0], y: p[1], dir: 1, moving: false};
+}
+function keeper(tod) {
+  for (let i = 0; i < ROUTINE.length; i++) {
+    const [a, b, place, act] = ROUTINE[i];
+    if (tod >= a && tod < b) {
+      const p = PLACES[place];
+      return {x: p.x, y: p.f ? FY[p.f] : GROUND, dir: place === 'table' ? 1 : -1, moving: false, place, act, hidden: place === 'cottage', sleeping: place === 'bunk'};
+    }
+    const next = ROUTINE[i + 1];
+    if (next && tod >= b && tod < next[0]) {
+      const pos = along(pathBetween(place, next[2]), (tod - b) / (next[0] - b));
+      const where = PLACES[next[2]];
+      return {...pos, place: 'walk', act: `Climbing ${where.f > (PLACES[place].f || 1) ? 'up' : 'down'} the stair.`.replace('Climbing down', 'Heading down'), hidden: false};
+    }
+  }
+  return {x: PLACES.bunk.x, y: FY[2], dir: 1, place: 'bunk', act: 'Asleep in his bunk.', sleeping: true};
+}
+
+// ---------------- sky colours ----------------
+const SKY = {
+  night: [hex('#070a1c'), hex('#18204a')], dawn: [hex('#2d2a5c'), hex('#e08a4e')],
+  day: [hex('#3a78c8'), hex('#a6d4ee')], dusk: [hex('#30245a'), hex('#e0644a')]
+};
+const mix = (a, b, f) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * f);
+function skyPair(tod) {
+  const e = sunElev(tod);
+  const twilight = tod < 720 ? SKY.dawn : SKY.dusk;
+  if (e > 0.25) return SKY.day;
+  if (e > 0) return [mix(twilight[0], SKY.day[0], e / 0.25), mix(twilight[1], SKY.day[1], e / 0.25)];
+  if (e > -0.2) return [mix(SKY.night[0], twilight[0], (e + 0.2) / 0.2), mix(SKY.night[1], twilight[1], (e + 0.2) / 0.2)];
+  return SKY.night;
+}
+const sunElev = tod => Math.sin((tod - 360) / DAY * 2 * Math.PI);
+const daylight = tod => Math.max(0, Math.min(1, sunElev(tod) * 3 + 0.4));
+const quant = c => c.map(v => Math.round(v / 24) * 24);
+
+// ---------------- static data from the seed ----------------
+const STARS = Array.from({length: 140}, () => ({x: Math.floor(rand() * BW), y: Math.floor(rand() * (HORIZON - 4)), b: rand()}));
+const CLOUDS = Array.from({length: 7}, () => ({x: rand() * 560, y: 20 + rand() * 90, w: 18 + rand() * 30, s: 0.5 + rand() * 0.8}));
+const HEAD = Array.from({length: 140}, (_, i) => Math.round(6 + 8 * Math.sin(i * 0.05 + rand()) + 4 * Math.sin(i * 0.17)));
+
+// ---------------- drawing helpers ----------------
+const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+function line(x0, y0, x1, y1, c) {
+  g.fillStyle = c; x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+  for (;;) { g.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+function disc(cx, cy, r, c) { g.fillStyle = c; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y + r * 0.6)); g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1); } }
+function dither(x, y, w, h, c, f) { g.fillStyle = c; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (bayer(x + i, y + j) < f) g.fillRect(x + i, y + j, 1, 1); }
+
+// ---------------- background (sky, sea) with per-pixel dithering ----------------
+const img = g.createImageData(BW, BH);
+function drawBackground(t, tod) {
+  const [top, bottom] = skyPair(tod), d = img.data, dl = daylight(tod), w = wind(t);
+  const seaTop = mix(hex('#06102a'), hex('#2c6a9a'), dl), seaBot = mix(hex('#030814'), hex('#1b4a74'), dl);
+  const moon = moonPos(tod), beam = beamInfo(t, tod);
+  for (let y = 0; y < BH; y++) {
+    for (let x = 0; x < BW; x++) {
+      let c;
+      if (y < HORIZON) {
+        const f = y / HORIZON;
+        c = quant(mix(top, bottom, Math.min(1, f + (bayer(x, y) - 0.5) * 0.18)));
+      } else {
+        const f = (y - HORIZON) / (BH - HORIZON);
+        c = quant(mix(seaTop, seaBot, Math.min(1, f + (bayer(x, y) - 0.5) * 0.2)));
+        const amp = 0.5 + w;
+        const wv = Math.sin(x * 0.08 + t * 0.9 + y * 0.6) + Math.sin(x * 0.031 - t * 0.5 + y * 0.3);
+        if (wv > 1.55 - amp * 0.3) c = mix(c, [200, 220, 235], 0.25 + 0.2 * dl);
+        if (moon.up && Math.abs(x - moon.x) < 6 + (y - HORIZON) * 0.12 && wv > 0.6 && bayer(x, y) < 0.6) c = [220, 225, 200];
+        if (beam.on && beam.len > 20) { // beam lights the sea under it
+          const bx = TX + beam.dir * beam.len * 0.85;
+          if (Math.abs(x - bx) < beam.len * 0.25 && y < HORIZON + 30 && wv > 0.2 && bayer(x, y) < 0.5) c = mix(c, [255, 240, 180], 0.6);
+        }
+      }
+      const o = (y * BW + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+function sunPos(tod) { const a = (tod - 360) / DAY * 2 * Math.PI; return {x: 240 - Math.cos(a) * 230, y: HORIZON - Math.sin(a) * 160, up: Math.sin(a) > -0.05}; }
+function moonPos(tod) { const a = (tod - 360) / DAY * 2 * Math.PI + Math.PI; return {x: 240 - Math.cos(a) * 230, y: HORIZON - Math.sin(a) * 150, up: Math.sin(a) > -0.05}; }
+function beamInfo(t, tod) {
+  const a = lensAngle(t);
+  return {on: lampOn(tod), len: Math.abs(Math.cos(a)) * 300, dir: Math.sign(Math.cos(a)) || 1, toward: Math.sin(a)};
+}
+
+// ---------------- scene ----------------
+function drawSky(t, tod) {
+  const night = 1 - daylight(tod);
+  for (const s of STARS) if (s.b < night * 1.1 && hash(s.x, Math.floor(t * 2) + s.y) > 0.08) rect(s.x, s.y, 1, 1, s.b > 0.85 ? '#ffffff' : '#a8b4d8');
+  const sun = sunPos(tod), moon = moonPos(tod);
+  if (sun.up) { disc(sun.x, sun.y, 9, '#ffd27a'); disc(sun.x, sun.y, 7, '#fff2b0'); }
+  if (moon.up) { disc(moon.x, moon.y, 7, '#e8e6d0'); rect(moon.x - 3, moon.y - 2, 2, 2, '#c0bea8'); rect(moon.x + 2, moon.y + 2, 2, 1, '#c0bea8'); }
+  const dl = daylight(tod), cc = dl > 0.5 ? '#f0f2f4' : dl > 0.15 ? '#c49a8a' : '#2a3050', cs = dl > 0.5 ? '#c6cdd8' : dl > 0.15 ? '#8a6a70' : '#1c2240';
+  const drift = windInt(t) * 0.08;
+  for (const c of CLOUDS) {
+    const x = ((c.x + drift * c.s) % 560 + 560) % 560 - 50, y = c.y;
+    rect(x, y + 4, c.w, 4, cs); rect(x + 4, y, c.w * 0.6, 5, cc); rect(x + c.w * 0.3, y - 3, c.w * 0.4, 4, cc); rect(x + 2, y + 3, c.w - 4, 2, cc);
+  }
+  // distant headland
+  for (let i = 0; i < HEAD.length; i++) rect(i, HORIZON - HEAD[i], 1, HEAD[i], dl > 0.4 ? '#4a5a6a' : '#141a2c');
+}
+function drawRock(t, tod) {
+  const w = wind(t);
+  g.fillStyle = P.rockD; g.beginPath();
+  g.moveTo(118, BH); g.lineTo(126, 244); g.lineTo(140, 234); g.lineTo(150, GROUND); g.lineTo(290, GROUND); g.lineTo(300, 238); g.lineTo(312, 246); g.lineTo(320, BH); g.fill();
+  rect(150, GROUND, 140, 3, P.rockL);
+  for (let i = 0; i < 40; i++) { const x = 130 + Math.floor(hash(i, 1) * 180), y = 236 + Math.floor(hash(i, 2) * 30); rect(x, y, 3, 1, P.rock); }
+  // breaking waves and foam on the rock, height set by wind
+  for (let k = 0; k < 2; k++) {
+    const side = k ? 1 : -1, bx = k ? 314 : 124;
+    const ph = (t * 0.35 + k * 1.7) % (Math.PI * 2), h = Math.max(0, Math.sin(ph)) * (6 + w * 14);
+    for (let i = 0; i < 14; i++) {
+      const fx = bx + side * (i - 4) * 2 + Math.sin(t + i) * 2, fy = 244 - h * hash(i, k) - 2;
+      rect(fx, fy, 2, 2, P.foam);
+    }
+    dither(bx - 10, 240, 20, 8, P.foam, 0.3 + 0.3 * Math.sin(ph));
+  }
+}
+function drawCottage(t, tod, k) {
+  const x = COTTAGE.x, y = GROUND, night = daylight(tod) < 0.5;
+  rect(x, y - 18, COTTAGE.w, 18, P.white); rect(x, y - 18, COTTAGE.w, 1, P.stoneL);
+  g.fillStyle = P.red; g.beginPath(); g.moveTo(x - 3, y - 18); g.lineTo(x + COTTAGE.w / 2, y - 30); g.lineTo(x + COTTAGE.w + 3, y - 18); g.fill();
+  rect(x + 24, y - 32, 4, 9, P.stoneD);
+  rect(COTTAGE.door - 3, y - 10, 6, 10, P.woodD);
+  const lit = night || k.place === 'cottage';
+  rect(x + 4, y - 13, 6, 5, lit ? P.fire : P.glass); rect(x + 7, y - 13, 1, 5, P.woodD);
+  rect(x + 24, y - 13, 6, 5, lit ? P.fire : P.glass); rect(x + 27, y - 13, 1, 5, P.woodD);
+  // chimney smoke blown by the wind
+  const w = wind(t);
+  for (let i = 0; i < 8; i++) {
+    const age = ((t * 0.8 + i * 1.3) % 10.4) / 10.4;
+    const sx = x + 26 + age * 50 * w + Math.sin(t + i) * 2, sy = y - 34 - age * 26;
+    dither(Math.round(sx), Math.round(sy), 3 + Math.floor(age * 4), 3, daylight(tod) > 0.4 ? '#c8ccd4' : '#5a6078', 1 - age * 0.8);
+  }
+}
+function drawTower(t, tod, k) {
+  const dl = daylight(tod), lamp = lampOn(tod);
+  const inner = dl > 0.4 ? '#7d6a58' : '#3d3340', innerD = dl > 0.4 ? '#5e4f42' : '#2a2430';
+  // outer masonry, white with a red band, visible at the sides
+  rect(L - WALL, FY[4], R - L + WALL * 2, GROUND - FY[4], P.white);
+  rect(L - WALL, FY[3] + 10, R - L + WALL * 2, 14, P.red);
+  for (let y = FY[4]; y < GROUND; y += 4) rect(L - WALL, y, 2, 1, P.stoneL), rect(R + WALL - 2, y + 2, 2, 1, P.stoneL);
+  // cut wall thickness (stone section)
+  rect(L - WALL, FY[4], WALL, GROUND - FY[4], P.stone); rect(R, FY[4], WALL, GROUND - FY[4], P.stone);
+  for (let y = FY[4]; y < GROUND; y += 3) rect(L - WALL + ((y / 3) % 2 ? 1 : 3), y, 2, 1, P.stoneD), rect(R + ((y / 3) % 2 ? 2 : 0), y, 2, 1, P.stoneD);
+  // interior back wall, banded shading
+  rect(L, FY[4], R - L, GROUND - FY[4], inner);
+  for (let f = 1; f <= 3; f++) dither(L, FY[f + 1], R - L, 6, innerD, 0.5);
+  // floors
+  for (let f = 2; f <= 4; f++) { rect(L - WALL, FY[f], R - L + WALL * 2, 3, P.woodD); rect(L, FY[f], R - L, 1, P.woodL); }
+  // door to the outside on floor 1
+  rect(R, GROUND - 12, WALL, 12, P.woodD);
+  // windows (side walls) lit at night
+  for (const f of [2, 3]) { rect(L - WALL + 1, FY[f] - 22, 4, 7, lamp || dl < 0.4 ? P.fire : P.glass); rect(R + 1, FY[f] - 22, 4, 7, lamp || dl < 0.4 ? P.fire : P.glass); }
+  drawStair(); drawOilStore(); drawQuarters(t, tod, k); drawWatchRoom(t); drawLantern(t, tod);
+}
+function drawStair() {
+  for (let f = 1; f <= 3; f++) {
+    const [[x0, y0], [x1, y1]] = f % 2 ? [[L + 6, FY[f]], [R - 6, FY[f + 1]]] : [[R - 6, FY[f]], [L + 6, FY[f + 1]]];
+    const n = 11;
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; rect(x - 2, y, 5, 1, P.woodL); rect(x - 2, y + 1, 5, 1, P.woodD); }
+    line(x0, y0 - 8, x1, y1 - 8, P.brassD); // handrail
+  }
+  rect(TX - 1, FY[4], 2, GROUND - FY[4], '#00000000');
+}
+function drawOilStore() {
+  const y = FY[1];
+  for (let i = 0; i < 3; i++) { const x = L + 6 + i * 9; rect(x, y - 9, 8, 9, P.wood); rect(x, y - 7, 8, 1, P.brassD); rect(x, y - 3, 8, 1, P.brassD); rect(x + 1, y - 9, 6, 1, P.woodL); }
+  rect(L + 34, y - 20, 16, 2, P.woodD); // shelf
+  for (let i = 0; i < 3; i++) { rect(L + 35 + i * 5, y - 25, 3, 5, P.red); rect(L + 36 + i * 5, y - 27, 1, 2, P.stoneD); }
+  rect(L + 38, y - 6, 4, 6, P.red);
+}
+function drawQuarters(t, tod, k) {
+  const y = FY[2];
+  rect(L + 2, y - 7, 20, 3, P.woodD); rect(L + 3, y - 9, 18, 2, P.white); rect(L + 3, y - 9, 4, 2, '#c8c0b0'); // bunk
+  rect(L + 2, y - 4, 2, 4, P.woodD); rect(L + 20, y - 4, 2, 4, P.woodD);
+  // stove with a fire
+  const sx = TX - 4; rect(sx, y - 10, 10, 10, P.ink); rect(sx + 3, y - 22, 3, 12, P.ink);
+  const fl = Math.floor(t * 8) % 3;
+  rect(sx + 2, y - 6, 6, 3, P.fireD); rect(sx + 3 + (fl - 1), y - 6, 3, 2, P.fire); rect(sx + 4, y - 5, 1, 1, P.fireL);
+  dither(sx - 3, y - 12, 16, 12, P.fire, daylight(tod) < 0.5 ? 0.15 : 0.03);
+  // table and logbook
+  const tx = R - 22; rect(tx, y - 7, 16, 2, P.woodL); rect(tx + 1, y - 5, 2, 5, P.woodD); rect(tx + 13, y - 5, 2, 5, P.woodD);
+  rect(tx + 5, y - 9, 6, 2, P.white); rect(tx + 8, y - 9, 1, 2, P.stoneD);
+  // pendulum clock with hands showing simulated time
+  const cx = R - 8, cy = y - 26;
+  rect(cx - 3, cy - 4, 7, 22, P.woodD); disc(cx, cy, 3, P.white);
+  const hA = (tod / 720) * 2 * Math.PI, mA = (tod % 60) / 60 * 2 * Math.PI;
+  line(cx, cy, cx + Math.sin(hA) * 2, cy - Math.cos(hA) * 2, P.ink);
+  line(cx, cy, cx + Math.sin(mA) * 3, cy - Math.cos(mA) * 3, P.red);
+  const pA = Math.sin(t * Math.PI / 4) * 0.35;
+  line(cx, cy + 5, cx + Math.sin(pA) * 9, cy + 5 + Math.cos(pA) * 9, P.brass); rect(cx + Math.sin(pA) * 9 - 1, cy + 5 + Math.cos(pA) * 9 - 1, 3, 3, P.brass);
+}
+function gear(cx, cy, teeth, ang, col, colD) {
+  const r = teeth * 0.55 + 2;
+  disc(cx, cy, Math.round(r), colD); disc(cx, cy, Math.round(r - 1), col);
+  for (let i = 0; i < teeth; i++) { const a = ang + i / teeth * 2 * Math.PI; rect(cx + Math.cos(a) * (r + 1) - 1, cy + Math.sin(a) * (r + 1) - 1, 2, 2, col); }
+  for (let i = 0; i < 3; i++) { const a = ang + i * 2.094; line(cx, cy, cx + Math.cos(a) * (r - 2), cy + Math.sin(a) * (r - 2), colD); }
+  rect(cx - 1, cy - 1, 2, 2, P.ink);
+}
+function drawWatchRoom(t) {
+  const y = FY[3];
+  rect(TX - 26, y - 6, 50, 6, P.woodD); // frame base
+  const g0 = [TX - 14, y - 22], r0 = TEETH[0] * 0.55 + 2, r1 = TEETH[1] * 0.55 + 2, r2 = TEETH[2] * 0.55 + 2, r3 = TEETH[3] * 0.55 + 2;
+  const g1 = [g0[0] + r0 + r1 + 1, g0[1] + 2], g2 = [g1[0] + 1, g1[1] - r1 - r2 - 1], g3 = [g2[0] + r2 + r3 + 1, g2[1]];
+  gear(g0[0], g0[1], TEETH[0], gearAngle(t, 0), P.brass, P.brassD);
+  gear(g1[0], g1[1], TEETH[1], gearAngle(t, 1), P.brass, P.brassD);
+  gear(g2[0], g2[1], TEETH[2], gearAngle(t, 2), P.brass, P.brassD);
+  gear(g3[0], g3[1], TEETH[3], gearAngle(t, 3), P.brass, P.brassD);
+  // drive shaft up to the lens
+  rect(g3[0], FY[4], 1, g3[1] - FY[4], P.stoneD);
+  // weight chain from the drum (gear 0) down through the floors
+  const wy = weightY(t), chx = g0[0] - Math.round(r0) - 1;
+  for (let yy = g0[1]; yy < wy; yy += 2) rect(chx, yy, 1, 1, P.stoneL);
+  rect(chx - 3, wy, 7, 8, P.stoneD); rect(chx - 2, wy + 1, 5, 6, P.stone);
+  for (const f of [2, 3]) rect(chx - 1, FY[f], 3, 3, P.ink); // holes in the floors
+}
+function drawLantern(t, tod) {
+  const y = FY[4], top = y - 28, lamp = lampOn(tod), dl = daylight(tod);
+  // gallery and railing
+  rect(L - 14, y - 1, R - L + 28, 3, P.stoneD);
+  rect(L - 14, y - 9, R - L + 28, 1, P.ink);
+  for (let x = L - 14; x <= R + 14; x += 4) rect(x, y - 9, 1, 8, P.ink);
+  // glazing frame
+  rect(L + 2, top, R - L - 4, 28, lamp ? '#3a3020' : dl > 0.4 ? '#8ac0d8' : '#1a2440');
+  for (let x = L + 2; x <= R - 2; x += 9) rect(x, top, 1, 28, P.ink);
+  rect(L + 2, top + 13, R - L - 4, 1, P.ink);
+  // fresnel lens rotating around the lamp: panels as bands that slide
+  const a = lensAngle(t);
+  rect(TX - 9, y - 24, 18, 20, P.brassD);
+  for (let i = 0; i < 6; i++) {
+    const px = Math.sin(a + i * Math.PI / 3);
+    if (Math.cos(a + i * Math.PI / 3) < 0) continue;
+    const xx = Math.round(TX + px * 8);
+    rect(xx - 1, y - 23, 2, 18, lamp ? P.fireL : P.glass);
+  }
+  for (let j = 0; j < 4; j++) rect(TX - 9, y - 22 + j * 5, 18, 1, P.brass);
+  if (lamp) { rect(TX - 2, y - 16, 4, 5, P.light); dither(TX - 12, y - 26, 24, 24, P.fire, 0.18); }
+  // dome, vent and weathervane
+  g.fillStyle = P.copperD; g.beginPath(); g.moveTo(L - 2, top); g.quadraticCurveTo(TX, top - 30, R + 2, top); g.fill();
+  g.fillStyle = P.copper; g.beginPath(); g.moveTo(L + 2, top); g.quadraticCurveTo(TX - 6, top - 24, TX, top - 15); g.lineTo(TX, top); g.fill();
+  rect(TX - 3, top - 18, 6, 4, P.copperD); rect(TX - 4, top - 19, 8, 1, P.ink);
+  rect(TX, top - 30, 1, 11, P.ink);
+  const w = wind(t), vane = Math.sin(t * 0.7) * (0.3 / (0.3 + w));
+  const vx = Math.cos(vane) * 7;
+  line(TX - vx, top - 29, TX + vx, top - 29, P.ink); rect(TX + vx - 1, top - 31, 2, 4, P.ink); text('N', TX - 1, top - 38, P.ink);
+}
+function drawBeam(t, tod) {
+  const b = beamInfo(t, tod);
+  if (!b.on) return;
+  const y = FY[4] - 14;
+  if (b.toward > 0.92) { // flash as the beam sweeps past the viewer
+    const s = Math.round((b.toward - 0.92) * 200);
+    dither(TX - s, y - s, s * 2, s * 2, P.light, 0.7); rect(TX - 3, y - 3, 6, 6, P.light);
+  }
+  if (b.len < 6) return;
+  const x0 = TX + b.dir * 10, x1 = TX + b.dir * b.len;
+  for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
+    const d = Math.abs(x - TX), half = 1 + d * 0.06;
+    const fade = 0.75 - d / b.len * 0.5;
+    for (let yy = -half; yy <= half; yy++) {
+      const px = Math.round(x), py = Math.round(y + yy);
+      if (bayer(px, py) < fade * (yy * yy < (half * 0.5) ** 2 ? 1 : 0.5)) rect(px, py, 1, 1, P.light);
+    }
+  }
+}
+function drawKeeper(k, t) {
+  if (k.hidden) return;
+  const x = Math.round(k.x), y = Math.round(k.y);
+  if (k.sleeping) { rect(L + 6, FY[2] - 11, 3, 3, P.skin); rect(L + 9, FY[2] - 11, 10, 2, P.coat); if (Math.floor(t * 0.5) % 2) text('Z', L + 10, FY[2] - 19, P.ui); return; }
+  const step = k.moving ? Math.floor(t * 6) % 2 : 0;
+  rect(x - 1, y - 9, 3, 1, P.cap); rect(x - 1, y - 8, 3, 2, P.skin); rect(x - 1, y - 6, 3, 4, P.coat);
+  rect(x + k.dir, y - 5, 1, 2, P.skin);
+  rect(x - 1 + step, y - 2, 1, 2, P.ink); rect(x + 1 - step, y - 2, 1, 2, P.ink);
+}
+
+// ---------------- overlay UI ----------------
+function panel(x, y, w, h) { rect(x, y, w, h, P.uiD); rect(x, y, w, 1, P.uiA); rect(x, y + h - 1, w, 1, P.uiA); }
+function drawUI(t, tod, k) {
+  panel(4, 4, 150, 20);
+  text('SKERROW POINT LIGHT', 8, 7, P.uiA);
+  text('ISLE OF CARNA - EST. 1871', 8, 15, P.ui);
+  const calls = [
+    [1, 'OIL STORE', 'CASKS, CANS, SHELVES', FY[1] - 12],
+    [2, "KEEPER'S QUARTERS", 'BUNK, STOVE, LOG, CLOCK', FY[2] - 14],
+    [3, 'WATCH ROOM', 'GEAR TRAIN + DRIVE WEIGHT', FY[3] - 18],
+    [4, 'LANTERN ROOM', 'FRESNEL LENS, GALLERY', FY[4] - 16],
+    [5, 'SPIRAL STAIR', 'LINKS ALL FOUR FLOORS', FY[2] + 16]
+  ];
+  for (const [n, title, sub, yy] of calls) {
+    const by = yy - 6;
+    rect(6, by, 9, 9, P.uiA); text(n, 9, by + 2, P.uiD);
+    text(title, 18, by, P.ui); text(sub, 18, by + 7, '#a8a090');
+    line(18 + Math.max(textW(title), textW(sub)) + 3, by + 4, n === 5 ? L + 20 : L - WALL - 2, n === 5 ? yy + 4 : yy, P.uiA);
+  }
+  // status panel, read live from the simulation
+  const hh = String(Math.floor(tod / 60)).padStart(2, '0'), mm = String(Math.floor(tod % 60)).padStart(2, '0');
+  const lensRPM = (Math.abs(DRIVE * TEETH[0] / TEETH[3] / 8) / (2 * Math.PI)) * BASE_RATE * 60 * SPEEDS[speedIdx];
+  const lensPerSim = Math.abs(DRIVE * TEETH[0] / TEETH[3] / 8) / (2 * Math.PI);
+  panel(332, 4, 144, 44);
+  text(`TIME ${hh}:${mm}  ${paused ? 'PAUSED' : 'X' + SPEEDS[speedIdx]}`, 336, 8, P.ui);
+  text(`WIND ${Math.round(wind(t) * 40)} KN`, 336, 16, P.ui);
+  text(`LAMP ${lampOn(tod) ? 'LIT' : 'OUT'}`, 336, 24, lampOn(tod) ? P.uiA : P.ui);
+  text(`LENS ${lensPerSim.toFixed(2)} REV/SIM MIN`, 336, 32, P.ui);
+  text(`WEIGHT ${Math.round((WEIGHT_BOTTOM - weightY(t)) / (WEIGHT_BOTTOM - WEIGHT_TOP) * 100)}% WOUND`, 336, 40, P.ui);
+  void lensRPM;
+  // keeper's log
+  panel(4, 236, 236, 14);
+  text("LOG: " + k.act.replace(/[^A-Za-z0-9 .,'-]/g, ''), 8, 240, P.ui);
+  // timeline scrubber
+  rect(4, 256, 472, 10, P.uiD);
+  for (let h = 0; h <= 24; h += 3) { const x = 8 + h / 24 * 464; rect(x, 257, 1, 3, P.ui); if (h < 24) text(String(h).padStart(2, '0'), x + 2, 259, '#8a8270'); }
+  const kx = 8 + tod / DAY * 464; rect(kx - 1, 255, 3, 12, P.uiA);
+  text('SPACE PAUSE  < > SPEED', 340, 242, '#8a8270');
+}
+
+// ---------------- frame ----------------
+function render() {
+  const t = sim, tod = ((t % DAY) + DAY) % DAY;
+  const k = keeper(tod);
+  drawBackground(t, tod);
+  drawSky(t, tod);
+  drawRock(t, tod);
+  drawCottage(t, tod, k);
+  drawTower(t, tod, k);
+  drawKeeper(k, t);
+  drawBeam(t, tod);
+  drawUI(t, tod, k);
+  sctx.drawImage(buf, 0, 0, BW * scale, BH * scale);
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!paused) sim += dt * BASE_RATE * SPEEDS[speedIdx];
+  render(); requestAnimationFrame(frame);
+}
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { paused = !paused; e.preventDefault(); }
+  if (e.code === 'ArrowRight') speedIdx = Math.min(SPEEDS.length - 1, speedIdx + 1);
+  if (e.code === 'ArrowLeft') speedIdx = Math.max(1, speedIdx - 1);
+});
+let scrubbing = false;
+function scrub(e) {
+  const bx = (e.clientX - offX) / scale, by = (e.clientY - offY) / scale;
+  if (!scrubbing && !(by >= 254 && by <= 268)) return false;
+  const f = Math.max(0, Math.min(0.9999, (bx - 8) / 464));
+  sim = Math.floor(sim / DAY) * DAY + f * DAY; return true;
+}
+addEventListener('pointerdown', e => { if (scrub(e)) scrubbing = true; });
+addEventListener('pointermove', e => { if (scrubbing) scrub(e); });
+addEventListener('pointerup', () => scrubbing = false);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
+```

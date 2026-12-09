@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<title>Fireworks &amp; Particle Playground</title>
+<style>
+  html,body{margin:0;height:100%;background:#05060c;overflow:hidden;font-family:system-ui,sans-serif;color:#dde}
+  canvas{display:block}
+  #bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:#0d1020cc;padding:8px;border-radius:14px;backdrop-filter:blur(6px);box-shadow:0 6px 30px #0009;flex-wrap:wrap;justify-content:center;max-width:95vw}
+  #bar button{background:#1a1f38;border:1px solid #2c3460;color:#dde;border-radius:9px;padding:7px 11px;cursor:pointer;font:inherit;font-size:13px}
+  #bar button.sel{background:#4256c8;border-color:#7d8cff}
+  #bar button:hover{border-color:#7d8cff}
+  #tip{position:fixed;top:12px;left:14px;font-size:13px;opacity:.7}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tip">Pick a tool, then click (or drag) the sky. Right-click removes the nearest effector. Space: finale!</div>
+<div id="bar"></div>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W, H;
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+const TOOLS = [
+  ['peony', 'Peony'], ['willow', 'Willow'], ['ring', 'Ring'], ['crackle', 'Crackle'], ['heart', 'Heart'], ['multi', 'Multi-break'],
+  ['fountain', 'Fountain (gen)'], ['comet', 'Comet launcher (gen)'], ['attractor', 'Attractor (sink)'], ['repeller', 'Repeller'], ['vortex', 'Vortex'], ['blackhole', 'Black hole (sink)']
+];
+let tool = 'peony';
+const bar = document.getElementById('bar');
+TOOLS.forEach(([id, label]) => {
+  const b = document.createElement('button'); b.textContent = label; b.dataset.id = id;
+  if (id === tool) b.classList.add('sel');
+  b.onclick = () => { tool = id; bar.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); };
+  bar.appendChild(b);
+});
+const clr = document.createElement('button'); clr.textContent = 'Clear'; clr.onclick = () => { effectors.length = 0; particles.length = 0; rockets.length = 0; }; bar.appendChild(clr);
+
+const particles = [], rockets = [], effectors = [];
+const MAX = 9000;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const hue = () => Math.floor(Math.random() * 360);
+
+function spawn(p) { if (particles.length < MAX) particles.push(p); }
+function particle(x, y, vx, vy, h, o = {}) {
+  spawn({x, y, vx, vy, h, life: o.life ?? rnd(1, 1.8), max: 0, drag: o.drag ?? 0.985, grav: o.grav ?? 60,
+    size: o.size ?? 2, sat: o.sat ?? 100, light: o.light ?? 60, trail: o.trail ?? false, crackle: o.crackle ?? false, flicker: o.flicker ?? false});
+  const p = particles[particles.length - 1]; if (p) p.max = p.life;
+}
+
+function burst(x, y, type, h = hue()) {
+  flash = Math.min(1, flash + 0.35);
+  const N = 140;
+  if (type === 'peony') for (let i = 0; i < N; i++) { const a = rnd(0, 6.283), s = rnd(40, 260); particle(x, y, Math.cos(a) * s, Math.sin(a) * s, h + rnd(-15, 15)); }
+  if (type === 'willow') for (let i = 0; i < N; i++) { const a = rnd(0, 6.283), s = rnd(30, 170); particle(x, y, Math.cos(a) * s, Math.sin(a) * s, 42, {life: rnd(2.5, 3.6), drag: 0.97, grav: 45, light: 55, trail: true, sat: 90}); }
+  if (type === 'ring') { const tilt = rnd(0.3, 1); for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283; particle(x, y, Math.cos(a) * 200, Math.sin(a) * 200 * tilt, h, {drag: 0.975}); } }
+  if (type === 'crackle') for (let i = 0; i < N; i++) { const a = rnd(0, 6.283), s = rnd(60, 220); particle(x, y, Math.cos(a) * s, Math.sin(a) * s, 50, {crackle: true, life: rnd(0.8, 1.4), light: 75}); }
+  if (type === 'heart') for (let i = 0; i < 120; i++) {
+    const t = i / 120 * 6.283, hx = 16 * Math.sin(t) ** 3, hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+    particle(x, y, hx * 11, hy * 11, 340, {drag: 0.97, grav: 20});
+  }
+  if (type === 'multi') {
+    for (let i = 0; i < 70; i++) { const a = rnd(0, 6.283), s = rnd(40, 200); particle(x, y, Math.cos(a) * s, Math.sin(a) * s, h, {flicker: true}); }
+    for (let k = 0; k < 6; k++) { const a = rnd(0, 6.283); setTimeout(() => burst(x + Math.cos(a) * rnd(60, 130), y + Math.sin(a) * rnd(60, 130), 'peony', (h + 120) % 360), 450 + k * 90); }
+  }
+}
+
+function launch(x, y, type) {
+  const tx = x, ty = y, sx = x + rnd(-60, 60), sy = H + 10;
+  const t = 1.1, vy = (ty - sy) / t - 0.5 * 60 * t * 0; // simple: aim straight
+  rockets.push({x: sx, y: sy, vx: (tx - sx) / t, vy: (ty - sy) / t, ty, type, h: hue(), age: 0, t});
+}
+
+const EFFECT_TYPES = ['fountain', 'comet', 'attractor', 'repeller', 'vortex', 'blackhole'];
+function place(x, y) {
+  if (EFFECT_TYPES.includes(tool)) effectors.push({type: tool, x, y, h: hue(), t: 0, timer: 0});
+  else launch(x, y, tool);
+}
+let down = false, dragT = 0;
+cv.addEventListener('mousedown', e => { if (e.button === 0) { down = true; place(e.clientX, e.clientY); dragT = 0; } });
+cv.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (down && !EFFECT_TYPES.includes(tool) && (dragT += 1) % 6 === 0) launch(e.clientX, e.clientY, tool); });
+addEventListener('mouseup', () => down = false);
+let mx = 0, my = 0;
+cv.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  let best = -1, bd = 1e9;
+  effectors.forEach((f, i) => { const d = Math.hypot(f.x - e.clientX, f.y - e.clientY); if (d < bd) { bd = d; best = i; } });
+  if (best >= 0 && bd < 120) effectors.splice(best, 1);
+});
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); for (let i = 0; i < 14; i++) setTimeout(() => launch(rnd(W * .1, W * .9), rnd(H * .1, H * .45), TOOLS[Math.floor(rnd(0, 6))][0]), i * 140); }
+});
+
+let flash = 0;
+function update(dt) {
+  for (const f of effectors) {
+    f.t += dt; f.timer += dt;
+    if (f.type === 'fountain') for (let i = 0; i < 6; i++) particle(f.x, f.y, rnd(-50, 50), rnd(-380, -260), (f.h + f.t * 40) % 360, {life: rnd(1.4, 2.2), grav: 300, drag: 0.995, size: 1.8});
+    if (f.type === 'comet' && f.timer > 1.2) { f.timer = 0; launch(f.x + rnd(-200, 200), rnd(H * 0.1, H * 0.4), TOOLS[Math.floor(rnd(0, 5))][0]); }
+  }
+  for (const r of rockets) {
+    r.age += dt; r.x += r.vx * dt; r.y += r.vy * dt;
+    particle(r.x, r.y, rnd(-15, 15), rnd(20, 60), 35, {life: 0.4, grav: 0, size: 1.5, light: 70, sat: 80});
+  }
+  for (let i = rockets.length - 1; i >= 0; i--) if (rockets[i].age >= rockets[i].t) { const r = rockets[i]; burst(r.x, r.y, r.type, r.h); rockets.splice(i, 1); }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    for (const f of effectors) {
+      const dx = f.x - p.x, dy = f.y - p.y, d2 = dx * dx + dy * dy + 400, d = Math.sqrt(d2);
+      if (f.type === 'attractor') { const k = 90000 / d2; p.vx += dx / d * k * dt * 6; p.vy += dy / d * k * dt * 6; if (d < 18) p.life = 0; }
+      if (f.type === 'blackhole') { const k = 260000 / d2; p.vx += dx / d * k * dt * 6; p.vy += dy / d * k * dt * 6; if (d < 28) p.life = 0; }
+      if (f.type === 'repeller') { const k = 120000 / d2; p.vx -= dx / d * k * dt * 6; p.vy -= dy / d * k * dt * 6; }
+      if (f.type === 'vortex' && d < 260) { const k = 9000 / d; p.vx += -dy / d * k * dt; p.vy += dx / d * k * dt; }
+    }
+    p.vy += p.grav * dt; p.vx *= p.drag; p.vy *= p.drag;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.crackle && p.life < 0.25 && !p.cracked) { p.cracked = true; for (let k = 0; k < 3; k++) particle(p.x, p.y, rnd(-80, 80), rnd(-80, 80), 55, {life: 0.25, light: 90, size: 1.2}); }
+    if (p.life <= 0 || p.y > H + 50) particles.splice(i, 1);
+  }
+  flash *= 0.9;
+}
+
+function draw() {
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = `rgba(5,6,12,${0.22})`; g.fillRect(0, 0, W, H);
+  if (flash > 0.02) { g.fillStyle = `rgba(80,70,120,${flash * 0.12})`; g.fillRect(0, 0, W, H); }
+  // horizon silhouette
+  g.fillStyle = '#020207';
+  g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W; x += 40) g.lineTo(x, H - 40 - 25 * Math.sin(x * 0.01) - 15 * Math.sin(x * 0.033));
+  g.lineTo(W, H); g.fill();
+  g.globalCompositeOperation = 'lighter';
+  for (const p of particles) {
+    const a = Math.max(0, p.life / p.max);
+    if (p.flicker && Math.random() < 0.3) continue;
+    const L = p.light + (1 - a) * -20;
+    g.fillStyle = `hsla(${p.h},${p.sat}%,${L}%,${a})`;
+    const s = p.size * (0.6 + a * 0.6);
+    g.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+    if (a > 0.6) { g.fillStyle = `hsla(${p.h},${p.sat}%,${L}%,${a * 0.12})`; g.beginPath(); g.arc(p.x, p.y, s * 3, 0, 6.283); g.fill(); }
+  }
+  for (const f of effectors) {
+    const pulse = 1 + Math.sin(f.t * 4) * 0.15;
+    const col = {fountain: '120,220,255', comet: '255,200,90', attractor: '120,255,160', repeller: '255,110,110', vortex: '200,140,255', blackhole: '160,160,255'}[f.type];
+    const grd = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, 30 * pulse);
+    grd.addColorStop(0, `rgba(${col},0.8)`); grd.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = grd; g.beginPath(); g.arc(f.x, f.y, 30 * pulse, 0, 6.283); g.fill();
+    if (f.type === 'blackhole') { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.beginPath(); g.arc(f.x, f.y, 14, 0, 6.283); g.fill(); g.globalCompositeOperation = 'lighter'; }
+  }
+}
+
+let last = performance.now(), demo = 0;
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  demo -= dt;
+  if (demo <= 0 && effectors.length === 0 && rockets.length < 2) { demo = rnd(0.6, 1.4); launch(rnd(W * .15, W * .85), rnd(H * .12, H * .4), TOOLS[Math.floor(rnd(0, 6))][0]); }
+  update(dt); draw(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

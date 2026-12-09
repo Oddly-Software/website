@@ -1,0 +1,199 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dice Roller</title>
+<style>
+  :root{--bg:#1d1a17;--panel:#2a2520;--felt:#22402f;--gold:#d9b45a;--text:#efe6d6;--crit:#5fd17a;--miss:#e0524a}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Georgia,serif;display:flex;justify-content:center}
+  main{width:min(960px,100%);padding:16px;display:grid;grid-template-columns:1fr 300px;gap:16px}
+  @media (max-width:760px){main{grid-template-columns:1fr}}
+  h1{grid-column:1/-1;margin:4px 0;color:var(--gold);letter-spacing:.06em;font-size:26px}
+  section{background:var(--panel);border-radius:12px;padding:14px;box-shadow:0 6px 24px #0006}
+  .dice{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  @media (max-width:480px){.dice{grid-template-columns:repeat(4,1fr)}}
+  button{font:inherit;color:var(--text);background:#3a332b;border:1px solid #5a4d3c;border-radius:8px;padding:8px 6px;cursor:pointer;position:relative}
+  button:hover,button:focus-visible{border-color:var(--gold);outline:none;background:#463d33}
+  .count{position:absolute;top:-7px;right:-7px;background:var(--gold);color:#222;border-radius:10px;font-size:12px;padding:0 6px;font-family:system-ui}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  input{font:inherit;background:#15120f;color:var(--text);border:1px solid #5a4d3c;border-radius:8px;padding:8px}
+  #notation{flex:1;min-width:160px}
+  #mod{width:70px}
+  .roll{background:var(--gold);color:#222;font-weight:bold;padding:10px 18px}
+  #err{color:var(--miss);min-height:1.2em;font-size:14px;margin-top:6px}
+  #tray{background:radial-gradient(#2c5a40,var(--felt));border-radius:12px;min-height:200px;margin-top:12px;display:flex;flex-wrap:wrap;gap:12px;padding:14px;align-content:flex-start;box-shadow:inset 0 4px 20px #0008}
+  .die{width:64px;height:64px;position:relative;display:flex;align-items:center;justify-content:center;font:bold 20px system-ui;color:#fff;text-shadow:0 1px 2px #000}
+  .die svg{position:absolute;inset:0}
+  .die span{position:relative}
+  .die.dropped{opacity:.35}
+  .die.crit svg path,.die.crit svg polygon,.die.crit svg rect{stroke:var(--crit);stroke-width:4}
+  .die.miss svg path,.die.miss svg polygon,.die.miss svg rect{stroke:var(--miss);stroke-width:4}
+  .tumble{animation:tumble .7s cubic-bezier(.2,.7,.3,1)}
+  @keyframes tumble{0%{transform:translate(-120px,-40px) rotate(-540deg) scale(.6)}100%{transform:none}}
+  #total{font-size:20px;margin-top:10px;min-height:1.5em}
+  #total b{font-size:34px;color:var(--gold)}
+  .flag{font-family:system-ui;font-size:14px;font-weight:bold;padding:2px 8px;border-radius:6px;margin-left:8px}
+  .flag.crit{background:var(--crit);color:#111}.flag.miss{background:var(--miss);color:#fff}
+  #history{list-style:none;padding:0;margin:8px 0;max-height:520px;overflow:auto;font-family:system-ui;font-size:14px}
+  #history li{padding:6px 4px;border-bottom:1px solid #3a332b;display:flex;justify-content:space-between;gap:8px}
+  #history li small{opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <h1>&#9856; Tabletop Dice Roller</h1>
+  <section>
+    <div class="dice" id="dice"></div>
+    <div class="row">
+      <input id="notation" placeholder="e.g. 2d6+3, 4d6kh3, 2d20kl1" aria-label="Dice notation">
+      <label>Mod <input id="mod" type="number" value="0" aria-label="Modifier"></label>
+    </div>
+    <div class="row">
+      <button class="roll" id="roll">Roll (Enter)</button>
+      <button id="adv">Advantage</button>
+      <button id="dis">Disadvantage</button>
+      <button id="clearTray">Clear tray</button>
+    </div>
+    <div id="err" role="alert"></div>
+    <div id="tray" aria-live="polite"></div>
+    <div id="total"></div>
+  </section>
+  <section>
+    <div class="row" style="margin:0;justify-content:space-between"><b>History</b><button id="clearHist">Clear</button></div>
+    <ul id="history"></ul>
+  </section>
+</main>
+<script>
+const SIDES = [4, 6, 8, 10, 12, 20, 100];
+const COLORS = {4: '#b5442f', 6: '#2f6db5', 8: '#7a3fb0', 10: '#2f9a6a', 12: '#b58a2f', 20: '#a32d5c', 100: '#4a5866'};
+let queued = {}; const history = [];
+
+function randInt(n) { // unbiased 1..n
+  const max = Math.floor(0x100000000 / n) * n, buf = new Uint32Array(1);
+  do crypto.getRandomValues(buf); while (buf[0] >= max);
+  return buf[0] % n + 1;
+}
+function shape(s) {
+  const c = COLORS[s] || '#555', st = 'stroke="#0006" stroke-width="2"';
+  const poly = pts => `<polygon points="${pts}" fill="${c}" ${st}/>`;
+  const reg = (n, r, rot = -90) => Array.from({length: n}, (_, i) => { const a = (rot + i * 360 / n) * Math.PI / 180; return `${32 + r * Math.cos(a)},${32 + r * Math.sin(a)}`; }).join(' ');
+  const body = {
+    4: poly('32,4 60,56 4,56'),
+    6: `<rect x="6" y="6" width="52" height="52" rx="8" fill="${c}" ${st}/>`,
+    8: poly('32,3 60,32 32,61 4,32'),
+    10: poly('32,3 58,26 50,58 14,58 6,26'),
+    12: poly(reg(5, 29)),
+    20: poly(reg(6, 30, -90)),
+    100: `<circle cx="32" cy="32" r="28" fill="${c}" ${st}/>`
+  }[s];
+  return `<svg viewBox="0 0 64 64">${body}</svg>`;
+}
+
+const diceEl = document.getElementById('dice');
+function renderButtons() {
+  diceEl.innerHTML = '';
+  for (const s of SIDES) {
+    const b = document.createElement('button');
+    b.innerHTML = `d${s}` + (queued[s] ? `<span class="count">${queued[s]}</span>` : '');
+    b.title = `Add a d${s} (right-click to remove)`;
+    b.onclick = () => { queued[s] = (queued[s] || 0) + 1; renderButtons(); syncNotation(); };
+    b.oncontextmenu = e => { e.preventDefault(); if (queued[s]) queued[s]--; renderButtons(); syncNotation(); };
+    diceEl.appendChild(b);
+  }
+}
+function syncNotation() {
+  const parts = SIDES.filter(s => queued[s]).map(s => `${queued[s]}d${s}`);
+  document.getElementById('notation').value = parts.join('+');
+}
+
+// grammar: term (+|- term)*, term = NdS[kh|klN] | N
+function parse(str) {
+  const s = str.replace(/\s+/g, '').toLowerCase();
+  if (!s) throw new Error('Enter some dice, for example 1d20+5.');
+  const re = /([+-]?)(?:(\d*)d(\d+|%)(?:(kh|kl|k)(\d+))?|(\d+))/y;
+  const terms = []; let i = 0;
+  while (i < s.length) {
+    re.lastIndex = i; const m = re.exec(s);
+    if (!m || (m[1] === '' && i > 0)) throw new Error(`Could not read "${str}" near "${s.slice(i)}".`);
+    i = re.lastIndex;
+    const sign = m[1] === '-' ? -1 : 1;
+    if (m[6] !== undefined) { terms.push({sign, flat: +m[6]}); continue; }
+    const count = m[2] === '' ? 1 : +m[2], sides = m[3] === '%' ? 100 : +m[3];
+    if (count < 1 || count > 100) throw new Error('Use between 1 and 100 dice per group.');
+    if (sides < 2 || sides > 1000) throw new Error('Dice need between 2 and 1000 sides.');
+    let keep = null;
+    if (m[4]) { const k = +m[5]; if (k < 1 || k > count) throw new Error(`Can't keep ${k} of ${count} dice.`); keep = {mode: m[4] === 'kl' ? 'low' : 'high', n: k}; }
+    terms.push({sign, count, sides, keep});
+  }
+  return terms;
+}
+
+function roll(str) {
+  const err = document.getElementById('err'); err.textContent = '';
+  let terms;
+  try { terms = parse(str); } catch (e) { err.textContent = e.message; return; }
+  const mod = parseInt(document.getElementById('mod').value || '0', 10) || 0;
+  const dice = []; let total = 0, flat = 0;
+  for (const t of terms) {
+    if (t.flat !== undefined) { flat += t.sign * t.flat; continue; }
+    const vals = Array.from({length: t.count}, () => ({v: randInt(t.sides), sides: t.sides, kept: true}));
+    if (t.keep) {
+      const order = [...vals].sort((a, b) => t.keep.mode === 'high' ? b.v - a.v : a.v - b.v);
+      order.slice(t.keep.n).forEach(d => d.kept = false);
+    }
+    vals.forEach(d => { d.sign = t.sign; if (d.kept) total += t.sign * d.v; });
+    dice.push(...vals);
+  }
+  total += flat + mod;
+  show(dice, flat, mod, total, str);
+}
+
+function show(dice, flat, mod, total, str) {
+  const tray = document.getElementById('tray'); tray.innerHTML = '';
+  let crit = false, miss = false;
+  dice.forEach((d, i) => {
+    const el = document.createElement('div');
+    const isCrit = d.sides === 20 && d.kept && d.v === 20, isMiss = d.sides === 20 && d.kept && d.v === 1;
+    crit ||= isCrit; miss ||= isMiss;
+    el.className = 'die tumble' + (d.kept ? '' : ' dropped') + (isCrit ? ' crit' : '') + (isMiss ? ' miss' : '');
+    el.style.animationDelay = i * 40 + 'ms';
+    el.title = `d${d.sides}${d.kept ? '' : ' (dropped)'}`;
+    el.innerHTML = shape(d.sides) + `<span>?</span>`;
+    tray.appendChild(el);
+    const span = el.querySelector('span'); let n = 0;
+    const iv = setInterval(() => { span.textContent = randInt(d.sides); if (++n > 8) { clearInterval(iv); span.textContent = d.v; } }, 70);
+  });
+  setTimeout(() => {
+    const kept = dice.filter(d => d.kept).map(d => (d.sign < 0 ? '-' : '') + d.v);
+    const dropped = dice.filter(d => !d.kept).map(d => d.v);
+    const extra = flat + mod;
+    document.getElementById('total').innerHTML =
+      `[${kept.join(', ')}]` + (dropped.length ? ` <s>${dropped.join(', ')}</s>` : '') +
+      (extra ? ` ${extra > 0 ? '+' : '−'} ${Math.abs(extra)}` : '') + ` = <b>${total}</b>` +
+      (crit ? '<span class="flag crit">CRITICAL HIT!</span>' : '') + (miss ? '<span class="flag miss">CRITICAL MISS</span>' : '');
+    history.unshift({str: str + (mod ? ` (mod ${mod > 0 ? '+' : ''}${mod})` : ''), dice: dice.map(d => d.kept ? d.v : `(${d.v})`).join(' '), total, crit, miss});
+    history.length = Math.min(history.length, 20);
+    renderHistory();
+  }, 760 + dice.length * 40);
+}
+function renderHistory() {
+  document.getElementById('history').innerHTML = history.map(h =>
+    `<li><span>${h.str}<br><small>${h.dice}</small></span><b style="color:${h.crit ? 'var(--crit)' : h.miss ? 'var(--miss)' : 'inherit'}">${h.total}</b></li>`).join('');
+}
+
+const notation = document.getElementById('notation');
+document.getElementById('roll').onclick = () => { roll(notation.value); queued = {}; renderButtons(); };
+notation.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('roll').click(); });
+document.getElementById('adv').onclick = () => roll('2d20kh1');
+document.getElementById('dis').onclick = () => roll('2d20kl1');
+document.getElementById('clearTray').onclick = () => { queued = {}; notation.value = ''; renderButtons(); document.getElementById('tray').innerHTML = ''; document.getElementById('total').innerHTML = ''; };
+document.getElementById('clearHist').onclick = () => { history.length = 0; renderHistory(); };
+renderButtons();
+notation.value = '1d20'; roll('1d20'); notation.value = '';
+</script>
+</body>
+</html>
+```

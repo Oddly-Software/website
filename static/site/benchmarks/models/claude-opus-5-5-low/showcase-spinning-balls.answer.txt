@@ -1,0 +1,127 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Balls in a spinning heptagon</title>
+<style>
+  html,body{margin:0;height:100%;background:#101418;overflow:hidden}
+  canvas{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W, H, cx, cy, R;
+function resize() {
+  W = cv.width = innerWidth; H = cv.height = innerHeight;
+  cx = W / 2; cy = H / 2; R = Math.min(W, H) * 0.44;
+}
+addEventListener('resize', resize); resize();
+
+const SIDES = 7, OMEGA = 2 * Math.PI / 5;      // 360 degrees every 5 s
+const GRAV = 1400, REST = 0.82, WALL_FRIC = 0.12, AIR = 0.999;
+const colours = ['#f8b862','#f6ad49','#f39800','#f08300','#ec6d51','#ee7948','#ed6d3d','#ec6800','#ec6800','#ee7800','#eb6238','#ea5506','#ea5506','#eb6101','#e49e61','#e45e32','#e17b34','#dd7a56','#db8449','#d66a35'];
+let angle = 0;
+const r = () => R * 0.065;
+const balls = [];
+for (let i = 0; i < 20; i++) {
+  balls.push({x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 2, vx: 0, vy: 0, rot: 0, spin: 0, n: i + 1, c: colours[i]});
+}
+
+function verts() {
+  const v = [];
+  for (let i = 0; i < SIDES; i++) {
+    const a = angle + i * 2 * Math.PI / SIDES - Math.PI / 2;
+    v.push({x: Math.cos(a) * R, y: Math.sin(a) * R});
+  }
+  return v;
+}
+
+function step(dt) {
+  angle += OMEGA * dt;
+  const rad = r(), v = verts();
+  for (const b of balls) {
+    b.vy += GRAV * dt; b.vx *= AIR; b.vy *= AIR;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.rot += b.spin * dt;
+  }
+  // ball-ball
+  for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+    const a = balls[i], b = balls[j];
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = rad * 2;
+    if (d > 0 && d < min) {
+      const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
+      a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+      const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rv < 0) {
+        const jimp = -(1 + 0.9) * rv / 2;
+        a.vx -= jimp * nx; a.vy -= jimp * ny; b.vx += jimp * nx; b.vy += jimp * ny;
+        const tx = -ny, ty = nx, tv = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
+        a.spin += tv / rad * 0.25; b.spin -= tv / rad * 0.25;
+      }
+    }
+  }
+  // walls (rotating)
+  for (const b of balls) for (let i = 0; i < SIDES; i++) {
+    const p = v[i], q = v[(i + 1) % SIDES];
+    const ex = q.x - p.x, ey = q.y - p.y, len = Math.hypot(ex, ey);
+    const tx = ex / len, ty = ey / len, nx = ty, ny = -tx;   // inward normal for clockwise screen order
+    let nnx = -nx, nny = -ny;
+    if ((0 - p.x) * nnx + (0 - p.y) * nny < 0) { nnx = nx; nny = ny; }
+    const dist = (b.x - p.x) * nnx + (b.y - p.y) * nny;
+    if (dist < rad) {
+      b.x += nnx * (rad - dist); b.y += nny * (rad - dist);
+      // wall velocity at contact point (rotation about centre)
+      const wx = -OMEGA * b.y, wy = OMEGA * b.x;
+      const rvx = b.vx - wx, rvy = b.vy - wy;
+      const vn = rvx * nnx + rvy * nny;
+      if (vn < 0) {
+        const vt = rvx * nnx * 0 + rvx * -nny + rvy * nnx;
+        const tvx = -nny, tvy = nnx;
+        const newVn = -vn * REST, newVt = vt * (1 - WALL_FRIC);
+        b.vx = wx + nnx * newVn + tvx * newVt;
+        b.vy = wy + nny * newVn + tvy * newVt;
+        b.spin = newVt / rad;
+      }
+    }
+  }
+  // keep inside if something escapes
+  for (const b of balls) {
+    const d = Math.hypot(b.x, b.y), lim = R * Math.cos(Math.PI / SIDES) - rad;
+    if (d > R) { b.x *= lim / d; b.y *= lim / d; }
+  }
+}
+
+function draw() {
+  g.fillStyle = '#101418'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(cx, cy);
+  const v = verts();
+  g.beginPath(); v.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath();
+  g.fillStyle = '#182028'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#8ab4f8'; g.stroke();
+  const rad = r();
+  for (const b of balls) {
+    g.save(); g.translate(b.x, b.y); g.rotate(b.rot);
+    const grd = g.createRadialGradient(-rad * .35, -rad * .35, rad * .1, 0, 0, rad);
+    grd.addColorStop(0, '#fff6'); grd.addColorStop(.3, b.c); grd.addColorStop(1, '#4a2000');
+    g.fillStyle = grd; g.beginPath(); g.arc(0, 0, rad, 0, 7); g.fill();
+    g.fillStyle = '#111'; g.font = `bold ${rad}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(b.n, 0, 1);
+    g.restore();
+  }
+  g.restore();
+}
+
+let last = performance.now();
+function loop(t) {
+  let dt = Math.min(0.033, (t - last) / 1000); last = t;
+  const sub = 8;
+  for (let i = 0; i < sub; i++) step(dt / sub);
+  draw(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+```

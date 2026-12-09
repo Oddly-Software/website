@@ -239,7 +239,7 @@ def main():
     llama = Path(args.llama)
     data = json.loads(DATA.read_text())
     manifest = {}
-    for m in data["measured"]:
+    for m in data["measured"] + data.get("reference", []):
         sets = []
         if m.get("outputs"):
             w = Writer(m["slug"])

@@ -1,0 +1,860 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>1984 Corvette - Showroom Kiosk</title>
+<style>
+  :root{--blue:#1b4fd8;--amber:#ffb000;--grid:#0a2a6a;--ink:#06091a}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Courier New",ui-monospace,monospace;color:#cfe0ff}
+  canvas{display:block;width:100vw;height:100vh}
+  #ui{position:fixed;inset:0;pointer-events:none}
+  .panel{pointer-events:auto;position:absolute;background:linear-gradient(#0a1440e8,#040a22f0);border:1px solid #2f6bff;box-shadow:0 0 18px #1b4fd866, inset 0 0 0 1px #000;padding:10px 12px}
+  #head{top:12px;left:12px;width:330px}
+  #head h1{margin:0;font-size:17px;letter-spacing:.18em;color:var(--amber);text-shadow:0 0 8px #ff8a00}
+  #head h2{margin:4px 0 0;font-size:11px;letter-spacing:.22em;color:#8fb0ff;font-weight:normal}
+  #cams{top:96px;left:12px;width:330px}
+  #mech{top:12px;right:12px;width:270px}
+  #paint{bottom:12px;right:12px;width:270px}
+  .label{font-size:10px;letter-spacing:.2em;color:#6f90e8;margin:2px 0 6px}
+  button{pointer-events:auto;font:inherit;font-size:12px;color:#d8e6ff;background:#0b1d5c;border:1px solid #2f6bff;padding:6px 8px;margin:2px 0;cursor:pointer;width:100%;text-align:left;letter-spacing:.06em}
+  button:hover{background:#143090;color:#fff}
+  button.on{background:var(--amber);color:#1a0d00;border-color:#ffd27a;box-shadow:0 0 10px #ffb00088}
+  .swatches{display:flex;flex-wrap:wrap;gap:5px}
+  .sw{width:36px;height:22px;border:1px solid #5a7cd8;cursor:pointer;pointer-events:auto}
+  .sw.on{outline:2px solid var(--amber);outline-offset:1px}
+  .swname{font-size:11px;color:var(--amber);min-height:14px;margin-top:4px}
+  #card{left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,60vw);text-align:center;transition:opacity .4s}
+  #card .big{color:var(--amber);font-size:16px;letter-spacing:.08em;text-shadow:0 0 6px #ff8a00}
+  #card .small{font-size:12px;color:#a9c0ff;margin-top:4px}
+  .hot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid var(--amber);background:#ffb00033;box-shadow:0 0 12px #ffb000;pointer-events:auto;cursor:pointer;animation:pulse 1.6s infinite}
+  .hot span{position:absolute;left:26px;top:2px;white-space:nowrap;font-size:11px;color:#ffd27a;text-shadow:0 0 4px #000;opacity:0;transition:opacity .2s}
+  .hot:hover span{opacity:1}
+  @keyframes pulse{50%{transform:scale(1.25)}}
+  #scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px);mix-blend-mode:multiply}
+  #scan.off{display:none}
+  #tag{position:fixed;left:12px;bottom:12px;font-size:11px;color:#6f90e8;letter-spacing:.15em}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="scan"></div>
+<div id="ui">
+  <div class="panel" id="head"><h1>1984 CORVETTE</h1><h2>THE NEW SPIRIT OF AMERICA &middot; CHEVROLET</h2></div>
+  <div class="panel" id="cams"><div class="label">VIDEO BROCHURE &middot; CAMERA</div></div>
+  <div class="panel" id="mech"><div class="label">MECHANICAL DEMONSTRATION</div></div>
+  <div class="panel" id="paint">
+    <div class="label">1984 FACTORY PAINT</div><div class="swatches" id="paints"></div><div class="swname" id="paintName"></div>
+    <div class="label" style="margin-top:8px">LEATHER TRIM</div><div class="swatches" id="trims"></div><div class="swname" id="trimName"></div>
+    <button id="scanBtn" class="on" style="margin-top:8px">SCANLINES: ON</button>
+  </div>
+  <div class="panel" id="card"><div class="big" id="cardBig"></div><div class="small" id="cardSmall"></div></div>
+</div>
+<div id="tag">A CAR SO ADVANCED, IT COULDN'T BE BUILT UNTIL NOW.</div>
+<script>
+'use strict';
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', {antialias: true});
+if (!gl) document.body.innerHTML = '<p style="color:#fff;padding:20px">This kiosk needs WebGL2.</p>';
+
+// ======================= math =======================
+const V = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  scale: (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+};
+const M4 = {
+  id: () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+  mul(a, b) { const r = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; },
+  trs(p, r, s = 1) { // translate * Rz * Ry * Rx * scale
+    const [x, y, z] = r, cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
+    const m = [cz * cy, sz * cy, -sy, 0, cz * sy * sx - sz * cx, sz * sy * sx + cz * cx, cy * sx, 0, cz * sy * cx + sz * sx, sz * sy * cx - cz * sx, cy * cx, 0, p[0], p[1], p[2], 1];
+    for (let i = 0; i < 12; i++) if (i % 4 !== 3) m[i] *= s;
+    return m;
+  },
+  persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; },
+  ortho(l, r, b, t, n, f) { return [2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1]; },
+  look(e, c, u) { const z = V.norm(V.sub(e, c)), x = V.norm(V.cross(u, z)), y = V.cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -V.dot(x, e), -V.dot(y, e), -V.dot(z, e), 1]; },
+  apply(m, p) { const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w, (m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]) / w, w]; }
+};
+
+// ======================= geometry builders =======================
+class Geo {
+  constructor() { this.p = []; this.n = []; this.uv = []; this.i = []; }
+  vert(p, n, uv = [0, 0]) { this.p.push(...p); this.n.push(...n); this.uv.push(...uv); return this.p.length / 3 - 1; }
+  tri(a, b, c) { this.i.push(a, b, c); }
+  merge(o, m) {
+    const base = this.p.length / 3;
+    for (let k = 0; k < o.p.length; k += 3) {
+      let p = [o.p[k], o.p[k + 1], o.p[k + 2]], n = [o.n[k], o.n[k + 1], o.n[k + 2]];
+      if (m) { p = M4.apply(m, p).slice(0, 3); n = V.norm([m[0] * n[0] + m[4] * n[1] + m[8] * n[2], m[1] * n[0] + m[5] * n[1] + m[9] * n[2], m[2] * n[0] + m[6] * n[1] + m[10] * n[2]]); }
+      this.p.push(...p); this.n.push(...n);
+    }
+    this.uv.push(...o.uv); for (const x of o.i) this.i.push(x + base);
+    return this;
+  }
+  smooth() { // recompute normals from faces (for lofts)
+    const n = new Array(this.p.length).fill(0);
+    for (let k = 0; k < this.i.length; k += 3) {
+      const [a, b, c] = [this.i[k], this.i[k + 1], this.i[k + 2]];
+      const pa = this.p.slice(a * 3, a * 3 + 3), pb = this.p.slice(b * 3, b * 3 + 3), pc = this.p.slice(c * 3, c * 3 + 3);
+      const f = V.cross(V.sub(pb, pa), V.sub(pc, pa));
+      for (const v of [a, b, c]) for (let j = 0; j < 3; j++) n[v * 3 + j] += f[j];
+    }
+    for (let k = 0; k < n.length; k += 3) { const v = V.norm([n[k], n[k + 1], n[k + 2]]); n[k] = v[0]; n[k + 1] = v[1]; n[k + 2] = v[2]; }
+    this.n = n; return this;
+  }
+}
+function box(w, h, d, c = [0, 0, 0]) {
+  const g = new Geo(), hw = w / 2, hh = h / 2, hd = d / 2;
+  const faces = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [0, 0, -1], [1, 0, 0]], [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+  for (const [n, u, v] of faces) {
+    const s = [hw, hh, hd], q = [];
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const p = [0, 1, 2].map(i => c[i] + n[i] * s[i] + u[i] * a * s[i] + v[i] * b * s[i]);
+      q.push(g.vert(p, n, [(a + 1) / 2, (b + 1) / 2]));
+    }
+    const cr = V.cross(u, v), flip = V.dot(cr, n) < 0;
+    flip ? (g.tri(q[0], q[2], q[1]), g.tri(q[0], q[3], q[2])) : (g.tri(q[0], q[1], q[2]), g.tri(q[0], q[2], q[3]));
+  }
+  return g;
+}
+// lathe around the local Y axis; profile = [[r, y], ...]
+function lathe(profile, segs = 32, a0 = 0, a1 = Math.PI * 2) {
+  const g = new Geo();
+  for (let s = 0; s <= segs; s++) {
+    const a = a0 + (a1 - a0) * s / segs, ca = Math.cos(a), sa = Math.sin(a);
+    profile.forEach(([r, y], k) => g.vert([r * ca, y, r * sa], [ca, 0, sa], [s / segs, k / (profile.length - 1)]));
+  }
+  const n = profile.length;
+  for (let s = 0; s < segs; s++) for (let k = 0; k < n - 1; k++) { const a = s * n + k, b = a + n; g.tri(a, a + 1, b); g.tri(b, a + 1, b + 1); }
+  return g.smooth();
+}
+const cyl = (r, len, segs = 20) => lathe([[0, -len / 2], [r, -len / 2], [r, -len / 2], [r, len / 2], [r, len / 2], [0, len / 2]], segs);
+// tube along a path of points
+function tube(path, r, segs = 8, closed = false) {
+  const g = new Geo(), n = path.length;
+  for (let k = 0; k < n; k++) {
+    const a = path[closed ? (k - 1 + n) % n : Math.max(0, k - 1)], b = path[closed ? (k + 1) % n : Math.min(n - 1, k + 1)];
+    const t = V.norm(V.sub(b, a)); let up = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const x = V.norm(V.cross(t, up)), y = V.cross(x, t);
+    for (let s = 0; s <= segs; s++) { const an = s / segs * Math.PI * 2, d = V.add(V.scale(x, Math.cos(an)), V.scale(y, Math.sin(an))); g.vert(V.add(path[k], V.scale(d, r)), d, [s / segs, k / n]); }
+  }
+  const m = closed ? n : n - 1;
+  for (let k = 0; k < m; k++) for (let s = 0; s < segs; s++) { const a = k * (segs + 1) + s, b = ((k + 1) % n) * (segs + 1) + s; g.tri(a, b, a + 1); g.tri(a + 1, b, b + 1); }
+  return g;
+}
+// extrude a 2D shape (x,y) along z by depth, with caps
+function extrude(shape, depth) {
+  const g = new Geo(), n = shape.length;
+  for (const z of [-depth / 2, depth / 2]) {
+    const c = shape.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]);
+    const ci = g.vert([c[0], c[1], z], [0, 0, Math.sign(z)]);
+    const idx = shape.map(p => g.vert([p[0], p[1], z], [0, 0, Math.sign(z)]));
+    for (let k = 0; k < n; k++) z > 0 ? g.tri(ci, idx[k], idx[(k + 1) % n]) : g.tri(ci, idx[(k + 1) % n], idx[k]);
+  }
+  for (let k = 0; k < n; k++) {
+    const a = shape[k], b = shape[(k + 1) % n], nn = V.norm([b[1] - a[1], -(b[0] - a[0]), 0]);
+    const q = [[a, -1], [b, -1], [b, 1], [a, 1]].map(([p, s]) => g.vert([p[0], p[1], s * depth / 2], nn));
+    g.tri(q[0], q[2], q[1]); g.tri(q[0], q[3], q[2]);
+  }
+  return g;
+}
+// loft along X: each station gives a closed cross-section [[z, y], ...] of equal length
+function loft(stations, closeEnds = true) {
+  const g = new Geo(), m = stations[0].pts.length;
+  stations.forEach((st, k) => st.pts.forEach(([z, y], j) => g.vert([st.x, y, z], [0, 1, 0], [j / m, k / (stations.length - 1)])));
+  for (let k = 0; k < stations.length - 1; k++) for (let j = 0; j < m; j++) {
+    const a = k * m + j, b = k * m + (j + 1) % m, c = a + m, d = b + m; g.tri(a, c, b); g.tri(b, c, d);
+  }
+  if (closeEnds) for (const k of [0, stations.length - 1]) {
+    const st = stations[k], c = st.pts.reduce((s, p) => [s[0] + p[0] / m, s[1] + p[1] / m], [0, 0]);
+    const ci = g.vert([st.x, c[1], c[0]], [k ? 1 : -1, 0, 0]);
+    for (let j = 0; j < m; j++) k ? g.tri(ci, k * m + j, k * m + (j + 1) % m) : g.tri(ci, (j + 1) % m, j);
+  }
+  return g.smooth();
+}
+// rounded cross-section between y0..y1 with half width w; crown lifts the top centre
+function section(w, y0, y1, crown = 0, n = 28, pow = 5) {
+  const pts = [], cy = (y0 + y1) / 2, hh = Math.max(0.004, (y1 - y0) / 2);
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    const z = w * Math.sign(c) * Math.pow(Math.abs(c), 2 / pow), y = hh * Math.sign(s) * Math.pow(Math.abs(s), 2 / pow);
+    pts.push([z, cy + y + (s > 0 ? crown * (1 - (z / w) ** 2) * s : 0)]);
+  }
+  return pts;
+}
+
+// ======================= GPU upload / scene graph =======================
+function upload(geo) {
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  [[geo.p, 3, 0], [geo.n, 3, 1], [geo.uv, 2, 2]].forEach(([d, size, loc]) => {
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  });
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(geo.i), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao, count: geo.i.length};
+}
+class Node {
+  constructor(name, pos = [0, 0, 0], rot = [0, 0, 0]) { this.name = name; this.pos = pos; this.rot = rot; this.kids = []; this.meshes = []; this.world = M4.id(); this.visible = true; }
+  add(n) { this.kids.push(n); return n; }
+  mesh(geo, mat) { this.meshes.push({gpu: upload(geo), mat}); return this; }
+  update(parent) { this.world = M4.mul(parent, M4.trs(this.pos, this.rot)); for (const k of this.kids) k.update(this.world); }
+  each(fn) { if (!this.visible) return; fn(this); for (const k of this.kids) k.each(fn); }
+}
+
+// ======================= materials =======================
+const MAT = {
+  paint: {color: [0.62, 0.03, 0.03], metal: 0.0, rough: 0.35, coat: 1, flake: 0},
+  black: {color: [0.02, 0.02, 0.022], metal: 0, rough: 0.6},
+  rubber: {color: [0.015, 0.015, 0.015], metal: 0, rough: 0.85},
+  chrome: {color: [0.95, 0.95, 0.97], metal: 1, rough: 0.06},
+  alloy: {color: [0.78, 0.79, 0.8], metal: 1, rough: 0.28},
+  castAl: {color: [0.6, 0.6, 0.6], metal: 0.9, rough: 0.45},
+  engine: {color: [0.05, 0.08, 0.25], metal: 0.3, rough: 0.5},
+  glass: {color: [0.04, 0.05, 0.06], metal: 0, rough: 0.02, alpha: 0.35, coat: 1},
+  lamp: {color: [0.9, 0.9, 0.85], metal: 0.2, rough: 0.1, emissive: [0, 0, 0]},
+  tail: {color: [0.5, 0.02, 0.02], metal: 0, rough: 0.15, emissive: [0.25, 0.0, 0.0], coat: 1},
+  amber: {color: [0.8, 0.35, 0.02], metal: 0, rough: 0.2, emissive: [0.15, 0.06, 0]},
+  leather: {color: [0.12, 0.12, 0.13], metal: 0, rough: 0.55},
+  carpet: {color: [0.05, 0.05, 0.055], metal: 0, rough: 0.95},
+  floor: {color: [0.11, 0.115, 0.13], metal: 0, rough: 0.25, coat: 1},
+  wall: {color: [0.02, 0.03, 0.07], metal: 0, rough: 0.9},
+  hose: {color: [0.03, 0.03, 0.03], metal: 0.2, rough: 0.5},
+  radiator: {color: [0.08, 0.08, 0.08], metal: 0.6, rough: 0.5},
+  fiberglass: {color: [0.85, 0.8, 0.6], metal: 0, rough: 0.6},
+  lcd: {color: [0.02, 0.02, 0.02], metal: 0, rough: 0.2, tex: 'lcd', emissiveTex: true},
+  tire: {color: [0.03, 0.03, 0.03], metal: 0, rough: 0.8, tex: 'tire'},
+  badge: {color: [0.7, 0.7, 0.72], metal: 0, rough: 0.3, tex: 'badge', alpha: 1, coat: 1},
+  puff: {color: [0.3, 0.3, 0.32], metal: 0, rough: 1, alpha: 0.0}
+};
+
+// ======================= canvas textures =======================
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h);
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  return {t, c, x};
+}
+const TEX = {};
+TEX.tire = canvasTex(1024, 64, (x, w, h) => {
+  x.fillStyle = '#080808'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < w; i += 8) { x.fillStyle = (i / 8) % 2 ? '#141414' : '#050505'; x.beginPath(); x.moveTo(i, 22); x.lineTo(i + 10, 32); x.lineTo(i, 42); x.lineTo(i + 4, 32); x.fill(); } // gatorback tread band
+  x.fillStyle = '#9a9a9a'; x.font = 'bold 13px Arial'; x.textBaseline = 'middle';
+  for (const off of [0, w / 2]) { x.fillText('GOODYEAR  EAGLE  VR50', off + 30, 8); x.fillText('P255/50VR16', off + 300, 8); x.fillText('GOODYEAR  EAGLE  VR50', off + 30, h - 8); }
+});
+TEX.badge = canvasTex(512, 64, (x, w, h) => {
+  x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#d8d8dc'; x.font = 'bold 44px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.save(); x.scale(1.6, 1); x.fillText('C O R V E T T E', w / 2 / 1.6, h / 2 + 2); x.restore();
+});
+TEX.lcd = canvasTex(512, 256, () => {});
+function drawLCD(rpm, mph, running) {
+  const {x, c} = TEX.lcd, w = c.width, h = c.height;
+  x.fillStyle = '#030805'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#123'; x.lineWidth = 2; x.strokeRect(4, 4, w - 8, h - 8);
+  // tachometer: curved bar graph, green -> orange -> red
+  const segs = 40, lit = running ? Math.round(rpm / 6000 * segs) : 0;
+  for (let i = 0; i < segs; i++) {
+    const t = i / segs, px = 30 + t * 450, py = 150 - Math.sin(t * Math.PI * 0.85) * 95 - t * 20;
+    x.fillStyle = i < lit ? (t < 0.66 ? '#38ff6a' : t < 0.83 ? '#ffb000' : '#ff3020') : '#0b1a10';
+    x.fillRect(px, py, 9, 28 + t * 10);
+  }
+  x.fillStyle = '#2a7a40'; x.font = '14px monospace';
+  for (let k = 0; k <= 6; k++) x.fillText(k, 30 + k / 6 * 445, 200);
+  x.fillText('RPM x1000', 360, 225);
+  x.fillStyle = running ? '#38ff6a' : '#0f2a18'; x.font = 'bold 64px monospace'; x.textAlign = 'right';
+  x.fillText(String(Math.round(mph)).padStart(2, '0'), 200, 120); x.textAlign = 'left';
+  x.font = '16px monospace'; x.fillText('MPH', 205, 118);
+  x.fillStyle = running ? '#ffb000' : '#2a1c05'; x.font = '15px monospace';
+  x.fillText('FUEL ' + '|'.repeat(running ? 9 : 0), 24, 228);
+  x.fillText(`OIL ${running ? Math.round(20 + rpm / 120) : '--'} PSI`, 150, 228);
+  x.fillText(`COOL ${running ? 195 : '---'}F`, 270, 228);
+  gl.bindTexture(gl.TEXTURE_2D, TEX.lcd.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+}
+
+// ======================= the car =======================
+const root = new Node('root');
+const car = root.add(new Node('car'));
+const L2 = 2.24, WHEEL_R = 0.33, WX = 1.22, WZ = 0.78, ARCH = 0.37;
+const halfW = x => 0.9 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x) / (L2 + 0.02), 6)), 1 / 6);
+const arch = x => { const d = Math.min(Math.abs(x - WX), Math.abs(x + WX)); return d < ARCH ? WHEEL_R + Math.sqrt(ARCH * ARCH - d * d) : 0; };
+const sills = x => 0.18 + 0.14 * Math.max(0, Math.abs(x) - 1.85) / 0.4;
+const hoodTop = x => 0.56 + 0.27 * (1 - Math.pow(Math.max(0, (x - 0.6) / 1.66), 1.6));
+const deckTop = x => 0.9 + 0.04 * Math.sin(Math.min(1, (-x - 0.4) / 1.8) * Math.PI) - 0.05 * Math.max(0, (-x - 1.9) / 0.34);
+const BELT = 0.5;
+
+// lower tub (everything below the rubber beltline), wheel arches cut by raising the floor line
+function lowerTub() {
+  const st = [];
+  for (let k = 0; k <= 60; k++) { const x = -L2 + 2 * L2 * k / 60; const lo = Math.max(sills(x), arch(x)); st.push({x, pts: section(halfW(x), Math.min(lo, BELT - 0.02), BELT, 0, 28, 6)}); }
+  return loft(st);
+}
+car.mesh(lowerTub(), MAT.paint);
+// beltline rubber molding (wraps the car, broken at the arches)
+function molding() {
+  const g = new Geo();
+  const runs = [[-L2, -WX - ARCH], [-WX + ARCH, WX - ARCH], [WX + ARCH, L2]];
+  for (const [a, b] of runs) {
+    const st = [];
+    for (let k = 0; k <= 12; k++) { const x = a + (b - a) * k / 12; st.push({x, pts: section(halfW(x) + 0.018, 0.44, 0.52, 0, 24, 8)}); }
+    g.merge(loft(st));
+  }
+  return g;
+}
+car.mesh(molding(), MAT.rubber);
+// rear upper body and deck
+(() => {
+  const st = [];
+  for (let k = 0; k <= 30; k++) { const x = -L2 + 0.02 + (-0.45 + L2 - 0.02) * k / 30; const lo = Math.max(BELT - 0.03, arch(x)); st.push({x, pts: section(halfW(x) - 0.01, Math.min(lo, deckTop(x) - 0.02), deckTop(x), 0.03, 28, 5)}); }
+  car.mesh(loft(st), MAT.paint);
+})();
+// rear fascia: four round tail lights, CORVETTE lettering, quad exhaust
+(() => {
+  const g = new Geo(), rim = new Geo();
+  for (const z of [-0.64, -0.36, 0.36, 0.64]) {
+    const lamp = lathe([[0, 0], [0.085, 0], [0.085, 0.015]], 24); g.merge(lamp, M4.trs([-L2 - 0.005, 0.66, z], [0, 0, Math.PI / 2]));
+    rim.merge(lathe([[0.085, -0.02], [0.095, 0.0], [0.095, 0.02]], 24), M4.trs([-L2 - 0.005, 0.66, z], [0, 0, Math.PI / 2]));
+  }
+  car.mesh(g, MAT.tail); car.mesh(rim, MAT.black);
+  const badge = new Geo();
+  [[-0.5, -0.06], [0.5, -0.06], [0.5, 0.06], [-0.5, 0.06]].forEach(([z, y], k) => badge.vert([-L2 - 0.02, 0.555 + y, z], [-1, 0, 0], [[1, 0], [0, 0], [0, 1], [1, 1]][k]));
+  badge.tri(0, 2, 1); badge.tri(0, 3, 2);
+  car.mesh(badge, MAT.badge);
+  const ex = new Geo();
+  for (const z of [-0.5, -0.4, 0.4, 0.5]) ex.merge(cyl(0.035, 0.16, 16), M4.trs([-L2 - 0.02, 0.27, z], [0, 0, Math.PI / 2]));
+  car.mesh(ex, MAT.chrome);
+})();
+// front fascia: recessed turn signal / fog lamps
+(() => {
+  const g = new Geo();
+  for (const z of [-0.5, 0.5]) g.merge(box(0.03, 0.06, 0.32, [L2 - 0.02, 0.38, z]));
+  car.mesh(g, MAT.amber);
+  const grille = new Geo(); for (let k = 0; k < 5; k++) grille.merge(box(0.02, 0.012, 0.6, [L2 + 0.0, 0.27 + k * 0.025, 0]));
+  car.mesh(grille, MAT.black);
+})();
+
+// ---- front clamshell hood (hinged at the nose, tilts forward) ----
+const hoodPivot = car.add(new Node('hoodPivot', [L2 - 0.02, BELT, 0]));
+(() => {
+  const st = [];
+  for (let k = 0; k <= 34; k++) {
+    const x = 0.55 + (L2 - 0.03 - 0.55) * k / 34, lo = Math.max(BELT - 0.02, arch(x)), top = hoodTop(x);
+    st.push({x: x - (L2 - 0.02), pts: section(halfW(x), Math.min(lo, top - 0.02), top, 0.025, 30, 5).map(([z, y]) => [z, y - BELT])});
+  }
+  hoodPivot.mesh(loft(st), MAT.paint);
+  // side fender gills behind the front wheels
+  const gills = new Geo();
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) gills.merge(box(0.04, 0.012, 0.01, [0.78 + 0.0 - (L2 - 0.02) - k * 0.0, 0.62 - BELT + k * 0.03, s * (halfW(0.78) + 0.002)]));
+  hoodPivot.mesh(gills, MAT.black);
+})();
+// pop-up headlights ride on the clamshell
+const headlightPivots = [];
+for (const z of [-0.56, 0.56]) {
+  const x = 1.78, piv = hoodPivot.add(new Node('headlightPivot', [x + 0.15 - (L2 - 0.02), hoodTop(x) - BELT - 0.005, z]));
+  const door = box(0.3, 0.02, 0.36, [-0.15, -0.01, 0]);
+  piv.mesh(door, MAT.paint);
+  const housing = box(0.03, 0.14, 0.34, [-0.29, -0.08, 0]); piv.mesh(housing, MAT.black);
+  const lens = new Geo(); for (const dz of [-0.08, 0.08]) lens.merge(box(0.012, 0.1, 0.14, [-0.305, -0.08, dz])); piv.mesh(lens, MAT.lamp);
+  headlightPivots.push(piv);
+}
+
+// ---- doors ----
+const doorLeftPivot = car.add(new Node('doorLeftPivot', [0.5, 0, 0]));
+const doorRightPivot = car.add(new Node('doorRightPivot', [0.5, 0, 0]));
+function buildDoor(piv, side) {
+  const z = side * 0.885;
+  const panel = extrude([[0, 0.3], [0, 0.9], [-0.96, 0.9], [-0.96, 0.32]], 0.05);
+  piv.mesh(new Geo().merge(panel, M4.trs([0, 0, z], [0, 0, 0])), MAT.paint);
+  piv.mesh(box(0.96, 0.03, 0.06, [-0.48, 0.48, z + side * 0.01]), MAT.rubber);
+  const glass = new Geo(); const gz = side * 0.79;
+  [[0, 0.9], [-0.42, 1.16], [-0.96, 1.16], [-0.96, 0.9]].forEach(([x, y]) => glass.vert([x, y, gz], [0, 0, side]));
+  glass.tri(0, 1, 2); glass.tri(0, 2, 3); glass.tri(0, 2, 1); glass.tri(0, 3, 2);
+  piv.mesh(glass, MAT.glass);
+  piv.mesh(box(0.84, 0.4, 0.02, [-0.5, 0.62, side * 0.855]), MAT.leather); // door trim panel
+  piv.mesh(box(0.08, 0.02, 0.02, [-0.75, 0.82, side * 0.915]), MAT.chrome); // handle
+}
+buildDoor(doorLeftPivot, 1); buildDoor(doorRightPivot, -1);
+// sill plates revealed by open doors
+car.mesh(new Geo().merge(box(0.9, 0.012, 0.1, [0.02, BELT + 0.005, 0.8])).merge(box(0.9, 0.012, 0.1, [0.02, BELT + 0.005, -0.8])), MAT.chrome);
+
+// ---- greenhouse: windshield, B-pillar hoop, targa roof, rear glass hatch ----
+(() => {
+  const ws = new Geo(); const rows = 6;
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows, x = 0.55 - 0.82 * t, y = 0.86 + 0.31 * t - 0.03 * Math.sin(t * Math.PI), w = 0.74 - 0.12 * t;
+    for (let c = 0; c <= 8; c++) { const u = c / 8 * 2 - 1; ws.vert([x - 0.04 * u * u, y - 0.02 * u * u, u * w], [0.4, 1, 0]); }
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < 8; c++) { const a = r * 9 + c; ws.tri(a, a + 9, a + 1); ws.tri(a + 1, a + 9, a + 10); ws.tri(a, a + 1, a + 9); ws.tri(a + 1, a + 10, a + 9); }
+  car.mesh(ws.smooth(), MAT.glass);
+  car.mesh(tube([[0.55, 0.86, 0.75], [0.15, 1.02, 0.7], [-0.27, 1.17, 0.62]], 0.025), MAT.black);
+  car.mesh(tube([[0.55, 0.86, -0.75], [0.15, 1.02, -0.7], [-0.27, 1.17, -0.62]], 0.025), MAT.black);
+  // B-pillar hoop (body coloured)
+  const hoop = [];
+  for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI; hoop.push([-0.9, 0.88 + Math.sin(a) * 0.3, Math.cos(a) * 0.8 * (1 - 0.1 * Math.sin(a))]); }
+  const hg = new Geo(); hoop.forEach(p => { hg.merge(box(0.12, 0.07, 0.07, p)); });
+  car.mesh(hg, MAT.paint);
+  car.mesh(box(0.7, 0.02, 1.24, [-0.6, 1.165, 0]), MAT.black); // roof rails
+})();
+const targaPanel = car.add(new Node('targaPanel', [-0.58, 1.19, 0]));
+targaPanel.mesh(loft([0, 1, 2, 3, 4].map(k => ({x: -0.32 + k * 0.16, pts: section(0.64, -0.02, 0.012, 0.02, 20, 6)}))), MAT.paint);
+const hatchPivot = car.add(new Node('hatchPivot', [-0.95, 1.17, 0]));
+(() => {
+  const st = [];
+  for (let k = 0; k <= 14; k++) {
+    const t = k / 14, x = -0.95 - 1.15 * t, y = 1.17 - 0.24 * t * t - 0.02 * t, w = 0.64 + 0.12 * t;
+    const pts = [];
+    for (let j = 0; j <= 16; j++) { const u = j / 16 * 2 - 1; pts.push([u * w, y - 0.08 * u * u * (0.6 + t)]); }
+    for (let j = 15; j >= 1; j--) { const u = j / 16 * 2 - 1; pts.push([u * w, y - 0.08 * u * u * (0.6 + t) - 0.006]); }
+    st.push({x: x + 0.95, pts: pts.map(([z, yy]) => [z, yy - 1.17])});
+  }
+  hatchPivot.mesh(loft(st, false), MAT.glass);
+  hatchPivot.mesh(tube([[0, 0, 0.66], [-1.15, -0.27, 0.78], [-1.15, -0.27, -0.78], [0, 0, -0.66]], 0.018, 6), MAT.black);
+})();
+// gas struts for the hatch (drawn between body and hatch each frame)
+const struts = [car.add(new Node('strutL')), car.add(new Node('strutR'))];
+struts.forEach(s => s.mesh(cyl(0.012, 1, 8), MAT.chrome));
+// rear cargo bay carpet
+car.mesh(box(1.1, 0.02, 1.3, [-1.5, 0.62, 0]), MAT.carpet);
+
+// ---- wheels: Z51 16-inch directional "turbine" alloys with Gatorback tires ----
+function wheel(side) {
+  const n = new Node('wheel');
+  const tire = lathe([[0.22, -0.125], [0.29, -0.13], [0.325, -0.11], [0.33, -0.06], [0.33, 0.06], [0.325, 0.11], [0.29, 0.13], [0.22, 0.125]], 48);
+  n.mesh(new Geo().merge(tire, M4.trs([0, 0, 0], [Math.PI / 2, 0, 0])), MAT.tire);
+  const face = lathe([[0.0, 0.11], [0.05, 0.115], [0.2, 0.115], [0.222, 0.1], [0.222, -0.1]], 40);
+  n.mesh(new Geo().merge(face, M4.trs([0, 0, 0], [side * Math.PI / 2, 0, 0])), MAT.alloy);
+  const fins = new Geo();
+  for (let k = 0; k < 12; k++) { // directional turbine slots
+    const a = k / 12 * Math.PI * 2;
+    fins.merge(box(0.11, 0.018, 0.02, [0, 0, 0]), M4.mul(M4.trs([0, 0, side * 0.12], [0, 0, a]), M4.trs([0.13, 0, 0], [0.5 * side, 0, 0.35 * side])));
+  }
+  n.mesh(fins, MAT.black);
+  n.mesh(new Geo().merge(cyl(0.045, 0.04, 16), M4.trs([0, 0, side * 0.125], [Math.PI / 2, 0, 0])), MAT.chrome);
+  // brake rotor behind
+  n.mesh(new Geo().merge(cyl(0.16, 0.02, 24), M4.trs([0, 0, -side * 0.05], [Math.PI / 2, 0, 0])), MAT.castAl);
+  return n;
+}
+const wheels = [];
+for (const x of [WX, -WX]) for (const s of [1, -1]) { const w = car.add(wheel(s)); w.pos = [x, WHEEL_R, s * WZ]; wheels.push(w); }
+
+// ---- engine bay: L83 Cross-Fire Injection 350 V8 and C4 suspension ----
+const engine = car.add(new Node('engine', [1.2, 0.0, 0]));
+(() => {
+  engine.mesh(box(0.62, 0.32, 0.42, [0, 0.4, 0]), MAT.engine);
+  for (const s of [-1, 1]) { // cylinder banks and finned aluminium valve covers
+    const vc = new Node('vc', [0, 0.6, s * 0.21], [s * 0.45, 0, 0]); engine.add(vc);
+    vc.mesh(box(0.58, 0.07, 0.16), MAT.castAl);
+    const fins = new Geo(); for (let k = 0; k < 9; k++) fins.merge(box(0.012, 0.025, 0.15, [-0.26 + k * 0.065, 0.045, 0])); vc.mesh(fins, MAT.castAl);
+    for (let k = 0; k < 4; k++) engine.mesh(tube([[-0.22 + k * 0.15, 0.45, s * 0.25], [-0.22 + k * 0.15, 0.32, s * 0.36], [-0.22 + k * 0.15 - 0.05, 0.22, s * 0.38]], 0.018, 6), MAT.castAl); // headers
+  }
+  // Cross-Fire air cleaner: wide rectangular housing, chrome lid, twin snorkels
+  engine.mesh(box(0.52, 0.09, 0.44, [0, 0.72, 0]), MAT.black);
+  engine.mesh(box(0.5, 0.015, 0.42, [0, 0.77, 0]), MAT.chrome);
+  const sn = new Geo(); for (const s of [-1, 1]) sn.merge(cyl(0.045, 0.22, 14), M4.trs([0.3, 0.72, s * 0.12], [0, 0, Math.PI / 2])); engine.mesh(sn, MAT.black);
+  engine.mesh(new Geo().merge(lathe([[0, 0], [0.05, 0], [0.05, 0.01], [0, 0.02]], 16), M4.trs([0, 0.778, 0], [0, 0, 0])), MAT.chrome);
+  // serpentine drive: pulleys, alternator, A/C compressor
+  const pulleys = [[0.34, 0.45, 0, 0.08], [0.34, 0.62, 0.15, 0.045], [0.34, 0.6, -0.17, 0.05], [0.34, 0.32, 0.18, 0.06], [0.34, 0.36, -0.18, 0.055]];
+  const pg = new Geo(); pulleys.forEach(([x, y, z, r]) => pg.merge(cyl(r, 0.04, 20), M4.trs([x, y, z], [0, 0, Math.PI / 2]))); engine.mesh(pg, MAT.castAl);
+  const belt = pulleys.map(([x, y, z, r]) => [x + 0.02, y + Math.sign(y - 0.47) * r * 0.7, z + Math.sign(z) * r * 0.7]);
+  engine.mesh(tube([belt[0], belt[4], belt[2], belt[1], belt[3]], 0.008, 5, true), MAT.rubber);
+  engine.mesh(new Geo().merge(cyl(0.065, 0.12, 16), M4.trs([0.22, 0.62, 0.22], [0, 0, Math.PI / 2])), MAT.castAl);
+  engine.mesh(new Geo().merge(cyl(0.07, 0.14, 16), M4.trs([0.2, 0.33, -0.25], [0, 0, Math.PI / 2])), MAT.black);
+  // radiator, shroud and hoses
+  engine.mesh(box(0.06, 0.32, 0.8, [0.78, 0.42, 0]), MAT.radiator);
+  engine.mesh(box(0.1, 0.36, 0.84, [0.71, 0.42, 0]), MAT.black);
+  engine.mesh(tube([[0.3, 0.62, 0.05], [0.5, 0.6, 0.1], [0.7, 0.55, 0.12]], 0.022, 8), MAT.hose);
+  engine.mesh(tube([[0.3, 0.3, -0.05], [0.5, 0.28, -0.12], [0.7, 0.3, -0.15]], 0.022, 8), MAT.hose);
+  engine.mesh(new Geo().merge(cyl(0.05, 0.12, 12), M4.trs([-0.55, 0.62, 0.42], [0, 0, Math.PI / 2])), MAT.castAl); // master cylinder
+  // forged aluminium upper control arms and transverse fiberglass mono-leaf spring
+  for (const s of [-1, 1]) { engine.mesh(tube([[-0.1, 0.55, s * 0.4], [0.02, 0.55, s * 0.62], [0.12, 0.55, s * 0.4]], 0.018, 6), MAT.castAl); engine.mesh(tube([[-0.12, 0.22, s * 0.35], [0.02, 0.22, s * 0.66], [0.14, 0.22, s * 0.35]], 0.02, 6), MAT.black); }
+  const spring = []; for (let k = 0; k <= 16; k++) { const z = -0.7 + 1.4 * k / 16; spring.push([0.05, 0.2 + 0.05 * (z * z), z]); }
+  engine.mesh(tube(spring, 0.02, 6), MAT.fiberglass);
+})();
+
+// ---- cockpit and LCD instrument cluster ----
+const interior = car.add(new Node('interior'));
+const leatherMats = [];
+(() => {
+  interior.mesh(box(1.4, 0.02, 1.5, [-0.2, 0.3, 0]), MAT.carpet);
+  const seatMat = Object.assign({}, MAT.leather); leatherMats.push(seatMat);
+  for (const s of [-1, 1]) {
+    const z = s * 0.38, seat = new Node('seat', [-0.35, 0.33, z]); interior.add(seat);
+    seat.mesh(box(0.5, 0.1, 0.46, [0, 0.05, 0]), seatMat);
+    seat.mesh(new Geo().merge(box(0.5, 0.06, 0.07, [0, 0.12, 0.2])).merge(box(0.5, 0.06, 0.07, [0, 0.12, -0.2])), seatMat);
+    const back = new Node('back', [-0.25, 0.1, 0], [0, 0, -0.3]); seat.add(back);
+    back.mesh(box(0.1, 0.62, 0.44, [0, 0.31, 0]), seatMat);
+    back.mesh(new Geo().merge(box(0.12, 0.55, 0.06, [0.02, 0.3, 0.2])).merge(box(0.12, 0.55, 0.06, [0.02, 0.3, -0.2])), seatMat);
+    const ribs = new Geo(); for (let k = 0; k < 6; k++) ribs.merge(box(0.02, 0.012, 0.34, [0.06, 0.12 + k * 0.08, 0])); back.mesh(ribs, MAT.black);
+  }
+  interior.mesh(box(0.9, 0.18, 0.2, [-0.05, 0.4, 0]), MAT.black); // console
+  interior.mesh(box(0.14, 0.06, 0.16, [0.25, 0.53, 0]), MAT.black); // Delco-Bose head unit
+  interior.mesh(box(0.1, 0.012, 0.14, [0.18, 0.565, 0]), MAT.chrome);
+  interior.mesh(tube([[-0.05, 0.5, 0], [-0.03, 0.62, 0]], 0.008, 6), MAT.chrome); // 4+3 shifter
+  interior.mesh(new Geo().merge(lathe([[0, -0.03], [0.03, -0.02], [0.03, 0.02], [0, 0.03]], 12), M4.trs([-0.03, 0.64, 0], [0, 0, 0])), MAT.black);
+  interior.mesh(box(0.5, 0.2, 1.5, [0.42, 0.72, 0]), MAT.black); // dash
+  const sw = []; for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2; sw.push([0, Math.sin(a) * 0.18, Math.cos(a) * 0.18]); }
+  const wheelNode = new Node('steering', [0.1, 0.8, 0.38], [0, 0, -0.45]); interior.add(wheelNode);
+  wheelNode.mesh(tube(sw, 0.018, 8, true), MAT.leather);
+  wheelNode.mesh(new Geo().merge(box(0.02, 0.03, 0.34, [0, 0, 0])), MAT.black); // two-spoke
+  wheelNode.mesh(new Geo().merge(cyl(0.045, 0.05, 16), M4.trs([0.02, 0, 0], [0, 0, Math.PI / 2])), MAT.black);
+  interior.mesh(tube([[0.1, 0.8, 0.38], [0.35, 0.72, 0.38]], 0.025, 8), MAT.black);
+  // binnacle and LCD
+  interior.mesh(box(0.18, 0.16, 0.5, [0.32, 0.86, 0.38]), MAT.black);
+  const lcd = new Geo();
+  [[0.225, 0.8, 0.6], [0.225, 0.8, 0.16], [0.225, 0.93, 0.16], [0.225, 0.93, 0.6]].forEach((p, k) => lcd.vert(p, [-1, 0, 0], [[0, 1], [1, 1], [1, 0], [0, 0]][k]));
+  lcd.tri(0, 2, 1); lcd.tri(0, 3, 2); lcd.tri(0, 1, 2); lcd.tri(0, 2, 3);
+  interior.mesh(lcd, MAT.lcd);
+})();
+
+// headlight beam cones (additive), exhaust puffs
+const beams = headlightPivots.map(p => { const n = p.add(new Node('beam', [-0.31, -0.08, 0], [0, 0, 0])); n.visible = false; return n; });
+const beamGeo = (() => { const g = new Geo(); const segs = 24, len = 6, r = 1.1; g.vert([0, 0, 0], [1, 0, 0], [0, 0]); for (let s = 0; s <= segs; s++) { const a = s / segs * Math.PI * 2; g.vert([len, Math.sin(a) * r * 0.5, Math.cos(a) * r], [1, 0, 0], [1, 0]); } for (let s = 1; s <= segs; s++) g.tri(0, s, s + 1); return upload(g); })();
+
+// showroom floor and backdrop
+const floorNode = root.add(new Node('floor'));
+(() => {
+  const g = new Geo(), S = 40;
+  [[-S, -S], [S, -S], [S, S], [-S, S]].forEach(([x, z]) => g.vert([x, 0, z], [0, 1, 0], [x / 4, z / 4]));
+  g.tri(0, 2, 1); g.tri(0, 3, 2);
+  floorNode.mesh(g, MAT.floor);
+  const turn = lathe([[0, 0.012], [3.2, 0.012], [3.25, 0.0]], 64); floorNode.mesh(turn, {color: [0.06, 0.07, 0.1], metal: 0.6, rough: 0.25, coat: 1});
+  const ring = new Geo(); ring.merge(lathe([[3.22, 0.014], [3.28, 0.014]], 64)); floorNode.mesh(ring, {color: [0.1, 0.3, 1], metal: 0, rough: 1, emissive: [0.05, 0.2, 0.9]});
+  floorNode.mesh(lathe([[14, 0], [14, 8]], 64), MAT.wall);
+})();
+
+// ======================= shaders =======================
+const VS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV;
+uniform mat4 uModel, uVP, uLightVP; out vec3 vW; out vec3 vN; out vec2 vUV; out vec4 vL;
+void main(){ vec4 w = uModel*vec4(aP,1.0); vW = w.xyz; vN = mat3(uModel)*aN; vUV = aUV; vL = uLightVP*w; gl_Position = uVP*w; }`;
+const FS = `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+in vec3 vW; in vec3 vN; in vec2 vUV; in vec4 vL; out vec4 o;
+uniform vec3 uColor, uEmissive, uCam, uLightDir; uniform float uMetal, uRough, uCoat, uAlpha, uUseTex, uEmTex, uFloor;
+uniform sampler2D uTex; uniform sampler2DShadow uShadow;
+uniform vec3 uSpotPos[2]; uniform vec3 uSpotDir[2]; uniform float uSpotOn;
+// procedural studio environment: dark room, long overhead softboxes, side strips, warm key
+vec3 env(vec3 d){
+  float y = d.y;
+  vec3 c = mix(vec3(0.015,0.018,0.03), vec3(0.04,0.045,0.07), smoothstep(-0.2, 0.6, y));
+  float strips = smoothstep(0.75, 0.82, y) * smoothstep(0.35, 0.3, abs(fract(d.x*1.6+0.5)-0.5));
+  c += vec3(2.4,2.4,2.6) * strips;
+  float side = smoothstep(0.92, 0.96, abs(d.z)) * smoothstep(-0.05, 0.05, y) * smoothstep(0.55, 0.45, y);
+  c += vec3(1.1,1.15,1.3) * side;
+  c += vec3(0.25,0.4,1.2) * smoothstep(0.97, 0.995, -d.x) * smoothstep(-0.1, 0.0, y) * smoothstep(0.35, 0.2, y);
+  c += vec3(0.02,0.04,0.12) * smoothstep(0.0, -0.05, y);
+  return c;
+}
+vec3 envRough(vec3 d, float r){ vec3 a = env(d); vec3 b = mix(vec3(0.05,0.055,0.08), vec3(0.3,0.3,0.34), clamp(d.y*0.5+0.5,0.0,1.0)); return mix(a, b, smoothstep(0.05, 0.6, r)); }
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+void main(){
+  vec3 N = normalize(vN); vec3 V = normalize(uCam - vW);
+  if(dot(N,V) < 0.0) N = -N;
+  vec3 base = uColor; float alpha = uAlpha;
+  vec3 em = uEmissive;
+  if(uUseTex > 0.5){ vec4 t = texture(uTex, vUV); if(uEmTex > 0.5) em += t.rgb*2.2; else base *= t.rgb*1.6 + 0.1; }
+  float rough = uRough;
+  if(uFloor > 0.5){ float tile = step(0.5, fract(vUV.x)) == step(0.5, fract(vUV.y)) ? 1.0 : 0.8; base *= tile; }
+  // shadow (hardware PCF, 3x3)
+  vec3 lp = vL.xyz/vL.w*0.5+0.5; float sh = 0.0;
+  for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) sh += texture(uShadow, vec3(lp.xy + vec2(i,j)/2048.0, lp.z - 0.0015));
+  sh /= 9.0; if(lp.x<0.0||lp.x>1.0||lp.y<0.0||lp.y>1.0) sh = 1.0;
+  vec3 L = normalize(-uLightDir), H = normalize(L+V);
+  float NL = max(dot(N,L),0.0), NH = max(dot(N,H),0.0), NV = max(dot(N,V),1e-3);
+  vec3 F0 = mix(vec3(0.04), base, uMetal);
+  vec3 F = F0 + (1.0-F0)*pow(1.0-NV, 5.0);
+  float a2 = max(rough*rough, 0.002); a2 *= a2;
+  float D = a2 / (3.14159*pow(NH*NH*(a2-1.0)+1.0, 2.0));
+  vec3 spec = F * D * 0.25 * NL * sh * 3.0;
+  vec3 R = reflect(-V, N);
+  vec3 refl = envRough(R, rough) * F;
+  vec3 diff = base * (1.0-uMetal) * (envRough(N, 1.0)*0.9 + NL*sh*vec3(2.2,2.1,2.0)*0.6);
+  // headlight spot lights
+  if(uSpotOn > 0.5) for(int k=0;k<2;k++){
+    vec3 d = vW - uSpotPos[k]; float dist = length(d); d /= dist;
+    float cone = smoothstep(0.86, 0.95, dot(d, uSpotDir[k]));
+    diff += base * cone * max(dot(N, -d), 0.0) * 9.0 / (1.0 + dist*dist) * vec3(1.0,0.95,0.8);
+  }
+  vec3 col = diff + spec + refl + em;
+  if(uCoat > 0.5){ float fc = 0.04 + 0.96*pow(1.0-NV, 5.0); col = col*(1.0-fc) + env(R)*fc + vec3(1.0)*pow(NH, 400.0)*NL*sh*4.0; }
+  col = aces(col*1.1); col = pow(col, vec3(1.0/2.2));
+  o = vec4(col, alpha);
+}`;
+const VS_SH = `#version 300 es
+layout(location=0) in vec3 aP; uniform mat4 uModel, uLightVP; void main(){ gl_Position = uLightVP*uModel*vec4(aP,1.0); }`;
+const FS_SH = `#version 300 es
+precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }`;
+const FS_BEAM = `#version 300 es
+precision highp float; in vec3 vW; in vec3 vN; in vec2 vUV; in vec4 vL; out vec4 o; uniform float uAlpha;
+void main(){ float f = 1.0 - vUV.x; o = vec4(vec3(1.0,0.95,0.8)*0.12*uAlpha*(0.15+0.85*f), 1.0); }`;
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); gl.attachShader(p, sh); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const cache = {}; p.u = n => cache[n] ?? (cache[n] = gl.getUniformLocation(p, n)); return p;
+}
+const P_MAIN = prog(VS, FS), P_SH = prog(VS_SH, FS_SH), P_BEAM = prog(VS, FS_BEAM);
+
+// shadow map
+const SHADOW = 2048;
+const shadowTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW, SHADOW);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const shadowFB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+const LIGHT_DIR = V.norm([-0.35, -1, -0.25]);
+const lightVP = M4.mul(M4.ortho(-4.5, 4.5, -4.5, 4.5, 0.1, 20), M4.look(V.scale(LIGHT_DIR, -9), [0, 0, 0], [0, 0, 1]));
+
+// ======================= state, animation, camera =======================
+const mech = {
+  hood: {cur: 0, target: 0, open: -1.15, node: hoodPivot, axis: 2},
+  doorL: {cur: 0, target: 0, open: -1.15, node: doorLeftPivot, axis: 1},
+  doorR: {cur: 0, target: 0, open: 1.15, node: doorRightPivot, axis: 1},
+  hatch: {cur: 0, target: 0, open: 0.9, node: hatchPivot, axis: 2},
+  lights: {cur: 0, target: 0, open: -1.35, nodes: headlightPivots, axis: 2},
+  targa: {cur: 0, target: 0}
+};
+const engineState = {running: false, rpm: 0, rev: 0};
+const CAMS = {
+  orbit: {name: 'EXTERIOR SHOWROOM ORBIT', pos: null, target: [0, 0.55, 0], orbit: true, card: ['0.34 COEFFICIENT OF DRAG', 'WIND-TUNNEL SCULPTED FIBERGLASS BODY - THE NEW SPIRIT OF AMERICA']},
+  cockpit: {name: "DRIVER'S COCKPIT VIEW", pos: [-0.45, 1.02, 0.38], target: [0.35, 0.84, 0.38], card: ['STANDARD LIQUID-CRYSTAL INSTRUMENT CLUSTER', 'MICROPROCESSOR DIGITAL AND ANALOG GRAPHIC DISPLAYS - START THE ENGINE TO SEE IT LIVE']},
+  engine: {name: 'L83 CROSS-FIRE ENGINE CLOSE-UP', pos: [3.1, 1.9, 1.5], target: [1.25, 0.6, 0], hood: true, card: ['5.7 LITER L83 CROSS-FIRE INJECTION V8', '205 HP / 290 LB-FT TORQUE - TWIN THROTTLE-BODY INJECTION']},
+  rear: {name: 'REAR FASTBACK & Z51 CHASSIS VIEW', pos: [-5.2, 1.5, -2.6], target: [-1.2, 0.5, 0], card: ['Z51 PERFORMANCE HANDLING PACKAGE', '0.95 G LATERAL ACCELERATION - 16-INCH DIRECTIONAL ALLOYS, GOODYEAR EAGLE VR50 GATORBACKS']},
+  hero: {name: 'LOW 1984 BROCHURE HERO ANGLE', pos: [4.4, 0.32, 3.3], target: [0, 0.62, 0], card: ['A CAR SO ADVANCED, IT COULDN\'T BE BUILT UNTIL NOW', 'THE ALL-NEW 1984 CHEVROLET CORVETTE']}
+};
+let camMode = 'orbit', orbitYaw = 0.8, orbitPitch = 0.28, orbitDist = 7.2;
+let camPos = [6, 2, 4], camTarget = [0, 0.55, 0], tween = null, userYaw = 0, userPitch = 0;
+function setCam(mode) {
+  camMode = mode; const c = CAMS[mode];
+  tween = {from: [camPos.slice(), camTarget.slice()], t: 0};
+  userYaw = 0; userPitch = 0;
+  if (c.hood) setMech('hood', 1);
+  showCard(...c.card);
+  document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('on', b.dataset.id === mode));
+}
+function camGoal(now) {
+  const c = CAMS[camMode];
+  if (c.orbit) {
+    const yaw = orbitYaw + userYaw, p = Math.max(0.05, Math.min(1.3, orbitPitch + userPitch));
+    return [[Math.cos(yaw) * Math.cos(p) * orbitDist, 0.55 + Math.sin(p) * orbitDist, Math.sin(yaw) * Math.cos(p) * orbitDist], c.target];
+  }
+  // user drag orbits around the preset's target
+  const off = V.sub(c.pos, c.target), r = Math.hypot(...off);
+  const yaw0 = Math.atan2(off[2], off[0]) + userYaw, pit0 = Math.max(-0.2, Math.min(1.4, Math.asin(off[1] / r) + userPitch));
+  if (camMode === 'cockpit') { // look around from the driver's seat
+    const dir = V.sub(c.target, c.pos), ry = Math.atan2(dir[2], dir[0]) - userYaw, rp = Math.asin(dir[1] / Math.hypot(...dir)) - userPitch;
+    return [c.pos, V.add(c.pos, [Math.cos(ry) * Math.cos(rp), Math.sin(rp), Math.sin(ry) * Math.cos(rp)])];
+  }
+  return [V.add(c.target, [Math.cos(yaw0) * Math.cos(pit0) * r, Math.sin(pit0) * r, Math.sin(yaw0) * Math.cos(pit0) * r]), c.target];
+}
+
+// ======================= UI =======================
+const camBox = document.getElementById('cams');
+for (const [id, c] of Object.entries(CAMS)) { const b = document.createElement('button'); b.textContent = '▸ ' + c.name; b.dataset.id = id; b.onclick = () => setCam(id); camBox.appendChild(b); }
+const MECH_BTNS = [
+  ['hood', 'TILT CLAMSHELL HOOD', ['FORWARD-TILTING CLAMSHELL', 'THE ENTIRE FRONT BODY TILTS FORWARD, EXPOSING ENGINE AND FRONT SUSPENSION']],
+  ['doorL', 'OPEN LEFT DOOR', ['DRIVER DOOR', 'WIDE OPENING FOR EASY ENTRY OVER THE STRUCTURAL SILL']],
+  ['doorR', 'OPEN RIGHT DOOR', ['PASSENGER DOOR', 'LEAR SIEGLER LEATHER BUCKET SEATS - OPTIONAL']],
+  ['hatch', 'LIFT REAR GLASS HATCH', ['COMPOUND-CURVE GLASS HATCH', 'PANORAMIC REAR GLASS LIFTS ON GAS STRUTS TO A CARPETED CARGO BAY']],
+  ['targa', 'REMOVE TARGA TOP', ['REMOVABLE ROOF PANEL', 'LIFTS OFF AND STOWS IN THE REAR CARGO BAY']],
+  ['lights', 'FLIP POP-UP HEADLIGHTS', ['ROTATING CONCEALED HEADLAMPS', 'HALOGEN SEALED BEAMS ROTATE INTO VIEW AT THE TOUCH OF A SWITCH']],
+  ['engine', 'START L83 V8 ENGINE', ['L83 CROSS-FIRE INJECTION V8', 'TWIN THROTTLE BODIES, 205 HP @ 4300 RPM']],
+  ['rev', 'REV THROTTLE', ['BLIP THE THROTTLE', 'WATCH THE BAR-GRAPH TACHOMETER SWEEP']]
+];
+const mechBox = document.getElementById('mech'), mechBtn = {};
+for (const [id, label, card] of MECH_BTNS) {
+  const b = document.createElement('button'); b.textContent = label; mechBtn[id] = b;
+  b.onclick = () => { toggle(id); showCard(...card); };
+  mechBox.appendChild(b);
+}
+function setMech(id, v) { mech[id].target = v; mechBtn[id].classList.toggle('on', !!v); }
+function toggle(id) {
+  if (id === 'engine') { engineState.running = !engineState.running; mechBtn.engine.classList.toggle('on', engineState.running); mechBtn.engine.textContent = engineState.running ? 'STOP L83 V8 ENGINE' : 'START L83 V8 ENGINE'; startAudio(); return; }
+  if (id === 'rev') { if (!engineState.running) toggle('engine'); engineState.rev = 1; return; }
+  setMech(id, mech[id].target ? 0 : 1);
+}
+function showCard(big, small) { document.getElementById('cardBig').textContent = big; document.getElementById('cardSmall').textContent = small; }
+const PAINTS = [['BRIGHT RED', [0.62, 0.02, 0.02], 0], ['SILVER METALLIC', [0.55, 0.56, 0.58], 1], ['BLACK', [0.01, 0.01, 0.012], 0],
+  ['LIGHT BRONZE METALLIC', [0.42, 0.26, 0.14], 1], ['MEDIUM GRAY METALLIC', [0.2, 0.21, 0.22], 1], ['GOLD METALLIC', [0.55, 0.42, 0.16], 1]];
+const TRIMS = [['GRAPHITE', [0.06, 0.06, 0.065]], ['SADDLE', [0.32, 0.18, 0.08]], ['CARMINE RED', [0.28, 0.02, 0.04]]];
+function swatches(box, list, nameEl, apply) {
+  list.forEach(([name, col], k) => {
+    const d = document.createElement('div'); d.className = 'sw'; d.title = name;
+    d.style.background = `rgb(${col.map(v => Math.round(Math.pow(v, 1 / 2.2) * 255)).join(',')})`;
+    d.onclick = () => { box.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); d.classList.add('on'); nameEl.textContent = name; apply(list[k]); };
+    box.appendChild(d); if (k === 0) d.click();
+  });
+}
+swatches(document.getElementById('paints'), PAINTS, document.getElementById('paintName'), ([, c, met]) => { MAT.paint.color = c; MAT.paint.metal = met ? 0.55 : 0; MAT.paint.rough = met ? 0.3 : 0.35; });
+swatches(document.getElementById('trims'), TRIMS, document.getElementById('trimName'), ([, c]) => { leatherMats.forEach(m => m.color = c); MAT.leather.color = c; });
+document.getElementById('scanBtn').onclick = e => { const s = document.getElementById('scan'); s.classList.toggle('off'); e.target.classList.toggle('on'); e.target.textContent = 'SCANLINES: ' + (s.classList.contains('off') ? 'OFF' : 'ON'); };
+
+// clickable 3D hotspots
+const HOTS = [['hood', [1.6, 0.86, 0], 'Tilt clamshell hood'], ['doorL', [0.0, 0.75, 0.93], 'Open left door'], ['doorR', [0.0, 0.75, -0.93], 'Open right door'],
+  ['hatch', [-1.5, 1.08, 0], 'Lift rear glass hatch'], ['targa', [-0.58, 1.24, 0], 'Remove targa top'], ['lights', [1.85, 0.8, 0.56], 'Flip pop-up headlights'], ['engine', [2.0, 0.42, 0.9], 'Start / stop the V8']];
+const ui = document.getElementById('ui');
+const hotEls = HOTS.map(([id, p, label]) => {
+  const d = document.createElement('div'); d.className = 'hot'; d.innerHTML = `<span>${label}</span>`;
+  d.onclick = () => { toggle(id); const card = MECH_BTNS.find(m => m[0] === id); if (card) showCard(...card[2]); };
+  ui.appendChild(d); return {d, p};
+});
+
+// camera drag & zoom
+let dragging = null;
+cv.addEventListener('pointerdown', e => { dragging = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!dragging) return; userYaw += (e.clientX - dragging[0]) * 0.006; userPitch += (e.clientY - dragging[1]) * 0.004; dragging = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', () => dragging = null);
+cv.addEventListener('wheel', e => { e.preventDefault(); orbitDist = Math.max(3.5, Math.min(14, orbitDist * (1 + e.deltaY * 0.001))); }, {passive: false});
+
+// engine sound (synthesised)
+let audio = null, osc = null, osc2 = null, gainN = null, filt = null;
+function startAudio() {
+  if (audio) return;
+  try {
+    audio = new AudioContext();
+    osc = audio.createOscillator(); osc.type = 'sawtooth'; osc2 = audio.createOscillator(); osc2.type = 'square';
+    filt = audio.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 400; filt.Q.value = 4;
+    gainN = audio.createGain(); gainN.gain.value = 0;
+    const g2 = audio.createGain(); g2.gain.value = 0.4;
+    osc.connect(filt); osc2.connect(g2).connect(filt); filt.connect(gainN).connect(audio.destination); osc.start(); osc2.start();
+  } catch (e) { audio = null; }
+}
+
+// ======================= frame =======================
+let W = 0, H = 0;
+function resize() { const d = Math.min(2, devicePixelRatio || 1); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; }
+addEventListener('resize', resize); resize();
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let last = performance.now(), lcdTimer = 0;
+setCam('orbit');
+
+function drawNode(n, prog, vp, shadowPass) {
+  n.each(node => {
+    if (node.name === 'beam') return;
+    for (const m of node.meshes) {
+      const mat = m.mat;
+      if (!shadowPass && mat.alpha !== undefined && mat.alpha < 1 && !drawNode.transparent) continue;
+      if (!shadowPass && drawNode.transparent && !(mat.alpha !== undefined && mat.alpha < 1)) continue;
+      if (shadowPass && (mat.alpha !== undefined && mat.alpha < 0.5)) continue;
+      gl.uniformMatrix4fv(prog.u('uModel'), false, node.world);
+      if (!shadowPass) {
+        gl.uniform3fv(prog.u('uColor'), mat.color); gl.uniform1f(prog.u('uMetal'), mat.metal); gl.uniform1f(prog.u('uRough'), mat.rough);
+        gl.uniform1f(prog.u('uCoat'), mat.coat ? 1 : 0); gl.uniform1f(prog.u('uAlpha'), mat.alpha ?? 1);
+        gl.uniform3fv(prog.u('uEmissive'), mat.emissive || [0, 0, 0]);
+        gl.uniform1f(prog.u('uFloor'), mat === MAT.floor ? 1 : 0);
+        if (mat.tex) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TEX[mat.tex].t); gl.uniform1i(prog.u('uTex'), 1); }
+        gl.uniform1f(prog.u('uUseTex'), mat.tex ? 1 : 0); gl.uniform1f(prog.u('uEmTex'), mat.emissiveTex ? 1 : 0);
+      }
+      gl.bindVertexArray(m.gpu.vao); gl.drawElements(gl.TRIANGLES, m.gpu.count, gl.UNSIGNED_INT, 0);
+    }
+  });
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  // mechanisms ease toward their targets along their hinge arcs
+  for (const [id, m] of Object.entries(mech)) {
+    m.cur += (m.target - m.cur) * Math.min(1, dt * 2.6);
+    if (m.node) m.node.rot = m.axis === 2 ? [0, 0, m.open * ease(Math.min(1, Math.max(0, m.cur)))] : [0, m.open * ease(Math.max(0, Math.min(1, m.cur))), 0];
+    if (m.nodes) m.nodes.forEach(n => n.rot = [0, 0, m.open * m.cur]);
+    void id;
+  }
+  // targa: lift, slide back over the cockpit, drop into the cargo bay
+  const tg = mech.targa.cur;
+  const up = Math.min(1, tg * 3), back = Math.max(0, Math.min(1, (tg - 0.33) * 3)), down = Math.max(0, (tg - 0.66) * 3);
+  targaPanel.pos = [-0.58 - back * 0.95, 1.19 + up * 0.45 - down * 0.78, 0];
+  // gas struts follow the hatch
+  struts.forEach((s, k) => {
+    const side = k ? -1 : 1, a = [-1.25, 0.82, side * 0.62];
+    const hx = -0.55, hy = -0.12, ang = hatchPivot.rot[2], c = Math.cos(ang), sn = Math.sin(ang);
+    const b = [-0.95 + hx * c - hy * sn, 1.17 + hx * sn + hy * c, side * 0.66];
+    const d = V.sub(b, a), len = Math.hypot(...d), mid = V.lerp(a, b, 0.5);
+    s.meshes[0].scaleY = len;
+    s.pos = mid; s.rot = [0, 0, Math.atan2(-d[0], d[1])]; s.len = len;
+  });
+  // engine
+  const es = engineState;
+  const goal = es.running ? 750 + es.rev * 4800 : 0;
+  es.rpm += (goal - es.rpm) * Math.min(1, dt * (goal > es.rpm ? 6 : 2.5));
+  es.rev = Math.max(0, es.rev - dt * 0.9);
+  const vib = es.running ? Math.sin(now * 0.09 * (1 + es.rpm / 2000)) * 0.0025 * (0.6 + es.rpm / 3000) : 0;
+  engine.pos = [1.2, vib, vib * 0.5];
+  if (audio) {
+    const f = Math.max(20, es.rpm / 60 * 4);
+    osc.frequency.setTargetAtTime(f / 2, audio.currentTime, 0.05); osc2.frequency.setTargetAtTime(f / 4, audio.currentTime, 0.05);
+    filt.frequency.setTargetAtTime(200 + es.rpm * 0.25, audio.currentTime, 0.05);
+    gainN.gain.setTargetAtTime(es.running ? 0.12 + es.rev * 0.1 : 0, audio.currentTime, 0.1);
+  }
+  lcdTimer -= dt;
+  if (lcdTimer <= 0) { lcdTimer = 1 / 20; const mph = es.running ? Math.min(85, Math.max(0, (es.rpm - 750) / 4800 * 85)) : 0; drawLCD(es.rpm, mph, es.running); }
+  MAT.tail.emissive = es.running ? [0.6, 0.02, 0.01] : [0.18, 0, 0];
+  MAT.lamp.emissive = mech.lights.target ? [3, 2.9, 2.5] : [0, 0, 0];
+  beams.forEach(b => b.visible = mech.lights.cur > 0.85);
+
+  // camera
+  if (CAMS[camMode].orbit && !dragging) orbitYaw += dt * 0.12;
+  const [gp, gt] = camGoal(now);
+  if (tween) {
+    tween.t = Math.min(1, tween.t + dt / 1.6); const e = ease(tween.t);
+    camPos = V.lerp(tween.from[0], gp, e); camTarget = V.lerp(tween.from[1], gt, e);
+    if (tween.t >= 1) tween = null;
+  } else { camPos = gp; camTarget = gt; }
+  const proj = M4.persp(camMode === 'cockpit' ? 1.15 : 0.7, W / H, 0.05, 200);
+  const vp = M4.mul(proj, M4.look(camPos, camTarget, [0, 1, 0]));
+  root.update(M4.id());
+  // struts: stretch along their length via a scaled world matrix
+  struts.forEach(s => { s.world = M4.mul(s.world, [1, 0, 0, 0, 0, s.len, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); });
+
+  // shadow pass
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB); gl.viewport(0, 0, SHADOW, SHADOW);
+  gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(P_SH);
+  gl.uniformMatrix4fv(P_SH.u('uLightVP'), false, lightVP);
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
+  drawNode(car, P_SH, vp, true);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+
+  // main pass
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  gl.clearColor(0.01, 0.012, 0.025, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(P_MAIN);
+  gl.uniformMatrix4fv(P_MAIN.u('uVP'), false, vp); gl.uniformMatrix4fv(P_MAIN.u('uLightVP'), false, lightVP);
+  gl.uniform3fv(P_MAIN.u('uCam'), camPos); gl.uniform3fv(P_MAIN.u('uLightDir'), LIGHT_DIR);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.uniform1i(P_MAIN.u('uShadow'), 0);
+  const spots = headlightPivots.map(p => M4.apply(p.world, [-0.32, -0.08, 0]).slice(0, 3));
+  const sdir = headlightPivots.map(p => V.norm(V.sub(M4.apply(p.world, [1, -0.08, 0]).slice(0, 3), M4.apply(p.world, [0, -0.08, 0]).slice(0, 3))));
+  gl.uniform3fv(P_MAIN.u('uSpotPos'), spots.flat()); gl.uniform3fv(P_MAIN.u('uSpotDir'), sdir.flat());
+  gl.uniform1f(P_MAIN.u('uSpotOn'), mech.lights.cur > 0.85 ? 1 : 0);
+  gl.disable(gl.CULL_FACE);
+  drawNode.transparent = false; drawNode(root, P_MAIN, vp, false);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  drawNode.transparent = true; drawNode(root, P_MAIN, vp, false);
+  // headlight beams
+  if (beams[0].visible) {
+    gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P_BEAM); gl.uniformMatrix4fv(P_BEAM.u('uVP'), false, vp); gl.uniform1f(P_BEAM.u('uAlpha'), 1);
+    gl.uniformMatrix4fv(P_BEAM.u('uLightVP'), false, lightVP);
+    for (const b of beams) { const w = M4.mul(b.world, M4.trs([0, 0, 0], [0, 0, -Math.PI - mech.lights.open * mech.lights.cur - 0.08])); gl.uniformMatrix4fv(P_BEAM.u('uModel'), false, w); gl.bindVertexArray(beamGeo.vao); gl.drawElements(gl.TRIANGLES, beamGeo.count, gl.UNSIGNED_INT, 0); }
+  }
+  gl.depthMask(true); gl.disable(gl.BLEND);
+
+  // hotspots
+  for (const h of hotEls) {
+    const local = h.p, wp = M4.apply(car.world, local);
+    const c = M4.apply(vp, wp);
+    const vis = c[3] > 0 && Math.abs(c[0]) < 1 && Math.abs(c[1]) < 1 && camMode !== 'cockpit';
+    h.d.style.display = vis ? 'block' : 'none';
+    if (vis) { h.d.style.left = ((c[0] * 0.5 + 0.5) * innerWidth) + 'px'; h.d.style.top = ((1 - (c[1] * 0.5 + 0.5)) * innerHeight) + 'px'; }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
+```
