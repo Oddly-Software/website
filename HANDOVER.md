@@ -23,6 +23,11 @@ The site is deployed from `github.com/Oddly-Software/website` (public, remote `g
 - Oddly llama pages have a sidebar of the section's pages; on phones it is a row of tabs. The cards at the bottom stay.
 - New visitors start on P28 (the page template had still named P08).
 
+## About page rewrite and hero fix (9 December 2026, late evening)
+
+- **About page** (`content/about.md`), owner decisions from four question rounds: written for curious visitors, local AI tinkerers, Nup players and fellow modders alike; studio voice with a first-person section; the owner is named as oddsoul, in Australia (no city, no real name); vibe coding front and centre, honest and proud, naming Claude Code, Codex and ChatGPT, DeepSeek and Seekly, and local models on the B580. Section order: who's behind it, the studio, how it gets made, other projects (HOI4 tools and Linux tools only, grouped list), find me (GitHub, this site's repository, dev log), then the brand kit shrunk to one paragraph. Subtitle: "A one-person studio in Australia, building software with AI." Discord stays named but unlinked until the owner has a permanent invite.
+- **Hero animation fix** (commit 3127d86, pushed): `.frame video` set `display: block`, which overrode the `hidden` attribute, so the finished sting stayed visible under the idle loop. `.frame video[hidden] { display: none; }` fixes it.
+
 ## Checks done on 9 December 2026
 
 - `cargo test --workspace` passes (all tests, including the brand check, after re-running `tools/sync_brand.py`), and so does `cargo clippy`.
