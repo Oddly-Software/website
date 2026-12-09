@@ -84,6 +84,9 @@ h1.head { font-size: clamp(40px, 7vw, 66px); }
 .shot .frame { position: relative; background: var(--p-thumbsky); border: 2px solid var(--border); line-height: 0; }
 .frame img, .frame video { width: 100%; height: auto; display: block; image-rendering: pixelated; }
 .home-sting__video, .home-sting__idle { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* .frame video sets display: block, which would otherwise override the hidden attribute and leave
+   the finished sting showing under the idle loop. */
+.frame video[hidden] { display: none; }
 .home-sting--playing .home-sting__still, .home-sting--idle .home-sting__still { visibility: hidden; }
 @media (max-width: 52rem) { .hero > .in { grid-template-columns: 1fr; padding: 36px 24px; } }
 
