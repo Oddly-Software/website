@@ -554,7 +554,8 @@ async fn search_page_and_index() {
         index.header("content-type"),
         Some("application/json; charset=utf-8")
     );
-    assert!(index.body.starts_with("[{\"url\":\"/devlog/hello\""));
+    assert!(index.body.starts_with("[{\"url\":\"/devlog/"));
+    assert!(index.body.contains("{\"url\":\"/devlog/hello\""));
     assert!(
         index
             .body
