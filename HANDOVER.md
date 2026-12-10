@@ -89,3 +89,8 @@ The site is deployed from `github.com/Oddly-Software/website` (public, remote `g
 - Markdown tables must not use `:` alignment: it writes an inline style the security policy blocks.
 - `serve` answers search at `/search`; Pages and `python3 -m http.server` use `/search/`.
 - The `*.woff2`, `*.png` and `*.webm` files are in Git LFS. The workflow pulls only `static/**` and `content/**`, so the 40 MB of design mock-ups do not use up the free LFS allowance.
+
+## Roadmap and Research papers - 11 December 2026
+
+- `/llama/next` is the full Oddly llama roadmap as a timeline (Done, Next, After that, Ideas on the shelf, Ruled out). Its styling keys on the order of the five h2 parts (see the comment in `site.css`), so keep that order when editing. Oddsoul reviewed it in Brave and selected publishing, 11 December 2026.
+- `/llama/papers` lists the 69 papers of the llama repo's archive plus Strata's, linked to arXiv rather than copied (licences vary; the archive is 117 MB). Regenerate with `python3 tools/build_papers.py <llama repo>/research-handover/references/papers-20261207/README.md`. Verdicts are the review's short notes; MatMoE and ExactMoE have no recorded reason. Checked at desktop width only.
