@@ -31,6 +31,17 @@ Everything is measured on one ordinary desktop: an Intel Arc B580 12 GB (which a
 
 Before Gemma 4 12B comes a side-by-side comparison with another engine, Strata, on the same card.
 
+## What we changed
+
+Our own work on the card code, in short:
+
+- Inkling's attention now runs on the card, which made prompt reading 35.9% faster and writing 25.1% faster.
+- Ternary Bonsai writes answers about 3.6 times faster after its 2-bit weights were reordered.
+- Answers now repeat exactly from run to run, at no speed cost.
+- Several ideas, such as grouped expert maths and graph capture, were measured and kept off because they did not help.
+
+[See every change in a table](/llama/changes), with the numbers and the ideas we put aside.
+
 ## Benchmarks
 
 [![Oddly llama: A.I Model Benchmarks. Open the results for every model we have run on the card.](/static/site/benchmarks/benchmarks.webp)](/llama/benchmarks)
