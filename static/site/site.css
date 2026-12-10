@@ -282,3 +282,45 @@ mark { background: var(--btn); color: var(--btntext); }
 .bm-tools[hidden], .prose .bm-cards li[hidden] { display: none; }
 .prose section.bm-out { margin: 0; }
 .bm-stat .bm-badge { color: #0d0b12; font-size: 13px; }
+
+/* Roadmap page (/llama/next): a timeline. h2 starts a part, each h3 is a stop on the rail, the italic line under it is its status.
+   Parts are in fixed order: 1 Done, 2 Next, 3 After that, 4 Ideas, 5 Ruled out. */
+.prose.roadmap { max-width: 52rem; --stop: var(--muted); }
+.roadmap h2 { display: flex; align-items: center; gap: 12px; margin: 54px 0 18px; padding: 8px 18px 8px 14px; width: fit-content; background: var(--tab); color: var(--tabtext);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); font-size: 22px; }
+.roadmap h2:nth-of-type(1) { --stop: var(--acc); }
+.roadmap h2:nth-of-type(2) { --stop: var(--acc); }
+.roadmap h3 { position: relative; margin: 0; padding: 18px 0 0 34px; border-left: 3px solid var(--muted); margin-left: 9px; }
+.roadmap h3::before { content: ""; position: absolute; left: -11px; top: 22px; width: 19px; height: 19px; background: var(--solid); border: 3px solid var(--muted); transform: rotate(45deg); }
+.roadmap h3 + p, .roadmap h3 + p + p { margin-left: 9px; padding-left: 34px; border-left: 3px solid var(--muted); }
+.roadmap h3 + p { margin-top: 4px; margin-bottom: 0; padding-bottom: 0; }
+.roadmap h3 + p > em:only-child { display: inline-block; padding: 2px 12px 2px 8px; background: var(--panel); color: var(--acc); font: italic 800 12px var(--display); text-transform: uppercase; letter-spacing: .5px; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.roadmap h3 + p + p { margin-top: 0; margin-bottom: 0; padding-top: 8px; padding-bottom: 6px; }
+/* Done stops are filled; the rest are hollow. Next stops pulse softly. */
+.roadmap h2:nth-of-type(1) ~ h3::before { background: var(--acc); border-color: var(--acc); }
+.roadmap h2:nth-of-type(3) ~ h3::before { background: var(--solid); border-color: var(--muted); }
+.roadmap h2:nth-of-type(2) ~ h3::before { background: var(--solid); border-color: var(--acc); }
+.roadmap h2:nth-of-type(1) ~ h2:nth-of-type(2) ~ h3 { border-left-color: var(--acc); }
+.roadmap h2:nth-of-type(2) ~ h3, .roadmap h2:nth-of-type(2) ~ h3 + p, .roadmap h2:nth-of-type(2) ~ h3 + p + p { border-left-style: solid; }
+.roadmap h2:nth-of-type(4) ~ h3, .roadmap h2:nth-of-type(4) ~ h3 + p, .roadmap h2:nth-of-type(4) ~ h3 + p + p { border-left-style: dashed; }
+.roadmap h2:nth-of-type(4) ~ h3::before { border-style: dashed; border-radius: 50%; transform: none; }
+.roadmap h2:nth-of-type(5) ~ h3::before { border-radius: 50%; transform: none; }
+.roadmap h2 + p, .roadmap h2:nth-of-type(5) ~ ul { padding: 14px 18px; background: var(--panel); }
+.roadmap h2:nth-of-type(5) ~ ul { list-style: none; margin: 8px 0 0; }
+.roadmap h2:nth-of-type(5) ~ ul li { margin: 0 0 8px; padding-left: 14px; border-left: 3px solid var(--muted); }
+.roadmap > h2:nth-of-type(4) + p, .roadmap h2:nth-of-type(5) ~ p { margin-top: 24px; }
+@media (max-width: 40rem) { .roadmap h3 { padding-left: 24px; } .roadmap h3 + p, .roadmap h3 + p + p { padding-left: 24px; } }
+
+/* Research papers page (/llama/papers): each paper is a card. List item = title link, italic verdict, then the arXiv and PDF links. */
+.prose.papers { max-width: 60rem; }
+.papers h2 { display: flex; align-items: baseline; gap: 10px; border-bottom: 3px solid var(--acc); padding-bottom: 6px; }
+.papers ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 12px; }
+.papers li { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 16px 18px 14px; background: var(--panel); border-top: 3px solid var(--muted); transition: border-color .1s, transform .1s; }
+.papers li:hover { border-top-color: var(--acc); transform: translateY(-2px); }
+.papers li > a:first-child { color: var(--text); font-weight: 700; line-height: 1.35; text-decoration: none; }
+.papers li > a:first-child:hover { color: var(--acc); text-decoration: underline; }
+.papers li > em { flex: 1; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.papers li > a:nth-of-type(2), .papers li > a:nth-of-type(3) { align-self: flex-start; display: inline-block; font: italic 800 12px var(--display); text-transform: uppercase; letter-spacing: .5px; text-decoration: none; }
+.papers li > a:nth-of-type(2) { color: var(--muted); }
+.papers li > a:nth-of-type(3) { margin-top: -26px; align-self: flex-end; padding: 3px 12px 3px 8px; background: var(--tab); color: var(--tabtext); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.papers li > a:nth-of-type(3):hover { background: var(--acc); color: var(--solid); }

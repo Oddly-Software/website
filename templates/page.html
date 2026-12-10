@@ -28,7 +28,7 @@
 {% endif %}
           <h1 class="head">{{ project.title }}</h1>
           <p class="lead">{{ project.tagline }}</p>
-          <div class="prose">
+          <div class="prose{% if project.url == "/llama/next" %} roadmap{% endif %}{% if project.url == "/llama/papers" %} papers{% endif %}">
 {{ project.html|safe }}
           </div>
         </div>
