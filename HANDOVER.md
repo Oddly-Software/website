@@ -4,6 +4,12 @@ Last updated 9 December 2026 (evening). Read this first, then `README.md`.
 
 **Live at https://oddly.oddsoul.net since 9 December 2026. The next session picks from step 5.**
 
+## 11 December 2026: second Oddly llama dev log post
+
+- New post `content/devlog/2026-12-11-caveling-answers-faster.md` (published, commit 53618ce, pushed to both remotes), written from the llama repo's `PROJECT-HANDOVER.md` (11 December notes).
+- Updated: `content/llama/next.md` (head-to-head and Caveling speed done; "Faster answers on the other models" planned), `changes.md` (replay for answer words, F16 and Q2_0 for Caveling; graph capture and Q2_0 rows now say Inkling), `index.md`, `inkling.md`, and `tools/benchmarks.json` `before_after` (Caveling answer writing 17.3 to 24.2), rebuilt with `tools/build_benchmarks.py`. The benchmark table itself stays at the release F32 setting, so Caveling's row there is unchanged.
+- Checks: `cargo test --workspace` and `cargo clippy` pass; export wrote 289 files (34 pages), every local link resolves; the post rendered in Brave headless at 1280 px. Not checked by eye: the What's next, What we changed and Benchmarks pages (screenshots taken, not reviewed), light mode, phone width.
+
 ## Where things stand
 
 The site is deployed from `github.com/Oddly-Software/website` (public, remote `github`); `main` is also pushed to the Oddly Gitea (`origin`). It goes live at `oddly.oddsoul.net` once the DNS record below takes effect.
