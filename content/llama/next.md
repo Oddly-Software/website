@@ -22,7 +22,7 @@ A coding model, tuned in nine steps: faster expert maths, a 64K window, a better
 ### Four llama.cpp updates
 *Done by 9 December*
 
-Each time upstream moved on, we brought its changes in and re-checked Inkling before carrying on. The fourth took 35 of 58 changes, including two fixes for big models. Upstream's rewrite of the card's fast maths is held back for a fair head-to-head.
+Each time upstream moved on, we brought its changes in and re-checked Inkling before carrying on. The fourth took 35 of 58 changes, including two fixes for big models. Upstream's rewrite of the card's fast maths was held back for a fair head-to-head, done on 11 December.
 
 ### Strata comparison
 *Done 8 December*
@@ -54,12 +54,22 @@ A copy crash was fixed, and upstream's expert cache now lets Gemma 4 26B, Qwen 4
 
 Two other engines' ways of handling big models were read and measured on this machine. Our cache already hits 98.4% of the time, within one point of the best possible, so we kept our design.
 
+### Fast-maths rewrite head-to-head
+*Done 11 December*
+
+Upstream's rewrite of the card's fast maths against our routes, on Caveling at F16 and TF32. Same routes, same accuracy, speed within 3%: neither is better.
+
+### Caveling speed
+*Done 11 December*
+
+Prompt reading about 24% faster (F16 maths and the grouped Q2_0 route) and answers about 50% faster (17 to 25 tokens per second), by recording the card's work once and replaying it, after fixing a memory leak in the replay code. Same answers word for word. [Read the dev log post](/devlog/caveling-answers-faster).
+
 ## Next
 
-### Fast-maths rewrite head-to-head
-*Planned, paused*
+### Faster answers on the other models
+*Planned*
 
-Upstream rewrote the code behind the card's fast matrix maths. The first test could not tell the two builds apart, because at our default precision neither uses the faster route. The fair test runs Inkling at two other precisions, with other programs closed, since they skewed the last timings by about 4%.
+The replay that made Caveling answer 50% faster, tried on each other model in turn, Mellum first. Each needs its own check, because some models carry things the replay code cannot handle.
 
 ### Gemma 4 12B
 *Planned*
@@ -136,7 +146,7 @@ Files below 4 bits for models too big for the card. Papers suggest 3 bits can wo
 
 These were tried or studied and closed with evidence, so nobody has to repeat them.
 
-- **Graph capture:** the card code cannot capture Inkling.
+- **Graph capture on Inkling:** Inkling's weight scales block it. (It now works on Caveling.)
 - **Larger fast-maths tile:** up to 1.7% quicker alone, no change on the whole model.
 - **Draft model for Inkling:** right 43% of the time, but answers 11% slower overall.
 - **Skipping near-zero work:** weakest option for these models; parked.

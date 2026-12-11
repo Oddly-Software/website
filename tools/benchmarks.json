@@ -370,6 +370,15 @@
    "before_label": "4 December",
    "after_label": "7 December",
    "source": "PROJECT-HANDOVER.md, v0.5.1 baseline and v0.5.6 step D, same Q4_K_M file, PP512"
+  },
+  {
+   "name": "Caveling 2 Mini",
+   "measure": "Answer writing",
+   "before": 17.3,
+   "after": 24.2,
+   "before_label": "11 December, morning",
+   "after_label": "replay on",
+   "source": "PROJECT-HANDOVER.md, 11 December 2026, Caveling answer speed: TG128, eight alternating sessions, replay off and on, F16 and Q2_0 route in both"
   }
  ],
  "best": [

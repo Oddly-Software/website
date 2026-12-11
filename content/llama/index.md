@@ -38,7 +38,8 @@ Our own work on the card code, in short:
 - Inkling's attention now runs on the card, which made prompt reading 35.9% faster and writing 25.1% faster.
 - Ternary Bonsai writes answers about 3.6 times faster after its 2-bit weights were reordered.
 - Answers now repeat exactly from run to run, at no speed cost.
-- Several ideas, such as grouped expert maths and graph capture, were measured and kept off because they did not help.
+- Caveling 2 Mini answers about 50% faster by replaying the card's recorded work for each word, and reads prompts about 24% faster.
+- Several ideas, such as a draft model for Inkling and a larger maths tile, were measured and kept off because they did not help.
 
 [See every change in a table](/llama/changes), with the numbers and the ideas we put aside.
 
