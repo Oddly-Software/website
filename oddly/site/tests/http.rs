@@ -474,7 +474,8 @@ async fn devlog_pages_render() {
     );
     assert!(
         home.body
-            .contains("<h3 class=\"oddly-entry__title\"><a href=\"/devlog/hello\">")
+            .contains("<h3 class=\"oddly-entry__title\"><a href=\"/devlog/"),
+        "home lists at least one post"
     );
     let llama = get(addr, "/llama").await;
     assert!(

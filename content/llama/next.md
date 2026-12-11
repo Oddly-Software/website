@@ -64,12 +64,12 @@ Upstream's rewrite of the card's fast maths against our routes, on Caveling at F
 
 Prompt reading about 24% faster (F16 maths and the grouped Q2_0 route) and answers about 50% faster (17 to 25 tokens per second), by recording the card's work once and replaying it, after fixing a memory leak in the replay code. Same answers word for word. [Read the dev log post](/devlog/caveling-answers-faster).
 
-## Next
-
 ### Faster answers on the other models
-*Planned*
+*Done 11 December*
 
-The replay that made Caveling answer 50% faster, tried on each other model in turn, Mellum first. Each needs its own check, because some models carry things the replay code cannot handle.
+The replay that made Caveling answer 50% faster, tried on all 14 other models. Two gained: Qwen 3.6 and Qwen 4 (smaller file) answer about 8% faster, with the same answers and the same accuracy, and it is on for both. The rest gained nothing or got slower, so it stays off for them. [Read the dev log post](/devlog/faster-answers-on-every-model).
+
+## Next
 
 ### Gemma 4 12B
 *Planned*

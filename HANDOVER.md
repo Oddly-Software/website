@@ -4,6 +4,12 @@ Last updated 9 December 2026 (evening). Read this first, then `README.md`.
 
 **Live at https://oddly.oddsoul.net since 9 December 2026. The next session picks from step 5.**
 
+## 11 December 2026: third Oddly llama dev log post
+
+- New post `content/devlog/2026-12-11-faster-answers-on-every-model.md` (published), from the llama repo's `PROJECT-HANDOVER.md` (graph replay sweep note). Updated `content/llama/next.md` ("Faster answers on the other models" done), `changes.md` (replay row adds Qwen 3.6 and Qwen 4), `index.md`.
+- The home-page test looked for the first post (`/devlog/hello`), which newer posts have pushed off the home list; it now checks that any post is listed.
+- Checks: `cargo test --workspace` and `cargo clippy` pass; export wrote 291 files (36 pages), every local link resolves; the post's text checked in Brave headless (opened from the export folder, so unstyled). Not checked: styled render, phone width, light mode. Same-day posts: the new post shows as older than "Caveling answers 50% faster" in the post links.
+
 ## 11 December 2026: second Oddly llama dev log post
 
 - New post `content/devlog/2026-12-11-caveling-answers-faster.md` (published, commit 53618ce, pushed to both remotes), written from the llama repo's `PROJECT-HANDOVER.md` (11 December notes).

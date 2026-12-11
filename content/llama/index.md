@@ -39,6 +39,7 @@ Our own work on the card code, in short:
 - Ternary Bonsai writes answers about 3.6 times faster after its 2-bit weights were reordered.
 - Answers now repeat exactly from run to run, at no speed cost.
 - Caveling 2 Mini answers about 50% faster by replaying the card's recorded work for each word, and reads prompts about 24% faster.
+- The same replay makes Qwen 3.6 and Qwen 4 answer about 8% faster; on the other models it did not help.
 - Several ideas, such as a draft model for Inkling and a larger maths tile, were measured and kept off because they did not help.
 
 [See every change in a table](/llama/changes), with the numbers and the ideas we put aside.
