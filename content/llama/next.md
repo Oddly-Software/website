@@ -2,7 +2,7 @@
 title = "What's next"
 kind = "Roadmap"
 tagline = "The whole plan for Oddly llama: what is done, what comes next, and what waits."
-status = "Updated 11 December 2026"
+status = "Updated 12 December 2026"
 order = 5
 +++
 The plan is simple: make one model run as fast and as accurately as the Arc B580 allows, then take the next. Each part is in the order the work happened or will happen. Dates are 2026, in Australian Western time.
@@ -69,17 +69,22 @@ Prompt reading about 24% faster (F16 maths and the grouped Q2_0 route) and answe
 
 The replay that made Caveling answer 50% faster, tried on all 14 other models. Two gained: Qwen 3.6 and Qwen 4 (smaller file) answer about 8% faster, with the same answers and the same accuracy, and it is on for both. The rest gained nothing or got slower, so it stays off for them. [Read the dev log post](/devlog/faster-answers-on-every-model).
 
+### Smaller files for the big models
+*Done 12 December*
+
+With draft-and-check ruled out on these models, the lever that was left was how much of each model fits on the card. A lower-precision file lets more of it stay on the card: Gemma 4 26B answers about 27% faster (34.3 to 43.6 words per second) and Qwen 3.6 about 8% (42.1 to 45.6), both checked for accuracy first, with Gemma also checked across twelve rendered pages. Qwen 4's smaller file gave only 3%, so it keeps its file. Other draft types and prefetch were then measured and closed. [Read the dev log post](/devlog/smaller-files-bigger-models).
+
 ## Next
+
+### Qwen 3.8 27B
+*Next, owner's choice 12 December*
+
+The slowest of the big models: a dense 27B whose file nearly fills the card. The first job is to find out whether its file or the way it is split across memory is the limit, before changing anything. One earlier run ended in an "out of resources" crash that needs to be understood.
 
 ### Gemma 4 12B
 *Planned*
 
-Google's 12B model, tested with two files that share a shape but use different number formats. Its small helper model doubles answer speed (94 against 45 tokens per second), but accuracy work comes first: the card and the processor disagree more on Gemma than on other models, and we want to know why.
-
-### Qwen 3.8 27B
-*Planned*
-
-A hybrid model that mixes attention with state-space layers, which use operations the earlier models do not. The first job is checking that the card supports them. One run so far ended in an "out of resources" crash that we need to understand.
+Google's 12B model, tested with two files that share a shape but use different number formats. Its small helper model doubles answer speed (94 against 45 words per second), but accuracy work comes first: the card and the processor disagree more on Gemma than on other models, and we want to know why. Deferred behind the big models on 12 December 2026.
 
 ## After that
 
@@ -108,9 +113,9 @@ A production release covering every optimised model, with safe fallbacks and eve
 These came from reading 56 research papers and from the Strata study. Each is its own step, measured and accepted before the next, and none is scheduled.
 
 ### Draft-and-check on big models
-*Idea*
+*Ruled out 12 December*
 
-A small model guesses ahead and the big one checks the guesses, so answers stay identical but arrive faster. It lost on Inkling (11% slower) but won on Mellum and Gemma, so the big models are worth a try.
+A small model guesses ahead and the big one checks the guesses. Tried three ways on the big models (their own draft heads, a DFlash helper file, and an n-gram drafter). All cost speed or were neutral, because checking several words at once multiplies the experts the card must load. It stays only where the whole model fits on the card, such as Mellum and Gemma 4 12B.
 
 ### Safety checks from Strata
 *Idea*
@@ -138,9 +143,9 @@ A simple limit on how long a thinking model may think, and a stop when it repeat
 Qwen 3.8 and 4 read long prompts one word at a time in one layer type. A faster version is worth writing only if that layer takes over a fifth of the time.
 
 ### Lower-bit files for larger models
-*Noted only*
+*Done 12 December*
 
-Files below 4 bits for models too big for the card. Papers suggest 3 bits can work with care. Nothing has been measured here.
+Files at about 2 to 3 bits for models too big for the card were measured on Gemma 4 26B and Qwen 3.6: the smaller files leave more of each model on the card and answer 27% and 8% faster, checked for accuracy first. The all-on-card version passed the 11,300 MiB limit at a real chat length and was rejected. See [Smaller files for the big models](/devlog/smaller-files-bigger-models).
 
 ## Ruled out or parked
 
@@ -149,6 +154,7 @@ These were tried or studied and closed with evidence, so nobody has to repeat th
 - **Graph capture on Inkling:** Inkling's weight scales block it. (It now works on Caveling.)
 - **Larger fast-maths tile:** up to 1.7% quicker alone, no change on the whole model.
 - **Draft model for Inkling:** right 43% of the time, but answers 11% slower overall.
+- **Draft-and-check on the big models:** the model's own draft heads, a DFlash helper and an n-gram drafter all cost speed or were neutral; checking several words multiplies the experts the card must load.
 - **Skipping near-zero work:** weakest option for these models; parked.
 - **Computing missed experts on the processor:** about 3 times slower than uploading them on this machine.
 
